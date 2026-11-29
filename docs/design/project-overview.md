@@ -48,4 +48,4 @@ EmbodiedSplat（具身视界）把**六轴眼在手机械臂（6-DoF Eye-in-Hand
 - [平台架构](platform-architecture.md)与[实施指南](implementation-guide.md)记录作业分工、数据关系和技术入口。
 - [参赛与交付清单](../competition/submission-checklist.md)记录赛事原通知要求与当前证据项。
 - [具身双载体空间视觉技术调研](../research/spatial-vision-research.md)与[4C 人工智能应用国奖作品调研](../research/4c-award-review.md)记录技术路线与竞赛案例。
-- [团队 GitHub 仓库](https://github.com/Azure-d-source/SplatForge-Spatial-Studio)（计划更名为 `EmbodiedSplat`）用于同步项目文档和开发成果。
+- [团队 GitHub 仓库](https://github.com/Azure-d-source/EmbodiedSplat)用于同步项目文档和开发成果。
