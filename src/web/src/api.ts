@@ -84,8 +84,8 @@ export interface TeamJob extends Job {
 }
 export const sources: Record<Source, string> = {
   sample: '手动样例',
-  robot: '仿生采集平台',
-  simulation: '虚拟相机',
+  robot: '具身机器人',
+  simulation: '具身仿真相机',
 }
 export const kinds: Record<Kind, string> = {
   depth: '单图深度',

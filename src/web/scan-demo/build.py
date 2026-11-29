@@ -94,7 +94,7 @@ def package_viewer(root, splat_tool, model):
 
 
 def write_archive(root):
-    with ZipFile(root / 'orbitforge-scan-demo.zip', 'w', ZIP_DEFLATED) as archive:
+    with ZipFile(root / 'embodiedsplat-scan-demo.zip', 'w', ZIP_DEFLATED) as archive:
         for name in ('index.html', 'viewer.html'):
             archive.write(root / 'demo' / name, name)
 

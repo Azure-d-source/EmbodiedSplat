@@ -1,4 +1,4 @@
-#requires -Version 7.0
+﻿#requires -Version 7.0
 [CmdletBinding()]
 param(
     [string]$OutputDirectory
@@ -11,7 +11,7 @@ if ($LASTEXITCODE -ne 0) { throw '无法确定要导出的 Git 提交。' }
 
 if (!$OutputDirectory) {
     $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
-    $OutputDirectory = Join-Path $repo "outputs/splatforge-anonymous-$stamp"
+    $OutputDirectory = Join-Path $repo "outputs/embodiedsplat-anonymous-$stamp"
 }
 $destination = [IO.Path]::TrimEndingDirectorySeparator(
     [IO.Path]::GetFullPath($OutputDirectory, (Get-Location).ProviderPath)
@@ -33,8 +33,8 @@ $excluded += @(
 # Rewrite the known examples only. The scan rejects any other local path or identity.
 $edits = @{
     'README.md' = [ordered]@{
-        ' · [数据组织](data/README.md)' = ''
-        ' · [参赛与交付清单](docs/competition/submission-checklist.md)' = ''
+        ' · [数据目录约定](data/README.md)' = ''
+        ' · [4C 国奖作品调研](docs/research/4c-award-review.md) · [参赛与交付清单](docs/competition/submission-checklist.md)' = ''
     }
     'docs/design/project-overview.md' = [ordered]@{
         '- [参赛与交付清单](../competition/submission-checklist.md)记录赛事原通知要求与当前证据项。' = ''

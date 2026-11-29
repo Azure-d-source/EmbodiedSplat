@@ -1,8 +1,8 @@
-# SplatForge · 灵境智绘实施指南
+# EmbodiedSplat · 具身视界实施指南
 
-面向受限空间的仿生蛇形 3DGS 与多维空间视觉仿真工作台 · v0.5 · 2026 年 11 月 23 日
+双载体具身智能主动空间感知与高保真 3DGS 重建平台 · v0.6 · 2026 年 11 月 29 日
 
-本阶段并行推进本机视觉基线和云 GPU 试部署。开发电脑用素材目录、CLI、日志与查看器复现多视角点云和 3DGS。云端用 RTX 4090 或 RTX 5090 复跑同一公开原图批次，从自有域名打开本轮生成的资产。内嵌工作台验证新图、位姿和交互结果，正式前后端、作业 API 和实体蛇形机器人通信随联调推进。 [执行方案](execution-plan.md) · [架构](platform-architecture.md) · [云 GPU 试部署](cloud-pilot.md) · [公开实测](../experiments/public-sample-benchmark.md)
+本阶段并行推进本机视觉基线（含 Embodied-NBV 与保边 DA3 初始化）和云 GPU 系统试验。开发电脑用素材目录、CLI、日志与查看器复现多视角点云和 3DGS；云端复跑固定留出矩阵并从自有域名验证资产浏览；内嵌工作台负责双载体仿真、批次冻结与实时交互。 [执行方案](execution-plan.md) · [架构](platform-architecture.md) · [云 GPU 试部署](cloud-pilot.md) · [公开实测](../experiments/public-sample-benchmark.md)
 
 ## 1. 准备素材与离线环境
 
@@ -74,7 +74,9 @@ python -m http.server 8000 --bind 127.0.0.1 --directory viewer
 
 ## 3. 仿真场景、照片与批次
 
-- 用独立相机渲染相同场景中的当前 RGB。仿真界面允许摆放或移动物体、移动蛇形本体并调整其蛇头低机位与抬头朝向，取景画面随着相机变化。用机位和画面校对相机确实随蛇头到达预期位置。采集时去掉屏幕标注、控制组件，以及跟随相机移动的机身可视层。[Three.js 渲染目标](https://threejs.org/manual/pages/rendertargets.html)
+- [点云与 DA3 净化注入](../../src/workers/da3_to_colmap_init.py)：配合 `point_cloud.py --with-raw` 产出的 `raw.npz`，使用深度梯度断层掩码、多视角重投影一致性与确定性体素采样过滤悬空飞点，通过 RANSAC Sim3 对齐注入 COLMAP `sparse/0/points3D.bin`，为 Brush 提供高密度保边种子点。
+- [双载体 Embodied-NBV 引擎](../../src/workers/embodied_nbv.py)：面向 `SnakeKinematics` 与 `ArmKinematics`（6-DoF IK）维护体素覆盖和擦边不确定性场，在 30%–60% SfM 共视安全窗内规划下一最优机位。
+- 用独立相机渲染相同场景中的当前 RGB。仿真界面允许摆放或移动物体、调节载体机位与抬头/俯仰朝向，取景画面随着相机变化。用机位和画面校对相机确实到达预期位置。采集时去掉屏幕标注、控制组件，以及跟随相机移动的机身可视层。[Three.js 渲染目标](https://threejs.org/manual/pages/rendertargets.html)
 - 拍摄前保存布局快照，包含参与重建的摆设和环境。只挪蛇形本体与相机，沿用该快照追加视角。移动、旋转或增删参与重建的物体后另建布局版本，从新布局重新采集。先取有重叠的正、侧、背和过渡视图，保存旧原图与旧结果供回看。
 - 保存 `scene_id`、`layout_id`、素材来源、`frame_id`、机位、有序原图清单与 `revision_id`。选存仿真的相机内外参用于诊断。主流程用原图注册，保证能联用真实输入。每次计算保留工具版本、参数、生成时间和日志，绑定所用 `revision_id`。
 - 成功产物单独保存。重跑使用独立运行目录，核对清单和输出后再作为有效结果，保留之前可打开的版本。

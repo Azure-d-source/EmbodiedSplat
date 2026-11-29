@@ -1,6 +1,6 @@
 # 团队工作台与 PostgreSQL 后端
 
-`src.api.platform.app:create_app` 是 SplatForge · 灵境智绘的唯一正式工作台入口，提供团队登录、场景管理、照片和视频导入、冻结批次与重建作业。API 和 Worker 在团队部署时使用同一台 GPU 主机和同一运行数据目录。
+`src.api.platform.app:create_app` 是 **EmbodiedSplat · 具身视界** 的唯一正式工作台入口，提供团队登录、场景管理、照片和视频导入、冻结批次与重建作业。API 和 Worker 在团队部署时使用同一台 GPU 主机和同一运行数据目录。
 
 ## 启动与数据库迁移
 
@@ -11,9 +11,9 @@ psql -U postgres -d postgres
 ```
 
 ```sql
-CREATE ROLE splatforge LOGIN;
-\password splatforge
-CREATE DATABASE splatforge OWNER splatforge;
+CREATE ROLE embodiedsplat LOGIN;
+\password embodiedsplat
+CREATE DATABASE embodiedsplat OWNER embodiedsplat;
 \q
 ```
 
@@ -24,7 +24,7 @@ if (!(Test-Path '.venv/Scripts/python.exe')) { python -m venv .venv }
 $py = (Resolve-Path '.venv/Scripts/python.exe').Path
 & $py -m pip install -r src/api/platform/requirements.txt
 $password = [uri]::EscapeDataString((Read-Host 'PostgreSQL 演示库密码' -MaskInput))
-$env:SPATIAL_DATABASE_URL = "postgresql+psycopg://splatforge:${password}@127.0.0.1:5432/splatforge"
+$env:SPATIAL_DATABASE_URL = "postgresql+psycopg://embodiedsplat:${password}@127.0.0.1:5432/embodiedsplat"
 Remove-Variable password
 & $py -m alembic -c src/api/platform/alembic.ini upgrade head
 ```
@@ -32,9 +32,9 @@ Remove-Variable password
 首次迁移后创建演示团队和账号。创建账号时按提示输入两遍密码，长度为 12–256 个字符。
 
 ```powershell
-& $py -m src.api.platform.manage create-team splatforge-demo
-& $py -m src.api.platform.manage create-account splatforge-demo reviewer@example.test --role admin
-& $py -m src.api.platform.manage create-account splatforge-demo member@example.test
+& $py -m src.api.platform.manage create-team embodiedsplat-demo
+& $py -m src.api.platform.manage create-account embodiedsplat-demo reviewer@example.test --role admin
+& $py -m src.api.platform.manage create-account embodiedsplat-demo member@example.test
 ```
 
 在同一个 PowerShell 窗口构建前端并启动 API。需要运行 GPU 作业时，在此窗口按下方说明启动 Worker，让两个进程继承同一数据目录与令牌。
@@ -164,7 +164,7 @@ $apiProcess = Start-Process -FilePath $py -ArgumentList @(
 ```powershell
 $cf = 'C:\Tools\cloudflared.exe'
 & $cf tunnel login
-& $cf tunnel create orbitforge-pilot
+& $cf tunnel create embodiedsplat-pilot
 $cfDir = Join-Path ([Environment]::GetFolderPath('UserProfile')) '.cloudflared'
 $cfg = Join-Path $cfDir 'orbit.yml'
 Copy-Item -LiteralPath 'docs/deployment/cloudflared.orbit.example.yml' -Destination $cfg
@@ -178,8 +178,8 @@ notepad $cfg
 & $cf tunnel --config $cfg ingress rule 'https://orbit.example.com/api/internal/workers/claim'
 & $cf tunnel --config $cfg ingress rule 'https://orbit.example.com/api/health'
 # 确认 orbit 记录可用于本项目后，仅在尚无该记录时执行
-& $cf tunnel route dns orbitforge-pilot orbit.example.com
-& $cf tunnel --config $cfg run orbitforge-pilot
+& $cf tunnel route dns embodiedsplat-pilot orbit.example.com
+& $cf tunnel --config $cfg run embodiedsplat-pilot
 ```
 
 `orbit` 已有 DNS 记录时，先在 Cloudflare 控制台核对它关联的应用和目标。如果确认应切换到本项目，将该子域的代理 CNAME 指向 `<TUNNEL_UUID>.cfargotunnel.com`。 [Tunnel DNS 路由](https://developers.cloudflare.com/tunnel/concepts/routing/)

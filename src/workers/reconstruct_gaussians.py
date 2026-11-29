@@ -235,11 +235,13 @@ def reconstruct(args: argparse.Namespace, calibrations=None) -> Path:
             "--export-every", str(args.steps),
             "--export-path", str(brush_dir),
         ]
-        if args.ssim_weight is not None:
-            brush_command.extend(["--ssim-weight", str(args.ssim_weight)])
-        if args.eval_split_every is not None:
+        ssim_weight = getattr(args, "ssim_weight", None)
+        eval_split_every = getattr(args, "eval_split_every", None)
+        if ssim_weight is not None:
+            brush_command.extend(["--ssim-weight", str(ssim_weight)])
+        if eval_split_every is not None:
             brush_command.extend([
-                "--eval-split-every", str(args.eval_split_every),
+                "--eval-split-every", str(eval_split_every),
                 "--eval-every", str(args.steps), "--eval-save-to-disk",
             ])
         run_tool(brush_command, staging / "brush.log")
@@ -250,7 +252,7 @@ def reconstruct(args: argparse.Namespace, calibrations=None) -> Path:
         artifacts = {"ply": {"path": ply.name, "bytes": ply.stat().st_size, "gaussians": gaussian_count}}
 
         heldout_names = set()
-        if args.eval_split_every is not None:
+        if eval_split_every is not None:
             evaluation = brush_dir / f"eval_{args.steps}"
             renders = sorted(evaluation.glob("*.png"))
             heldout_names = {path.name for path in renders}
@@ -293,8 +295,8 @@ def reconstruct(args: argparse.Namespace, calibrations=None) -> Path:
                 "prepared_color_profile": "sRGB",
                 "brush_steps": args.steps,
                 "brush_max_splats": args.max_splats,
-                "brush_ssim_weight": args.ssim_weight,
-                "brush_eval_split_every": args.eval_split_every,
+                "brush_ssim_weight": ssim_weight,
+                "brush_eval_split_every": eval_split_every,
             },
             "colmap": registration,
             "brush_executable": str(brush),

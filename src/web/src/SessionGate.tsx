@@ -14,9 +14,9 @@ export function WorkbenchBrand() {
     <>
       <div className="brand">
         <span className="brand-mark" aria-hidden="true"><i /></span>
-        <strong>SplatForge · 灵境智绘</strong>
+        <strong>EmbodiedSplat</strong>
       </div>
-      <span className="brand-sub">空间视觉工作台</span>
+      <span className="brand-sub">具身视界 · 空间视觉工作台</span>
     </>
   )
 }
@@ -116,7 +116,7 @@ export function SessionGate({ children }: {
       <main className="session-main">
         <section className="card session-card">
           <div className="card-heading">
-            <h1>{session.stage === 'signed-out' ? '登录工作台' : '空间视觉工作台'}</h1>
+            <h1>{session.stage === 'signed-out' ? '登录工作台' : 'EmbodiedSplat · 具身视界'}</h1>
           </div>
           {session.stage === 'checking' && <p className="form-body" role="status">正在连接工作台…</p>}
           {session.stage === 'unavailable' && (

@@ -241,7 +241,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.store = storage
         yield
 
-    application = FastAPI(title="绕物成景 · 空间视觉 API", version="0.1.0", lifespan=lifespan)
+    application = FastAPI(title="EmbodiedSplat · 具身视界 API", version="0.1.0", lifespan=lifespan)
     application.include_router(router)
     application.include_router(worker_jobs.router)
     web_dist = settings.web_dist if settings else DEFAULT_WEB_DIST

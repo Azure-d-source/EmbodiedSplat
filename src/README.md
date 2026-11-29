@@ -4,11 +4,11 @@
 
 | 目录 | 阶段与职责 |
 | --- | --- |
-| `workers/` | 视频抽帧，以及领取作业并调用 DA3、COLMAP、Brush、SplatTransform 与留出渲染评估。 |
-| `web/` | 场景、照片、批次、作业状态、注册覆盖、点云与 3DGS 查看、虚拟相机取景。 |
-| [`web/scan-demo/`](web/scan-demo/) | 仿真扫描台简版。24 个机位、RGB-D 采集、点云融合和单物体 3DGS 对照。 |
+| `workers/` | 视频抽帧，调用 DA3、COLMAP、Brush、SplatTransform 与留出渲染评估；并包含双载体具身 NBV 规划（[`embodied_nbv.py`](workers/embodied_nbv.py)）与保边 DA3 几何净化 Sim3 注入初始化（[`da3_to_colmap_init.py`](workers/da3_to_colmap_init.py)）。 |
+| `web/` | 场景、照片、批次、作业状态、注册覆盖、点云与 3DGS 查看、具身仿真相机取景。 |
+| [`web/scan-demo/`](web/scan-demo/) | 具身仿真扫描台简版。24 个机位、RGB-D 采集、点云融合和单物体 3DGS 对照。 |
 | `api/` | FastAPI 管理场景、原图、批次、作业租约和产物发布。`api/platform/` 提供使用 PostgreSQL 和账号登录的团队工作台。 |
-| `edge/` | 实体蛇形机器人接入阶段。蛇头相机拍照、低姿/抬头停稳、缓存与传输。 |
+| `edge/` | 具身采集终端接入阶段（六轴机械臂 / 仿生蛇形末端拍照、多姿态停稳、缓存与传输）。 |
 
 文件交接与验收依据见 [系统架构](../docs/design/platform-architecture.md)和[实施指南](../docs/design/implementation-guide.md)。
 
@@ -65,7 +65,7 @@ python src/web/scan-demo/build.py data/sim-workbench-demo `
     --splat-tool 'D:/vision-tools/node_modules/@playcanvas/splat-transform/bin/cli.mjs'
 ```
 
-打开生成的 `demo/index.html`。把 `orbitforge-scan-demo.zip`（当前简版脚本打包名暂沿用旧名）解压到同一目录可直接分享两页演示。原始 RGB、毫米深度图、已知相机参数、两组 PLY 和留出渲染保存在输出目录。页面按选定机位取用生成的 RGB-D，交互时执行点云融合，高斯查看器加载预先训练的环拍模型。 [仿真实测记录](../docs/experiments/public-sample-benchmark.md#仿真扫描台简版)
+打开生成的 `demo/index.html`。把 `embodiedsplat-scan-demo.zip` 解压到同一目录可直接分享两页演示。原始 RGB、毫米深度图、已知相机参数、两组 PLY 和留出渲染保存在输出目录。页面按选定机位取用生成的 RGB-D，交互时执行点云融合，高斯查看器加载预先训练的环拍模型。 [仿真实测记录](../docs/experiments/public-sample-benchmark.md#仿真扫描台简版)
 
 ## 本地视觉作业
 
@@ -94,8 +94,30 @@ python .\src\workers\reconstruct_gaussians.py --brush-exe $brush --splat-transfo
 
 点云作业增加 `--with-raw` 时，会在浏览资产导出前同步保存 `raw.npz`，其中包括有序的 RGB、深度、置信度和相机内外参。直接匹配原始输入顺序。外参使用 OpenCV 世界到相机坐标，深度与置信度保留模型原精度。用仿真真值或已知参照统一尺度后再做几何误差评估。未启用该开关时沿用原 GLB 路线。
 
-- [点云作业](workers/point_cloud.py) · [3DGS 作业](workers/reconstruct_gaussians.py)
+- [点云作业](workers/point_cloud.py) · [3DGS 作业](workers/reconstruct_gaussians.py) · [保边 DA3 净化注入](workers/da3_to_colmap_init.py) · [双载体 Embodied-NBV](workers/embodied_nbv.py)
 - [工具版本、权重与复现配置](../docs/design/implementation-guide.md)
+
+## 保边 DA3 几何净化与 Sim3 注入
+
+将 `point_cloud.py --with-raw` 导出的 `raw.npz` 进行深度断层剔除、多视重投影一致性过滤与确定性体素采样，再以 COLMAP 稀疏点为锚点拟合 RANSAC Sim3 对齐写入新版 `sparse/0/points3D.bin`（保持原有 `cameras.bin` / `images.bin` 外参不变，并自动校验证明留出帧不混入训练）：
+
+```powershell
+python -m src.workers.da3_to_colmap_init `
+  --base-registration-dir .\data\registered `
+  --raw-npz .\data\point-multi\raw.npz `
+  --train-images-list .\data\train_images.txt `
+  --holdout-list .\data\holdout.txt `
+  --output-registration-dir .\data\registered-purified `
+  --mode edge-preserving --target-points 25000 --seed 42
+```
+
+## 双载体 Embodied-NBV 仿真规划
+
+[`src/workers/embodied_nbv.py`](workers/embodied_nbv.py) 提供无头仿真的运动学接口与下一最优视角规划器：
+
+- `SnakeKinematics`：支持 `0.18 m` 贴地穿行与 `0.36 m` 原地抬头双高度候选空间，原地抬头动作代价低于长距绕行。
+- `ArmKinematics`：通过 `solve_6dof_arm_ik` 求解六轴眼在手机械臂在 `low (0.18 m)` / `mid (0.36 m)` / `overhead (0.56 m)` 三档工作姿态下的关节角 `[q1..q6]` 与加权关节运动代价。
+- `EmbodiedNBVPlanner`：基于 3D 体素未观测增益、入射角不确定性增益、30%–60% SfM 共视安全窗奖励与载体运动代价输出完整决策轨迹及 `evaluate_fixed_sequence` 固定序列对照指标。
 
 ## 视频抽帧
 
