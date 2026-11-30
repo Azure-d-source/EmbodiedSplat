@@ -1,0 +1,39 @@
+[project]
+name = "embodiedsplat"
+version = "2.0.0"
+description = "EmbodiedSplat · 具身视界：双载体具身智能主动空间感知与高保真 3DGS 重建平台"
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests/unit", "tests/integration", "tests/e2e"]
+addopts = "-ra"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+include = [
+    "src/backend/**/*.py",
+    "src/engines/**/*.py",
+    "src/worker_agent/**/*.py",
+    "tests/unit/**/*.py",
+    "tests/integration/**/*.py",
+    "tests/e2e/**/*.py",
+]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["B008"]
+
+[tool.mypy]
+python_version = "3.12"
+explicit_package_bases = true
+namespace_packages = true
+disallow_untyped_defs = true
+warn_return_any = true
+warn_unused_ignores = true
+no_implicit_optional = true
+
+[[tool.mypy.overrides]]
+module = ["src.workers.*"]
+ignore_errors = true

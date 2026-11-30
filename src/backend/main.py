@@ -1,0 +1,106 @@
+"""FastAPI application factory for the unified EmbodiedSplat v2 backend."""
+
+from __future__ import annotations
+
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from fastapi.concurrency import run_in_threadpool
+from starlette.middleware.trustedhost import TrustedHostMiddleware
+
+from src.engines import create_default_registry
+
+from .application.auth_service import AuthService
+from .application.benchmark_service import BenchmarkService
+from .application.health_service import HealthService
+from .application.job_service import JobService
+from .application.scene_service import SceneService
+from .application.showcase_service import ShowcaseService
+from .application.sim_nbv_service import SimNBVService
+from .core.config import Settings
+from .core.logging import configure_logging
+from .infrastructure.db.session import (
+    SqlAlchemyHealthProbe,
+    create_db_engine,
+    create_session_factory,
+    ensure_schema_initialized,
+)
+from .infrastructure.media.video_extractor import FfmpegVideoExtractor
+from .infrastructure.storage.local_fs import LocalFileStorage
+from .interfaces.http.exception_handlers import register_exception_handlers
+from .interfaces.http.middleware import RequestContextMiddleware
+from .interfaces.http.static_web import WorkbenchStaticFiles
+from .interfaces.http.v1.router import v1_router
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    """Create and configure the unified FastAPI application."""
+    active_settings = settings or Settings()
+    configure_logging(active_settings.log_level)
+
+    @asynccontextmanager
+    async def lifespan(application: FastAPI) -> AsyncIterator[None]:
+        storage = await run_in_threadpool(LocalFileStorage, active_settings.data_dir)
+        engine = await run_in_threadpool(create_db_engine, active_settings.resolved_database_url)
+        session_factory = create_session_factory(engine)
+        db_probe = SqlAlchemyHealthProbe(engine)
+        registry = create_default_registry()
+
+        auth_service = AuthService(active_settings, session_factory)
+        showcase_service = ShowcaseService(session_factory)
+        scene_service = SceneService(session_factory, storage, FfmpegVideoExtractor())
+        sim_nbv_service = SimNBVService(registry)
+        job_service = JobService(active_settings, session_factory, storage, registry)
+        benchmark_service = BenchmarkService(session_factory)
+        health_service = HealthService(
+            settings=active_settings,
+            db_probe=db_probe,
+            storage=storage,
+            registry=registry,
+        )
+
+        if active_settings.should_auto_create_schema:
+            await run_in_threadpool(ensure_schema_initialized, engine)
+            await run_in_threadpool(job_service.sync_seed_recipes)
+            if active_settings.demo_login_enabled:
+                await run_in_threadpool(auth_service.bootstrap_demo_environment)
+
+        application.state.settings = active_settings
+        application.state.storage = storage
+        application.state.db_engine = engine
+        application.state.session_factory = session_factory
+        application.state.registry = registry
+        application.state.auth_service = auth_service
+        application.state.showcase_service = showcase_service
+        application.state.scene_service = scene_service
+        application.state.sim_nbv_service = sim_nbv_service
+        application.state.job_service = job_service
+        application.state.benchmark_service = benchmark_service
+        application.state.health_service = health_service
+        try:
+            yield
+        finally:
+            await run_in_threadpool(engine.dispose)
+
+    application = FastAPI(
+        title=active_settings.app_name,
+        version=active_settings.app_version,
+        lifespan=lifespan,
+    )
+    application.add_middleware(
+        TrustedHostMiddleware,
+        allowed_hosts=active_settings.allowed_hosts,
+    )
+    application.add_middleware(
+        RequestContextMiddleware,
+        public_origin=active_settings.public_origin,
+    )
+    register_exception_handlers(application)
+    application.include_router(v1_router)
+    application.mount(
+        "/",
+        WorkbenchStaticFiles(active_settings.web_dist.resolve()),
+        name="workbench",
+    )
+    return application

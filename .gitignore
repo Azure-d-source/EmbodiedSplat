@@ -8,6 +8,7 @@
 /checkpoints/
 
 # 本机环境、缓存与日志
+.mimosa/
 .venv/
 venv/
 __pycache__/
