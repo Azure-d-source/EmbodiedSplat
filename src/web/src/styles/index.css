@@ -1,0 +1,94 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --surface-paper: #fafaf9;
+    --surface-pure: #ffffff;
+    --surface-chrome: #f1f5f9;
+    --surface-viewport: #0b1017;
+    --surface-viewport-hud: rgba(15, 23, 42, 0.78);
+    --border-hairline: #e2e8f0;
+    --border-dark-hairline: rgba(148, 163, 184, 0.16);
+    --accent-teal: #0f766e;
+    --accent-teal-dark: #2dd4bf;
+    --font-sans: "Inter", "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    --font-mono: "JetBrains Mono", "Cascadia Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--surface-paper);
+    color: #0f172a;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  code,
+  pre,
+  kbd,
+  .font-mono {
+    font-family: var(--font-mono);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent-teal);
+    outline-offset: 2px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.viewport-grid-bg {
+  background-color: var(--surface-viewport);
+  background-image:
+    linear-gradient(to right, rgba(148, 163, 184, 0.07) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.07) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+.academic-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.academic-table thead tr {
+  border-top: 2px solid #0f172a;
+  border-bottom: 1px solid #334155;
+}
+
+.academic-table tbody {
+  border-bottom: 2px solid #0f172a;
+}
+
+.academic-table tbody tr {
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.academic-table tbody tr:last-child {
+  border-bottom: 0;
+}
+
+.academic-table tbody tr:hover {
+  background-color: #f8fafc;
+}
+
+.thin-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.thin-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.thin-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.4);
+  border-radius: 9999px;
+}
+
+.thin-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.65);
+}
