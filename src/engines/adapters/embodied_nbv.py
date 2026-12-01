@@ -57,7 +57,7 @@ CARRIER_CATALOG: dict[str, CarrierTemplateSpec] = {
         carrier_id="rover",
         display_name="小车双高度载体 (0.18m ↔ 0.36m)",
         description=(
-            "支持 0.18m 贴地低姿行驶与 0.36m 原地相机抬升切换的小车空间视觉载体，"
+            "支持 0.18m 低姿底盘行驶与 0.36m 原地相机抬升切换的小车空间视觉载体，"
             "兼具窄位切入与俯仰互补能力。"
         ),
         pure_vision_only=True,
