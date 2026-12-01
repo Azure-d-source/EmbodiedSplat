@@ -43,7 +43,7 @@ class ModelAdapter(Protocol):
 | `da3_purify_sim3` | `src/workers/da3_to_colmap_init.py` | 2 GB (CPU/GPU) | 深度断层剔除 + 多视重投影一致性 + 确定性体素采样 + RANSAC Sim3 注入 COLMAP `sparse/0` |
 | `brush_3dgs` | `src/workers/reconstruct_gaussians.py` | 6 GB (本地 4060 可运行) | PyCOLMAP 增量配准 + Brush v0.3.0 3DGS 训练 + SplatTransform SOG 压缩 |
 | `cloud_round2_3dgs` | 第二轮 H200 训练产物适配预留 | 24+ GB (仅云端 GPU Worker 领单) | 支持 Round 2 Edge-Aware 3DGS / Splatfacto / DN-Splatter 新配方热插拔 |
-| `embodied_nbv` | `src/workers/embodied_nbv.py` | 0 GB (CPU 毫秒级) | 六轴机械臂 IK + 仿生蛇形双高度运动学 + 体素盲区与 30%–60% SfM 共视窗规划 |
+| `embodied_nbv` | `src/workers/embodied_nbv.py` | 0 GB (CPU 毫秒级) | 六轴机械臂 IK + 小车双高度运动学 + 体素盲区与 30%–60% SfM 共视窗规划 |
 | `render_evaluator` | `src/workers/evaluate_renderings.py` | 0 GB (CPU) | 固定留出视角 PSNR / SSIM / 强边缘 MAE 计算与对比报表输出 |
 
 ---

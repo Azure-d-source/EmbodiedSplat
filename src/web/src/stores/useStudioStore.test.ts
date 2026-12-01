@@ -7,7 +7,7 @@ describe('useStudioStore', () => {
       activeSceneId: null,
       activeRevisionId: null,
       selectedAssetIds: [],
-      carrier: 'snake',
+      carrier: 'rover',
       viewportMode: 'sim',
     })
   })
@@ -27,11 +27,11 @@ describe('useStudioStore', () => {
     expect(useStudioStore.getState().activeRevisionId).toBeNull()
   })
 
-  it('updates posture default when switching between snake and arm carriers', () => {
+  it('updates posture default when switching between rover and arm carriers', () => {
     useStudioStore.getState().setCarrier('arm')
     expect(useStudioStore.getState().simPose.posture).toBe('mid')
 
-    useStudioStore.getState().setCarrier('snake')
+    useStudioStore.getState().setCarrier('rover')
     expect(useStudioStore.getState().simPose.posture).toBe('low')
   })
 

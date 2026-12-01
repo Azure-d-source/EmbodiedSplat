@@ -75,7 +75,7 @@ export interface Round2Highlights {
     rows: {
       layout: string
       policy: string
-      carrier: 'arm' | 'snake'
+      carrier: 'arm' | 'rover'
       label: string
       recall: number
       badge: number

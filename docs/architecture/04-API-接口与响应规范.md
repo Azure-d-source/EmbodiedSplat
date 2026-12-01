@@ -123,8 +123,8 @@
 
 ### 4.5 批次冻结与双载体 NBV 仿真（Revisions & Embodied Sim，需登录）
 - `POST /api/v1/scenes/{id}/revisions` / `GET /api/v1/scenes/{id}/revisions`
-- `GET /api/v1/sim/carriers`：返回可用仿真载体模板清单（6-DoF 机械臂 / 仿生蛇形及其 URDF/GLTF 模型元数据与运动学参数范围）。
-- `POST /api/v1/sim/nbv/plan`：提交当前已采位姿序列、载体类型（`arm` / `snake`）、当前状态与候选预算，实时调用 `EmbodiedNBVEngine` 返回推荐下一最优机位、关节角/高度指令、预期信息增益与 30%–60% 共视窗得分。
+- `GET /api/v1/sim/carriers`：返回可用仿真载体模板清单（6-DoF 机械臂 / 小车及其 URDF/GLTF 模型元数据与运动学参数范围）。
+- `POST /api/v1/sim/nbv/plan`：提交当前已采位姿序列、载体类型（`arm` / `rover`）、当前状态与候选预算，实时调用 `EmbodiedNBVEngine` 返回推荐下一最优机位、关节角/高度指令、预期信息增益与 30%–60% 共视窗得分。
 
 ### 4.6 模型配方、作业调度与学术评测实验室（Recipes, Jobs & Benchmarks，需登录）
 - `GET /api/v1/recipes` / `POST /api/v1/recipes`（查询可用模型配方、最低显存要求、可调超参 Schema；管理员可注册 Round 2 新配方）。

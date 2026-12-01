@@ -258,13 +258,13 @@ class ApplicationHubService:
                 )
             scenario = get_scenario_by_id(plan.scenario_id)
             scenario_label = scenario.title if scenario else plan.scenario_id
-            recommended_carrier: Literal["snake", "arm"] = (
-                "arm" if plan.carrier_mode == "arm_virtual" else "snake"
+            recommended_carrier: Literal["rover", "arm"] = (
+                "arm" if plan.carrier_mode == "arm_virtual" else "rover"
             )
             source_kind = (
                 "sim_arm"
                 if plan.carrier_mode == "arm_virtual"
-                else "sim_snake"
+                else "sim_rover"
                 if plan.carrier_mode == "rover_physical"
                 else "multi_source"
             )

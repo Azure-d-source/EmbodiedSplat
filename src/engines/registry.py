@@ -199,7 +199,7 @@ def create_default_registry() -> ModelRegistry:
             version="1.0.0",
             engine_key="embodied_nbv",
             min_vram_gb=0,
-            default_params={"carrier": "snake", "total_budget": 12, "plan_stride": 4},
+            default_params={"carrier": "rover", "total_budget": 12, "plan_stride": 4},
         ),
     ]
     for recipe in seed_recipes:

@@ -25,7 +25,7 @@ class CarrierListData(BaseModel):
 
 
 class NBVPlanRequest(BaseModel):
-    carrier: Literal["arm", "snake"] = "snake"
+    carrier: Literal["arm", "rover"] = "rover"
     seed_pose_ids: list[str] | None = Field(default=None, max_length=36)
     total_budget: int = Field(default=6, ge=1, le=36)
     voxel_m: float = Field(default=0.01, gt=0.002, le=0.1)

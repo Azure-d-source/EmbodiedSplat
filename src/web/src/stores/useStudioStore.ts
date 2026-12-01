@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import type { NBVPlanData } from '../services/api/client'
 
 export type ViewportMode = 'sim' | 'point_cloud' | 'splat'
-export type CarrierKind = 'arm' | 'snake'
+export type CarrierKind = 'arm' | 'rover'
 export type InspectorTab = 'sim' | 'ingest' | 'jobs'
 export type PlatformTheme = 'ceramic' | 'mist' | 'obsidian'
 export type HomeTheme = 'mist' | 'glacier' | 'observatory'
@@ -113,7 +113,7 @@ export const useStudioStore = create<StudioState>((set) => ({
   viewportMode: 'sim',
   inspectorTab: 'sim',
   selectedAssetIds: [],
-  carrier: 'snake',
+  carrier: 'rover',
   simPose: {
     azimuthDeg: 0,
     elevationDeg: 21,

@@ -11,7 +11,7 @@
     "z_hit_5cm": 77.9,
     "z_same_cm": 4.88,
     "z_cross_cm": 4.48,
-    "train_cmd": "CUDA_VISIBLE_DEVICES=2 ns-train dn-splatter --output-dir /ShareSP/user-test/orbitforge/OrbitForge-Snake-3DGS/runs/complete16/full/coffee_room--full--dn/model --experiment-name scene --timestamp run --machine.seed 0 --machine.num-devices 1 --vis tensorboard --max-num-iterations 30000 --steps-per-save 5000 --save-only-latest-checkpoint False --steps-per-eval-image 0 --steps-per-eval-batch 0 --steps-per-eval-all-images 0 --pipeline.datamanager.cache-images cpu --pipeline.model.num-downscales 0 --pipeline.model.background-color black --pipeline.model.use-depth-loss True --pipeline.model.depth-lambda 0.2 --pipeline.model.normal-supervision depth --pipeline.model.use-normal-loss True --pipeline.model.use-normal-tv-loss True normal-nerfstudio --data /ShareSP/user-test/orbitforge/OrbitForge-Snake-3DGS/data/prepared/coffee_room --downscale-factor 1 --orientation-method none --center-method none --auto-scale-poses False --load-3D-points True --load-pcd-normals False --load-normals False",
+    "train_cmd": "CUDA_VISIBLE_DEVICES=2 ns-train dn-splatter --output-dir /ShareSP/user-test/orbitforge/OrbitForge-Rover-3DGS/runs/complete16/full/coffee_room--full--dn/model --experiment-name scene --timestamp run --machine.seed 0 --machine.num-devices 1 --vis tensorboard --max-num-iterations 30000 --steps-per-save 5000 --save-only-latest-checkpoint False --steps-per-eval-image 0 --steps-per-eval-batch 0 --steps-per-eval-all-images 0 --pipeline.datamanager.cache-images cpu --pipeline.model.num-downscales 0 --pipeline.model.background-color black --pipeline.model.use-depth-loss True --pipeline.model.depth-lambda 0.2 --pipeline.model.normal-supervision depth --pipeline.model.use-normal-loss True --pipeline.model.use-normal-tv-loss True normal-nerfstudio --data /ShareSP/user-test/orbitforge/OrbitForge-Rover-3DGS/data/prepared/coffee_room --downscale-factor 1 --orientation-method none --center-method none --auto-scale-poses False --load-3D-points True --load-pcd-normals False --load-normals False",
     "trend": [
       {
         "idx": 1,
@@ -227,7 +227,7 @@
     "z_hit_5cm": 46.6,
     "z_same_cm": 13.04,
     "z_cross_cm": 9.72,
-    "train_cmd": "CUDA_VISIBLE_DEVICES=1 ns-train splatfacto --output-dir /ShareSP/user-test/orbitforge/OrbitForge-Snake-3DGS/runs/complete16/full/coffee_room--full--splatfacto/model --experiment-name scene --timestamp run --machine.seed 0 --machine.num-devices 1 --vis tensorboard --max-num-iterations 30000 --steps-per-save 5000 --save-only-latest-checkpoint False --steps-per-eval-image 0 --steps-per-eval-batch 0 --steps-per-eval-all-images 0 --pipeline.datamanager.cache-images cpu --pipeline.model.num-downscales 0 --pipeline.model.background-color black --pipeline.model.camera-optimizer.mode off nerfstudio-data --data /ShareSP/user-test/orbitforge/OrbitForge-Snake-3DGS/data/prepared/coffee_room --downscale-factor 1 --orientation-method none --center-method none --auto-scale-poses False --load-3D-points True",
+    "train_cmd": "CUDA_VISIBLE_DEVICES=1 ns-train splatfacto --output-dir /ShareSP/user-test/orbitforge/OrbitForge-Rover-3DGS/runs/complete16/full/coffee_room--full--splatfacto/model --experiment-name scene --timestamp run --machine.seed 0 --machine.num-devices 1 --vis tensorboard --max-num-iterations 30000 --steps-per-save 5000 --save-only-latest-checkpoint False --steps-per-eval-image 0 --steps-per-eval-batch 0 --steps-per-eval-all-images 0 --pipeline.datamanager.cache-images cpu --pipeline.model.num-downscales 0 --pipeline.model.background-color black --pipeline.model.camera-optimizer.mode off nerfstudio-data --data /ShareSP/user-test/orbitforge/OrbitForge-Rover-3DGS/data/prepared/coffee_room --downscale-factor 1 --orientation-method none --center-method none --auto-scale-poses False --load-3D-points True",
     "trend": [
       {
         "idx": 1,
@@ -443,7 +443,7 @@
     "z_hit_5cm": 28.6,
     "z_same_cm": 21.31,
     "z_cross_cm": 15.63,
-    "train_cmd": "CUDA_VISIBLE_DEVICES=0 /ShareSP/user-test/orbitforge/venv/bin/python scripts/baseline.py train -s /ShareSP/user-test/orbitforge/OrbitForge-Snake-3DGS/data/prepared/coffee_room -m /ShareSP/user-test/orbitforge/OrbitForge-Snake-3DGS/runs/complete16/full/coffee_room--full--3dgs/model -r 1 --eval --iterations 30000 --save_iterations 30000 --checkpoint_iterations 30000 --test_iterations 30001 --data_device cpu --ip 127.0.0.1 --port 6163",
+    "train_cmd": "CUDA_VISIBLE_DEVICES=0 /ShareSP/user-test/orbitforge/venv/bin/python scripts/baseline.py train -s /ShareSP/user-test/orbitforge/OrbitForge-Rover-3DGS/data/prepared/coffee_room -m /ShareSP/user-test/orbitforge/OrbitForge-Rover-3DGS/runs/complete16/full/coffee_room--full--3dgs/model -r 1 --eval --iterations 30000 --save_iterations 30000 --checkpoint_iterations 30000 --test_iterations 30001 --data_device cpu --ip 127.0.0.1 --port 6163",
     "trend": [
       {
         "idx": 1,
@@ -659,7 +659,7 @@
     "z_hit_5cm": 16.4,
     "z_same_cm": 27.5,
     "z_cross_cm": 26.87,
-    "train_cmd": "CUDA_VISIBLE_DEVICES=0 ns-train dn-splatter --output-dir /ShareSP/user-test/orbitforge/OrbitForge-Snake-3DGS/runs/complete16/full/koivu--spread16--dn-rgb/model --experiment-name scene --timestamp run --machine.seed 0 --machine.num-devices 1 --vis tensorboard --max-num-iterations 30000 --steps-per-save 5000 --save-only-latest-checkpoint False --steps-per-eval-image 0 --steps-per-eval-batch 0 --steps-per-eval-all-images 0 --pipeline.datamanager.cache-images cpu --pipeline.model.num-downscales 0 --pipeline.model.background-color black --pipeline.model.use-depth-loss False --pipeline.model.depth-lambda 0.2 --pipeline.model.normal-supervision depth --pipeline.model.use-normal-loss False --pipeline.model.use-normal-tv-loss False normal-nerfstudio --data /ShareSP/user-test/orbitforge/OrbitForge-Snake-3DGS/data/prepared/koivu --downscale-factor 1 --orientation-method none --center-method none --auto-scale-poses False --load-3D-points True --load-pcd-normals False --load-normals False",
+    "train_cmd": "CUDA_VISIBLE_DEVICES=0 ns-train dn-splatter --output-dir /ShareSP/user-test/orbitforge/OrbitForge-Rover-3DGS/runs/complete16/full/koivu--spread16--dn-rgb/model --experiment-name scene --timestamp run --machine.seed 0 --machine.num-devices 1 --vis tensorboard --max-num-iterations 30000 --steps-per-save 5000 --save-only-latest-checkpoint False --steps-per-eval-image 0 --steps-per-eval-batch 0 --steps-per-eval-all-images 0 --pipeline.datamanager.cache-images cpu --pipeline.model.num-downscales 0 --pipeline.model.background-color black --pipeline.model.use-depth-loss False --pipeline.model.depth-lambda 0.2 --pipeline.model.normal-supervision depth --pipeline.model.use-normal-loss False --pipeline.model.use-normal-tv-loss False normal-nerfstudio --data /ShareSP/user-test/orbitforge/OrbitForge-Rover-3DGS/data/prepared/koivu --downscale-factor 1 --orientation-method none --center-method none --auto-scale-poses False --load-3D-points True --load-pcd-normals False --load-normals False",
     "trend": [
       {
         "idx": 1,

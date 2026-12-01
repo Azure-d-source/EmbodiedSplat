@@ -11,7 +11,7 @@ from src.workers.embodied_nbv import (
     CandidatePose,
     EmbodiedNBVPlanner,
     PART_NAMES,
-    SnakeKinematics,
+    RoverKinematics,
     render_exhibit_view,
     solve_6dof_arm_ik,
 )
@@ -27,14 +27,14 @@ class EmbodiedNBVTests(unittest.TestCase):
         self.assertGreater(over_top_px, low_top_px)
         self.assertTrue((low["depth"] >= 0.0).all())
 
-    def test_snake_and_arm_kinematics_costs_and_ik(self) -> None:
-        snake = SnakeKinematics()
-        cands = snake.candidates()
+    def test_rover_and_arm_kinematics_costs_and_ik(self) -> None:
+        rover = RoverKinematics()
+        cands = rover.candidates()
         self.assertEqual(len(cands), 32)
         p_low = next(c for c in cands if c.azimuth_deg == 0.0 and c.posture == "low")
         p_lift = next(c for c in cands if c.azimuth_deg == 0.0 and c.posture == "lift")
         p_side = next(c for c in cands if c.azimuth_deg == 45.0 and c.posture == "low")
-        self.assertLess(snake.motion_cost(p_low, p_lift), snake.motion_cost(p_low, p_side))
+        self.assertLess(rover.motion_cost(p_low, p_lift), rover.motion_cost(p_low, p_side))
 
         arm = ArmKinematics()
         arm_cands = arm.candidates()
@@ -45,10 +45,10 @@ class EmbodiedNBVTests(unittest.TestCase):
         self.assertTrue(np.all(np.isfinite(q)))
 
     def test_nbv_planner_monotonic_recall_and_sfm_overlap_guard(self) -> None:
-        snake = SnakeKinematics()
-        planner = EmbodiedNBVPlanner(snake, plan_stride=4)
-        cands = {c.pose_id: c for c in snake.candidates()}
-        seeds = [cands["snake_low_000.0"], cands["snake_low_022.5"]]
+        rover = RoverKinematics()
+        planner = EmbodiedNBVPlanner(rover, plan_stride=4)
+        cands = {c.pose_id: c for c in rover.candidates()}
+        seeds = [cands["rover_low_000.0"], cands["rover_low_022.5"]]
         plan = planner.plan_sequence(seeds, total_budget=8)
         self.assertEqual(len(plan["steps"]), 8)
         recalls = [s["surface_recall"] for s in plan["steps"]]

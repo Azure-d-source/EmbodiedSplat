@@ -33,7 +33,7 @@ flowchart LR
 
 ### M2：场景多源采集、MP4 抽帧、批次冻结与 `ModelRegistry` 封装（11 月 30 日下午）
 - **开发范围**：实现场景 CRUD/归档、照片上传去重撤下、`origin_kind` 血缘追踪、MP4 抽帧导入、布局隔离批次冻结；建立 `src/engines/`，落地 `ModelAdapter` 协议、`MockEngine` 及对现有 6 个已验证视觉脚本（`embodied_nbv`、`da3_to_colmap_init`、`point_cloud`、`reconstruct_gaussians`、`evaluate_renderings`、`extract_frames`）的标准适配器封装。
-- **退出门禁**：覆盖所有业务异常码的 API 集成测试通过；NBV 规划接口实时返回 6-DoF 机械臂与仿生蛇形推荐机位；现有 `tests/` 全部核心算法测试继续保持 100% 通过。
+- **退出门禁**：覆盖所有业务异常码的 API 集成测试通过；NBV 规划接口实时返回 6-DoF 机械臂与小车推荐机位；现有 `tests/` 全部核心算法测试继续保持 100% 通过。
 
 ### M3：异步作业调度、Worker Agent 与全链路闭环（12 月 1 日上午）
 - **开发范围**：实现配方管理（`Recipe`）、作业提交/幂等重跑/租约超时回收（Lease Reaper）、Worker 注册/心跳/能力过滤领单/产物分片上传；完成 `src/worker_agent/` 守护进程，打通 `MockEngine` 全链路与本机 4060（DA3 + Brush）实测对接。

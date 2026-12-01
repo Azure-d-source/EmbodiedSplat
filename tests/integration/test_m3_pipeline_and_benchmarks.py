@@ -267,7 +267,7 @@ def test_prebuilt_cloud_import_and_benchmark_lab_compare_export(tmp_path: Path) 
             data={
                 "method_name": "Baseline-3DGS",
                 "recipe_version": "r1-baseline",
-                "carrier_type": "snake_low",
+                "carrier_type": "rover_low",
                 "eval_json": eval_base,
             },
             files=[("files", ("baseline.ply", ply_bytes, "application/octet-stream"))],
@@ -289,7 +289,7 @@ def test_prebuilt_cloud_import_and_benchmark_lab_compare_export(tmp_path: Path) 
             data={
                 "method_name": "EdgeAware-Ours",
                 "recipe_version": "r2-ours",
-                "carrier_type": "snake_dual",
+                "carrier_type": "rover_dual",
                 "eval_json": eval_r2,
             },
             files=[("files", ("ours.sog", b"MOCKSOG", "application/octet-stream"))],

@@ -72,7 +72,7 @@ class ApplicationScenarioData(BaseModel):
     preview_sog_url: str | None = None
     preview_glb_url: str | None = None
     studio_preset: str = "dl3dv"
-    studio_carrier: Literal["snake", "arm"] = "snake"
+    studio_carrier: Literal["rover", "arm"] = "rover"
 
 
 class ApplicationScenarioListData(BaseModel):
@@ -259,5 +259,5 @@ class LaunchPlanSceneResponseData(BaseModel):
     plan: ApplicationPlanData
     scene_id: str
     scene_title: str
-    recommended_carrier: Literal["snake", "arm"]
+    recommended_carrier: Literal["rover", "arm"]
     studio_url: str

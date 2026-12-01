@@ -267,7 +267,7 @@ export function GuidedWorkflowPanel({
       new File([blob], `${carrierTag}_az${Math.round(pose.azimuthDeg)}.png`, { type: 'image/png' }),
     )
     form.append('view_label', viewLabel)
-    form.append('origin_kind', carrier === 'arm' ? 'sim_arm' : 'sim_snake')
+    form.append('origin_kind', carrier === 'arm' ? 'sim_arm' : 'sim_rover')
     form.append('layout_key', pose.layoutKey)
     form.append('sim_pose_json', JSON.stringify({ carrier, exhibitPreset: simExhibitPreset, ...pose }))
     await scenesApi.uploadAsset(sceneId, form)
@@ -460,17 +460,17 @@ export function GuidedWorkflowPanel({
                     type="button"
                     onClick={() => {
                       setPlaying(false)
-                      setCarrier('snake')
+                      setCarrier('rover')
                     }}
                     className={`rounded-xl border px-3 py-2 text-left transition ${
-                      carrier === 'snake'
+                      carrier === 'rover'
                         ? 'border-[var(--st-ice)] bg-[var(--st-ice-soft)] text-[var(--st-ink)]'
                         : 'border-[var(--st-line)] bg-[var(--st-card)] text-[var(--st-sub)] hover:bg-[var(--st-card-hover)]'
                     }`}
                   >
                     <div className="flex items-center justify-between">
                       <span className="font-semibold">STM32 平衡小车</span>
-                      <span className={`h-1.5 w-1.5 rounded-full ${carrier === 'snake' ? 'bg-[var(--st-ice)]' : 'bg-[var(--st-mute)]'}`} />
+                      <span className={`h-1.5 w-1.5 rounded-full ${carrier === 'rover' ? 'bg-[var(--st-ice)]' : 'bg-[var(--st-mute)]'}`} />
                     </div>
                     <div className="mt-0.5 font-mono text-[9.5px] opacity-80">自平衡底盘 · 升降桅杆</div>
                   </button>
@@ -509,7 +509,7 @@ export function GuidedWorkflowPanel({
                       azimuthDeg: az,
                       elevationDeg: el,
                       posture:
-                        carrier === 'snake'
+                        carrier === 'rover'
                           ? el >= 24
                             ? 'raised'
                             : 'low'

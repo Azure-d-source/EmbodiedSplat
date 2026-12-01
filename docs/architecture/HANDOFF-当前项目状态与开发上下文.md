@@ -67,7 +67,7 @@ D:\utility_tools\anaconda3\Scripts\ruff.exe check src/backend src/engines src/wo
 1. **前端审美与交互细节打磨（Track A 优化）**：
    - 优化 `BenchmarkLabPage` 中 Recharts 柱状图 X 轴长标签显示（旋转或缩写避免自动抽稀隐藏）。
    - 优化 `ShowcasePage` 预置多空间公开 3DGS/GLB 展示资产挂载（把本地 `data/public-exhibit-viewer` / `data/sim-workbench-demo` 等已验证资产接入静态展示或演示初始化）。
-   - 为 `StudioPage` 补充照片上传历史弹窗、批次原图顺序查看、NBV 步进播放与自定义 `.glb` 机械臂/蛇形载体模型本地静态目录挂载。
+   - 为 `StudioPage` 补充照片上传历史弹窗、批次原图顺序查看、NBV 步进播放与自定义 `.glb` 机械臂/小车载体模型本地静态目录挂载。
    - 为 `BenchmarkLabPage` 的 `SplitSliderDiff` 接入真实留出视角渲染图对比（从后端产物动态读取 PNG）。
 2. **Git 提交基线整理**：
    - 将当前已通过全套门禁的 M0–M4 文档与新架构代码按阶段清晰提交到 `main`。

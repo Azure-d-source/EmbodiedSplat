@@ -7,7 +7,7 @@ interface SourceMeta {
 }
 
 const SOURCE_MAP: Record<string, SourceMeta> = {
-  sim_snake: {
+  sim_rover: {
     label: '仿真 · STM32 平衡小车',
     tone: 'border-teal-200 bg-teal-50/90 text-teal-800',
     dot: 'bg-teal-600',
@@ -45,7 +45,7 @@ const SOURCE_MAP: Record<string, SourceMeta> = {
 }
 
 const DARK_SOURCE_MAP: Record<string, string> = {
-  sim_snake: 'border-teal-400/30 bg-teal-950/70 text-teal-200',
+  sim_rover: 'border-teal-400/30 bg-teal-950/70 text-teal-200',
   sim_arm: 'border-indigo-400/30 bg-indigo-950/70 text-indigo-200',
   sim_dual: 'border-teal-400/30 bg-teal-950/70 text-teal-200',
   user_photo: 'border-slate-500/40 bg-slate-800/80 text-slate-200',

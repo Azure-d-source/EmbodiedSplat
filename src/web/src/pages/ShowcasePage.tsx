@@ -158,7 +158,7 @@ export function ShowcasePage() {
   const [preset, setPreset] = useState(0)
   const [resetTick, setResetTick] = useState(0)
   const [fullscreen, setFullscreen] = useState(false)
-  const [carrier, setCarrier] = useState<CarrierKind>('snake')
+  const [carrier, setCarrier] = useState<CarrierKind>('rover')
   const [elevated, setElevated] = useState(false)
 
   // Vault / Plate / Archive filters
@@ -544,10 +544,10 @@ export function ShowcasePage() {
                       <div className="sh-dock-seg" role="group" aria-label="仿真载体">
                         <button
                           type="button"
-                          className={carrier === 'snake' ? 'on' : ''}
-                          onClick={() => setCarrier('snake')}
+                          className={carrier === 'rover' ? 'on' : ''}
+                          onClick={() => setCarrier('rover')}
                         >
-                          仿生蛇形 / 小车
+                          小车
                         </button>
                         <button
                           type="button"

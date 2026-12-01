@@ -69,7 +69,7 @@ const MOCK_SCENARIOS: ApplicationScenario[] = [
     preview_sog_url: '/showcase-media/dl3dv/scene.sog',
     preview_glb_url: '/showcase-media/dl3dv/points.glb',
     studio_preset: 'dl3dv',
-    studio_carrier: 'snake',
+    studio_carrier: 'rover',
   },
   {
     scenario_id: 'arm-virtual-inspection',

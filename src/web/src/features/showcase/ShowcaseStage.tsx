@@ -38,7 +38,7 @@ interface ShowcaseStageProps {
 export function ShowcaseStage({ exhibit, mode, onModeChange, onReturnToDemo }: ShowcaseStageProps) {
   const stage = useRef<HTMLDivElement>(null)
   const [fullscreen, setFullscreen] = useState(false)
-  const [carrier, setCarrier] = useState<CarrierKind>('snake')
+  const [carrier, setCarrier] = useState<CarrierKind>('rover')
   const [elevated, setElevated] = useState(false)
   const isDemo = exhibit === null
   const pointCloudUrl = isDemo ? R7_POINT_CLOUD_URL : exhibit.preview_glb_url
@@ -141,8 +141,8 @@ export function ShowcaseStage({ exhibit, mode, onModeChange, onReturnToDemo }: S
             {mode === 'sim' && (
               <div className="showcase-stage__sim-controls">
                 <div className="showcase-stage__segments" role="group" aria-label="仿真载体">
-                  <button type="button" aria-pressed={carrier === 'snake'} onClick={() => setCarrier('snake')}>
-                    仿生蛇形
+                  <button type="button" aria-pressed={carrier === 'rover'} onClick={() => setCarrier('rover')}>
+                    小车
                   </button>
                   <button type="button" aria-pressed={carrier === 'arm'} onClick={() => setCarrier('arm')}>
                     6-DoF 机械臂

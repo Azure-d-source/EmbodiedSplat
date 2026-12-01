@@ -152,7 +152,7 @@ def test_asset_upload_dedup_withdraw_and_revision_freeze(tmp_path: Path) -> None
         client.post("/api/v1/auth/demo-login")
         scene_id = client.post(
             "/api/v1/scenes",
-            json={"title": "双载体仿真采集测试", "source_kind": "sim_snake"},
+            json={"title": "双载体仿真采集测试", "source_kind": "sim_rover"},
         ).json()["data"]["scene_id"]
 
         img1 = _make_png_bytes((10, 120, 90))
@@ -172,9 +172,9 @@ def test_asset_upload_dedup_withdraw_and_revision_freeze(tmp_path: Path) -> None
             f"/api/v1/scenes/{scene_id}/assets",
             files={"image": ("v1.png", img1, "image/png")},
             data={
-                "view_label": "snake_low_000",
+                "view_label": "rover_low_000",
                 "capture_id": "cap-001",
-                "origin_kind": "sim_snake",
+                "origin_kind": "sim_rover",
                 "layout_key": "layout_a",
             },
         )
@@ -186,9 +186,9 @@ def test_asset_upload_dedup_withdraw_and_revision_freeze(tmp_path: Path) -> None
             f"/api/v1/scenes/{scene_id}/assets",
             files={"image": ("v1_copy.png", img1, "image/png")},
             data={
-                "view_label": "snake_low_000_copy",
+                "view_label": "rover_low_000_copy",
                 "capture_id": "cap-002",
-                "origin_kind": "sim_snake",
+                "origin_kind": "sim_rover",
                 "layout_key": "layout_a",
             },
         )
@@ -217,9 +217,9 @@ def test_asset_upload_dedup_withdraw_and_revision_freeze(tmp_path: Path) -> None
             f"/api/v1/scenes/{scene_id}/assets",
             files={"image": ("v2.png", img2, "image/png")},
             data={
-                "view_label": "snake_raised_090",
+                "view_label": "rover_raised_090",
                 "capture_id": "cap-003",
-                "origin_kind": "sim_snake",
+                "origin_kind": "sim_rover",
                 "layout_key": "layout_b",
             },
         )
@@ -306,19 +306,19 @@ def test_video_import_and_dual_carrier_nbv_endpoints(tmp_path: Path) -> None:
         carriers_resp = client.get("/api/v1/sim/carriers")
         assert carriers_resp.status_code == 200
         carriers = {c["carrier_id"]: c for c in carriers_resp.json()["data"]["items"]}
-        assert set(carriers) == {"arm", "snake"}
+        assert set(carriers) == {"arm", "rover"}
         assert carriers["arm"]["pure_vision_only"] is True
         assert carriers["arm"]["supports_grasping"] is False
         assert "urdf" in carriers["arm"]["supported_model_formats"]
 
-        snake_plan = client.post(
+        rover_plan = client.post(
             "/api/v1/sim/nbv/plan",
-            json={"carrier": "snake", "total_budget": 4, "plan_stride": 6},
+            json={"carrier": "rover", "total_budget": 4, "plan_stride": 6},
         )
-        assert snake_plan.status_code == 200
-        assert snake_plan.json()["data"]["carrier"] == "snake"
-        assert len(snake_plan.json()["data"]["selected_poses"]) == 4
-        assert snake_plan.json()["data"]["final_surface_recall"] > 0
+        assert rover_plan.status_code == 200
+        assert rover_plan.json()["data"]["carrier"] == "rover"
+        assert len(rover_plan.json()["data"]["selected_poses"]) == 4
+        assert rover_plan.json()["data"]["final_surface_recall"] > 0
 
         arm_plan = client.post(
             "/api/v1/sim/nbv/plan",

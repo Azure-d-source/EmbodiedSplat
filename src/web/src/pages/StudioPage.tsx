@@ -176,7 +176,7 @@ export function StudioPage() {
     if (sceneParam) {
       setActiveSceneId(sceneParam)
     }
-    if (carrierParam === 'arm' || carrierParam === 'snake') {
+    if (carrierParam === 'arm' || carrierParam === 'rover') {
       setCarrier(carrierParam)
     }
     if (
@@ -194,7 +194,7 @@ export function StudioPage() {
   useEffect(() => {
     if (!activeSceneId && scenes.length > 0) {
       const preferred =
-        scenes.find((s) => s.source_kind === 'sim_snake' || s.source_kind === 'sim_arm') ?? scenes[0]
+        scenes.find((s) => s.source_kind === 'sim_rover' || s.source_kind === 'sim_arm') ?? scenes[0]
       setActiveSceneId(preferred.scene_id)
     }
   }, [activeSceneId, scenes, setActiveSceneId])
@@ -208,7 +208,7 @@ export function StudioPage() {
   const { data: jobs = [] } = useSceneJobs(currentId)
 
   const [newTitle, setNewTitle] = useState('')
-  const [newSource, setNewSource] = useState('sim_snake')
+  const [newSource, setNewSource] = useState('sim_rover')
   const [showCreate, setShowCreate] = useState(false)
   const [sceneMenuOpen, setSceneMenuOpen] = useState(false)
   const [leftOpen, setLeftOpen] = useState(true)
@@ -242,7 +242,7 @@ export function StudioPage() {
   }, [])
 
   const runQuickNbvPlan = useCallback(
-    async (targetCarrier: 'arm' | 'snake', silent = false) => {
+    async (targetCarrier: 'arm' | 'rover', silent = false) => {
       setAutoPlanningNbv(true)
       try {
         const plan = await simApi.planNbv({
@@ -309,7 +309,7 @@ export function StudioPage() {
         new File([blob], `${carrierTag}_az${Math.round(simPose.azimuthDeg)}.png`, { type: 'image/png' }),
       )
       form.append('view_label', viewLabel)
-      form.append('origin_kind', carrier === 'arm' ? 'sim_arm' : 'sim_snake')
+      form.append('origin_kind', carrier === 'arm' ? 'sim_arm' : 'sim_rover')
       form.append('layout_key', simPose.layoutKey)
       form.append('sim_pose_json', JSON.stringify({ carrier, exhibitPreset: simExhibitPreset, ...simPose }))
       await scenesApi.uploadAsset(currentId, form)
@@ -344,7 +344,7 @@ export function StudioPage() {
         azimuthDeg: azDeg,
         elevationDeg: elDeg,
         posture:
-          carrier === 'snake'
+          carrier === 'rover'
             ? elDeg >= 24
               ? 'raised'
               : 'low'
@@ -799,7 +799,7 @@ export function StudioPage() {
                       onChange={(e) => setNewSource(e.target.value)}
                       className="st-input w-full px-2 py-1.5 text-xs"
                     >
-                      <option value="sim_snake">STM32 平衡小车主动仿真</option>
+                      <option value="sim_rover">STM32 平衡小车主动仿真</option>
                       <option value="sim_arm">6-DoF 机械臂主动仿真</option>
                       <option value="user_photo">实拍照片 / MP4 重建</option>
                       <option value="public_dataset">公开数据集验证</option>
@@ -835,7 +835,7 @@ export function StudioPage() {
                           <div className="min-w-0 pr-2">
                             <div className="truncate text-xs font-medium text-[var(--st-ink)]">{sc.title}</div>
                             <div className="font-mono text-[9.5px] text-[var(--st-sub)]">
-                              {sc.source_kind === 'sim_snake' ? 'STM32 平衡小车仿真' : sc.source_kind}
+                              {sc.source_kind === 'sim_rover' ? 'STM32 平衡小车仿真' : sc.source_kind}
                             </div>
                           </div>
                           {active && <Check className="h-3.5 w-3.5 shrink-0 text-[var(--st-accent)]" />}
@@ -1394,7 +1394,7 @@ export function StudioPage() {
                           {asset.view_label}
                         </div>
                         <div className="flex items-center justify-between px-1.5 pb-1 font-mono text-[9px] text-[var(--st-mute)]">
-                          <span className="truncate">{asset.origin_kind === 'sim_snake' ? 'sim_rover' : asset.origin_kind}</span>
+                          <span className="truncate">{asset.origin_kind === 'sim_rover' ? 'sim_rover' : asset.origin_kind}</span>
                           {!asset.in_revision && !archived && (
                             <button
                               type="button"

@@ -5028,11 +5028,11 @@
           "studio_carrier": {
             "type": "string",
             "enum": [
-              "snake",
+              "rover",
               "arm"
             ],
             "title": "Studio Carrier",
-            "default": "snake"
+            "default": "rover"
           }
         },
         "type": "object",
@@ -5697,7 +5697,7 @@
               "user_photo",
               "video_frame",
               "sim_arm",
-              "sim_snake"
+              "sim_rover"
             ],
             "title": "Origin Kind",
             "default": "user_photo"
@@ -6599,7 +6599,7 @@
           "recommended_carrier": {
             "type": "string",
             "enum": [
-              "snake",
+              "rover",
               "arm"
             ],
             "title": "Recommended Carrier"
@@ -6754,10 +6754,10 @@
             "type": "string",
             "enum": [
               "arm",
-              "snake"
+              "rover"
             ],
             "title": "Carrier",
-            "default": "snake"
+            "default": "rover"
           },
           "seed_pose_ids": {
             "anyOf": [

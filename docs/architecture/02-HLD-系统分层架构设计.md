@@ -92,7 +92,7 @@ computer_design_competition/
 │   │   │   ├── da3_pointcloud.py     # 封装 DA3-BASE 多视角点云与 raw.npz 导出
 │   │   │   ├── da3_purify.py         # 封装保边 DA3 几何净化与 RANSAC Sim3 COLMAP 注入
 │   │   │   ├── reconstruction_3dgs.py# 封装 COLMAP + Brush 3DGS + SplatTransform SOG 压缩
-│   │   │   ├── embodied_nbv.py       # 封装 6-DoF 机械臂 / 仿生蛇形运动学与 Embodied-NBV 规划
+│   │   │   ├── embodied_nbv.py       # 封装 6-DoF 机械臂 / 小车运动学与 Embodied-NBV 规划
 │   │   │   └── evaluator.py          # 封装留出视角 PSNR / SSIM / 强边缘 MAE 评测器
 │   │   └── algorithms/               # 逐步沉淀纯算法内核 (从 src/workers/ 迁入已验证数学与视觉核心)
 │   │

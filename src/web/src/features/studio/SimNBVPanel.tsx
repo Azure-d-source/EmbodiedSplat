@@ -33,7 +33,7 @@ export function postureForStep(step: NBVStep): 'low' | 'mid' | 'overhead' | 'rai
 }
 
 const JOINT_NAMES = ['J1 底座', 'J2 肩俯', 'J3 肘折', 'J4 腕滚', 'J5 腕俯', 'J6 法兰']
-const SNAKE_NAMES = ['S1 航向', 'S2 抬首', 'S3 颈拱', 'S4 波动', 'S5 俯仰', 'S6 稳像']
+const ROVER_NAMES = ['S1 航向', 'S2 抬首', 'S3 颈拱', 'S4 波动', 'S5 俯仰', 'S6 稳像']
 
 export function SimNBVPanel({
   sceneId,
@@ -154,7 +154,7 @@ export function SimNBVPanel({
       new File([blob], `${carrier}_az${Math.round(pose.azimuthDeg)}.png`, { type: 'image/png' }),
     )
     form.append('view_label', viewLabel)
-    form.append('origin_kind', carrier === 'arm' ? 'sim_arm' : 'sim_snake')
+    form.append('origin_kind', carrier === 'arm' ? 'sim_arm' : 'sim_rover')
     form.append('layout_key', pose.layoutKey)
     form.append('sim_pose_json', JSON.stringify({ carrier, ...pose }))
     await scenesApi.uploadAsset(sceneId, form)
@@ -214,7 +214,7 @@ export function SimNBVPanel({
     }
   }
 
-  const jointLabels = carrier === 'arm' ? JOINT_NAMES : SNAKE_NAMES
+  const jointLabels = carrier === 'arm' ? JOINT_NAMES : ROVER_NAMES
   const jointValues = telemetry?.joints ?? [0, 0, 0, 0, 0, 0]
 
   return (
@@ -235,17 +235,17 @@ export function SimNBVPanel({
             type="button"
             onClick={() => {
               setPlaying(false)
-              setCarrier('snake')
+              setCarrier('rover')
             }}
             className={`rounded-xl border px-3 py-2.5 text-left transition ${
-              carrier === 'snake'
+              carrier === 'rover'
                 ? 'border-[var(--st-ice)] bg-[var(--st-ice-soft)] text-[var(--st-ink)] shadow-[0_0_24px_-10px_var(--st-ice)]'
                 : 'border-[var(--st-line)] bg-[var(--st-card)] text-[var(--st-sub)] hover:bg-[var(--st-card-hover)]'
             }`}
           >
             <div className="flex items-center justify-between">
-              <span className="font-semibold">仿生机械蛇</span>
-              <span className={`h-1.5 w-1.5 rounded-full ${carrier === 'snake' ? 'bg-[var(--st-ice)]' : 'bg-[var(--st-mute)]'}`} />
+              <span className="font-semibold">小车</span>
+              <span className={`h-1.5 w-1.5 rounded-full ${carrier === 'rover' ? 'bg-[var(--st-ice)]' : 'bg-[var(--st-mute)]'}`} />
             </div>
             <div className="mt-0.5 font-mono text-[10px] opacity-80">12-SEG · 0.18↔0.36m</div>
           </button>
@@ -291,7 +291,7 @@ export function SimNBVPanel({
             azimuthDeg: az,
             elevationDeg: el,
             posture:
-              carrier === 'snake'
+              carrier === 'rover'
                 ? el >= 24
                   ? 'raised'
                   : 'low'
@@ -357,7 +357,7 @@ export function SimNBVPanel({
                 updateSimPose({
                   elevationDeg: v,
                   posture:
-                    carrier === 'snake'
+                    carrier === 'rover'
                       ? v >= 24
                         ? 'raised'
                         : 'low'
@@ -453,7 +453,7 @@ export function SimNBVPanel({
             type="text"
             value={customRobotGlbUrl ?? ''}
             onChange={(e) => setCustomRobotGlbUrl(e.target.value.trim() || null)}
-            placeholder="留空启用内置精密 PBR 机械臂/蛇形载体"
+            placeholder="留空启用内置精密 PBR 机械臂/小车载体"
             className="st-input mt-1 w-full px-2.5 py-1 font-mono text-[10.5px]"
           />
         </label>

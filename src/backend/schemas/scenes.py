@@ -7,7 +7,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
-OriginKind = Literal["public_dataset", "user_photo", "video_frame", "sim_arm", "sim_snake"]
+OriginKind = Literal["public_dataset", "user_photo", "video_frame", "sim_arm", "sim_rover"]
 
 
 class SceneCreateRequest(BaseModel):

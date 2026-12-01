@@ -1,4 +1,4 @@
-"""Dual-carrier Embodied-NBV simulation engine for bionic snake & 6-DoF Eye-in-Hand arm."""
+"""Dual-carrier Embodied-NBV simulation engine for the rover & 6-DoF Eye-in-Hand arm."""
 
 from __future__ import annotations
 
@@ -155,10 +155,10 @@ def render_exhibit_view(
     }
 
 
-class SnakeKinematics:
-    """Bionic snake carrier: planar slithering at low height (0.18m) + in-place head lift (0.36m)."""
+class RoverKinematics:
+    """Rover carrier: planar driving at low height (0.18m) with in-place camera lift (0.36m)."""
 
-    name = "snake"
+    name = "rover"
 
     def __init__(self, azimuths: tuple[float, ...] | None = None, low_h: float = 0.18, lift_h: float = 0.36, radius_m: float = 0.79):
         self.azimuths = azimuths or tuple(i * 22.5 for i in range(16))
@@ -173,7 +173,7 @@ class SnakeKinematics:
                 _, rot = camera_pose(az, h, self.radius_m)
                 pitch = math.asin(max(-1.0, min(1.0, float(-rot[2, 1]))))
                 out.append(CandidatePose(
-                    pose_id=f"snake_{posture}_{az:05.1f}",
+                    pose_id=f"rover_{posture}_{az:05.1f}",
                     carrier=self.name,
                     azimuth_deg=float(az),
                     height_m=float(h),
@@ -188,17 +188,17 @@ class SnakeKinematics:
         d_az_rad = math.radians(d_az_deg)
         d_h = abs(nxt.height_m - prev.height_m) / max(self.lift_h - self.low_h, 0.05)
         if d_az_deg < 1e-4:
-            # In-place head lift/lower is much cheaper than lateral slithering.
+            # In-place camera lift/lower is much cheaper than lateral driving.
             return 0.25 * d_h
         return 1.0 * d_az_rad + 0.18 * d_h
 
     def describe_transition(self, prev: CandidatePose, nxt: CandidatePose) -> str:
         d_az = shortest_angle_deg(prev.azimuth_deg, nxt.azimuth_deg)
         if abs(d_az) < 1e-4:
-            return "蛇头原地抬头俯拍" if nxt.height_m > prev.height_m else "蛇头原地降回低姿"
-        direction = "右绕" if d_az > 0 else "左绕"
+            return "相机原地抬头俯拍" if nxt.height_m > prev.height_m else "相机原地降回低姿"
+        direction = "右转" if d_az > 0 else "左转"
         head = "并抬头" if nxt.height_m > prev.height_m else ("并贴地" if nxt.height_m < prev.height_m else "")
-        return f"蛇身{direction}{abs(d_az):.1f}°{head}"
+        return f"底盘{direction}{abs(d_az):.1f}°{head}"
 
 
 def solve_6dof_arm_ik(eye: np.ndarray, target: np.ndarray = TARGET) -> tuple[float, ...]:

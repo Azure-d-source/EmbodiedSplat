@@ -1907,7 +1907,7 @@ const VirtualCameraCanvas = forwardRef<VirtualCameraHandle, Props>(function Virt
       const useCustom = Boolean(p.customRobotGlbUrl)
       rt.armRig.root.visible = !useCustom && p.carrier === 'arm'
       rt.armRig.cable.visible = !useCustom && p.carrier === 'arm'
-      rt.roverRig.root.visible = !useCustom && p.carrier === 'snake'
+      rt.roverRig.root.visible = !useCustom && p.carrier === 'rover'
       rt.customCarrierGroup.visible = useCustom
 
       rt.armRig.frustum.visible = p.showFrustum
@@ -1931,7 +1931,7 @@ const VirtualCameraCanvas = forwardRef<VirtualCameraHandle, Props>(function Virt
           p.simPose.exhibitZ + baseRadius * Math.cos(azRad),
         )
         joints = rt.armRig.solve(baseWorld, eyeWorld, targetWorld, dt, p.cameraFov)
-      } else if (!useCustom && p.carrier === 'snake') {
+      } else if (!useCustom && p.carrier === 'rover') {
         joints = rt.roverRig.update(eyeWorld, targetWorld, dt, elapsed, p.cameraFov)
       } else {
         rt.customCarrierGroup.position.set(eyeWorld.x, 0, eyeWorld.z)

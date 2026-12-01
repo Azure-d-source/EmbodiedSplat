@@ -1,4 +1,4 @@
-"""Embodied-NBV dual-carrier adapter wrapping verified arm & snake kinematics."""
+"""Embodied-NBV dual-carrier adapter wrapping verified arm & rover kinematics."""
 
 from __future__ import annotations
 
@@ -53,17 +53,17 @@ CARRIER_CATALOG: dict[str, CarrierTemplateSpec] = {
             {"name": "overhead", "height_m": 0.56, "radius_m": 0.62},
         ),
     ),
-    "snake": CarrierTemplateSpec(
-        carrier_id="snake",
-        display_name="仿生蛇形双高度载体 (0.18m ↔ 0.36m)",
+    "rover": CarrierTemplateSpec(
+        carrier_id="rover",
+        display_name="小车双高度载体 (0.18m ↔ 0.36m)",
         description=(
-            "支持 0.18m 贴地低姿穿行与 0.36m 原地抬头切换的仿生蛇形空间视觉载体，"
-            "兼具窄缝切入与俯仰互补能力。"
+            "支持 0.18m 贴地低姿行驶与 0.36m 原地相机抬升切换的小车空间视觉载体，"
+            "兼具窄位切入与俯仰互补能力。"
         ),
         pure_vision_only=True,
         supports_grasping=False,
         supported_model_formats=("urdf", "gltf", "glb"),
-        default_model_ref="bionic_snake_dual_height",
+        default_model_ref="rover_dual_height",
         postures=(
             {"name": "low", "height_m": 0.18, "radius_m": 0.79},
             {"name": "raised", "height_m": 0.36, "radius_m": 0.79},
@@ -75,9 +75,9 @@ CARRIER_CATALOG: dict[str, CarrierTemplateSpec] = {
 def _build_kinematics(carrier: str) -> Any:
     if carrier == "arm":
         return _nbv.ArmKinematics()
-    if carrier == "snake":
-        return _nbv.SnakeKinematics()
-    raise EngineValidationError(f"Unsupported carrier '{carrier}'; expected 'arm' or 'snake'")
+    if carrier == "rover":
+        return _nbv.RoverKinematics()
+    raise EngineValidationError(f"Unsupported carrier '{carrier}'; expected 'arm' or 'rover'")
 
 
 class EmbodiedNBVAdapter:
@@ -99,7 +99,7 @@ class EmbodiedNBVAdapter:
             param_schema={
                 "type": "object",
                 "properties": {
-                    "carrier": {"type": "string", "enum": ["arm", "snake"], "default": "snake"},
+                    "carrier": {"type": "string", "enum": ["arm", "rover"], "default": "rover"},
                     "total_budget": {"type": "integer", "minimum": 1, "maximum": 36, "default": 12},
                     "voxel_m": {"type": "number", "default": 0.008},
                     "plan_stride": {"type": "integer", "minimum": 1, "maximum": 12, "default": 4},
@@ -181,7 +181,7 @@ class EmbodiedNBVAdapter:
     def validate_inputs(self, job_input: EngineExecutionInput) -> None:
         if job_input.job_kind != JobKind.NBV_PLAN:
             raise EngineValidationError("EmbodiedNBVAdapter only supports nbv_plan jobs")
-        carrier = str(job_input.params.get("carrier", "snake"))
+        carrier = str(job_input.params.get("carrier", "rover"))
         if carrier not in CARRIER_CATALOG:
             raise EngineValidationError(f"Unsupported carrier '{carrier}'")
 
@@ -195,7 +195,7 @@ class EmbodiedNBVAdapter:
         if on_progress is not None:
             on_progress(15, "nbv:init")
 
-        carrier = str(job_input.params.get("carrier", "snake"))
+        carrier = str(job_input.params.get("carrier", "rover"))
         raw_seeds = job_input.params.get("seed_pose_ids")
         seed_ids = [str(item) for item in raw_seeds] if isinstance(raw_seeds, list) else None
         total_budget = int(job_input.params.get("total_budget", 8))

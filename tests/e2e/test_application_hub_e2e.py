@@ -72,16 +72,16 @@ def test_application_hub_to_studio_scene_and_reconstruction_e2e(tmp_path: Path) 
         assert launched.status_code == 200
         launch_data = launched.json()["data"]
         scene_id = launch_data["scene_id"]
-        assert launch_data["recommended_carrier"] == "snake"
+        assert launch_data["recommended_carrier"] == "rover"
         assert launch_data["plan"]["launched_scene_id"] == scene_id
         assert launch_data["plan"]["status"] == "validated"
-        assert f"/studio?scene={scene_id}&carrier=snake" == launch_data["studio_url"]
+        assert f"/studio?scene={scene_id}&carrier=rover" == launch_data["studio_url"]
 
         # 4. Verify the launched scene appears in Studio scenes list
         scenes_list = client.get("/api/v1/scenes").json()["data"]["items"]
         matched_scene = next((s for s in scenes_list if s["scene_id"] == scene_id), None)
         assert matched_scene is not None
-        assert matched_scene["source_kind"] == "sim_snake"
+        assert matched_scene["source_kind"] == "sim_rover"
 
         # 5. Upload 2 rover capture frames to the launched scene and freeze a Revision
         asset_ids: list[str] = []
@@ -92,7 +92,7 @@ def test_application_hub_to_studio_scene_and_reconstruction_e2e(tmp_path: Path) 
                 files={"image": (f"rover_{idx}.png", _make_png_bytes(color), "image/png")},
                 data={
                     "capture_id": f"cap_rover_{idx}",
-                    "origin_kind": "sim_snake",
+                    "origin_kind": "sim_rover",
                     "layout_key": "layout_a",
                     "view_label": f"rover-station-{idx}",
                 },
@@ -112,7 +112,7 @@ def test_application_hub_to_studio_scene_and_reconstruction_e2e(tmp_path: Path) 
         nbv = client.post(
             "/api/v1/sim/nbv/plan",
             headers=ORIGIN_HEADERS,
-            json={"carrier": "snake", "total_budget": 4, "plan_stride": 4},
+            json={"carrier": "rover", "total_budget": 4, "plan_stride": 4},
         )
         assert nbv.status_code == 200
         assert len(nbv.json()["data"]["steps"]) == 4

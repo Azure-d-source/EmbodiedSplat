@@ -380,9 +380,9 @@ export function SpatialLabLeftPanel({
                 <div className="mt-2 grid grid-cols-2 gap-1">
                   <button
                     type="button"
-                    onClick={() => setCarrier('snake')}
+                    onClick={() => setCarrier('rover')}
                     className={`rounded-md py-1 text-[10px] font-medium transition ${
-                      carrier === 'snake'
+                      carrier === 'rover'
                         ? 'st-pill-active'
                         : 'bg-[var(--st-card)] text-[var(--st-sub)] hover:text-[var(--st-ink)]'
                     }`}

@@ -8,7 +8,7 @@
 | `web/` | 场景、照片、批次、作业状态、注册覆盖、点云与 3DGS 查看、具身仿真相机取景。 |
 | [`web/scan-demo/`](web/scan-demo/) | 具身仿真扫描台简版。24 个机位、RGB-D 采集、点云融合和单物体 3DGS 对照。 |
 | `api/` | FastAPI 管理场景、原图、批次、作业租约和产物发布。`api/platform/` 提供使用 PostgreSQL 和账号登录的团队工作台。 |
-| `edge/` | 具身采集终端接入阶段（六轴机械臂 / 仿生蛇形末端拍照、多姿态停稳、缓存与传输）。 |
+| `edge/` | 具身采集终端接入阶段（六轴机械臂 / 小车末端拍照、多姿态停稳、缓存与传输）。 |
 
 文件交接与验收依据见 [系统架构](../docs/design/platform-architecture.md)和[实施指南](../docs/design/implementation-guide.md)。
 
@@ -41,7 +41,7 @@ npm --prefix src/web run build
 ### 查看三维结果与虚拟取景
 
 - 在工作台的 **查看批次** 选择已完成的批次。**点云** 打开该批次的 GLB，支持拖动、缩放、调节点尺寸和重置视角。**3DGS** 从同源 iframe 加载该批次的 SOG，缺少 SOG 时打开 PLY。
-- 创建来源为 **虚拟相机** 的场景，打开 **虚拟相机** 标签。用预设或蛇形机位角度、高度和距离预览取景。点击 **拍摄并上传** 补拍一张，或点击 **环拍并上传 24 张** 完成一圈。上传的照片会自动加入当前布局的待确认批次。
+- 创建来源为 **虚拟相机** 的场景，打开 **虚拟相机** 标签。用预设或小车机位角度、高度和距离预览取景。点击 **拍摄并上传** 补拍一张，或点击 **环拍并上传 24 张** 完成一圈。上传的照片会自动加入当前布局的待确认批次。
 - 点击 **确认照片批次**，分别提交 **多图点云融合** 和 **3DGS 实景重建 → 普通重建**。看到桌上机器人的黄色 **07** 背面徽章后，可移动或旋转展品，捕捉新布局并确认新批次。使用 **查看批次**切换历史，展开 **查看批次的原图顺序** 可在工作台里打开任意原图。 [仿真扫描验收记录](../docs/experiments/sim-scan-demo.md)
 - `npm run dev` 和 `npm run build` 从锁定版本的 npm 包复制 SuperSplat 脚本、样式、WASM 和许可到 `public/supersplat/`。生产构建将它们复制到 `dist/supersplat/`，启动 FastAPI 后与工作台同源，浏览无需 CDN。构建会检查 Three.js 仅通过两个三维模块的动态导入加载。
 
@@ -115,7 +115,7 @@ python -m src.workers.da3_to_colmap_init `
 
 [`src/workers/embodied_nbv.py`](workers/embodied_nbv.py) 提供无头仿真的运动学接口与下一最优视角规划器：
 
-- `SnakeKinematics`：支持 `0.18 m` 贴地穿行与 `0.36 m` 原地抬头双高度候选空间，原地抬头动作代价低于长距绕行。
+- `RoverKinematics`：支持 `0.18 m` 贴地穿行与 `0.36 m` 原地抬头双高度候选空间，原地抬头动作代价低于长距绕行。
 - `ArmKinematics`：通过 `solve_6dof_arm_ik` 求解六轴眼在手机械臂在 `low (0.18 m)` / `mid (0.36 m)` / `overhead (0.56 m)` 三档工作姿态下的关节角 `[q1..q6]` 与加权关节运动代价。
 - `EmbodiedNBVPlanner`：基于 3D 体素未观测增益、入射角不确定性增益、30%–60% SfM 共视安全窗奖励与载体运动代价输出完整决策轨迹及 `evaluate_fixed_sequence` 固定序列对照指标。
 
@@ -127,7 +127,7 @@ python -m src.workers.da3_to_colmap_init `
 python -m src.workers.extract_frames .\data\scene.mp4 --start 0 --duration 12 --fps 2 --max-frames 24 --output-dir .\data\video-candidates
 ```
 
-输出有序 RGB PNG 和记录原视频 SHA-256、截取参数、FFmpeg 版本的 `manifest.json`。筛掉重复、模糊或缺少重叠的画面后，按采集顺序提交同一组图片至点云或高斯作业。下一轮改采样频率或区间时使用新的输出目录。 [视频抽帧作业](workers/extract_frames.py) · [视频与云端重建](../docs/design/cloud-pilot.md#4-虚拟蛇形机器人自有视频与预制公开资产)
+输出有序 RGB PNG 和记录原视频 SHA-256、截取参数、FFmpeg 版本的 `manifest.json`。筛掉重复、模糊或缺少重叠的画面后，按采集顺序提交同一组图片至点云或高斯作业。下一轮改采样频率或区间时使用新的输出目录。 [视频抽帧作业](workers/extract_frames.py) · [视频与云端重建](../docs/design/cloud-pilot.md#4-虚拟小车自有视频与预制公开资产)
 
 ## 留出视角评估
 

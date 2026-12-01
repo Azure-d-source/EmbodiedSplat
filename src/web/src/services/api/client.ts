@@ -203,7 +203,7 @@ export interface AssetItem {
   uploader_id: string
   capture_id: string
   filename: string
-  origin_kind: 'public_dataset' | 'user_photo' | 'video_frame' | 'sim_arm' | 'sim_snake' | string
+  origin_kind: 'public_dataset' | 'user_photo' | 'video_frame' | 'sim_arm' | 'sim_rover' | string
   layout_key: string | null
   view_label: string
   sha256: string
@@ -266,7 +266,7 @@ export interface RevisionItem {
 }
 
 export interface CarrierInfo {
-  carrier_id: 'arm' | 'snake' | string
+  carrier_id: 'arm' | 'rover' | string
   display_name: string
   description: string
   pure_vision_only: boolean
@@ -485,7 +485,7 @@ export interface ApplicationScenario {
   preview_sog_url: string | null
   preview_glb_url: string | null
   studio_preset: string
-  studio_carrier: 'snake' | 'arm'
+  studio_carrier: 'rover' | 'arm'
 }
 
 export interface ApplicationScenarioList {
@@ -611,7 +611,7 @@ export interface LaunchPlanSceneResult {
   plan: ApplicationPlan
   scene_id: string
   scene_title: string
-  recommended_carrier: 'snake' | 'arm'
+  recommended_carrier: 'rover' | 'arm'
   studio_url: string
 }
 
@@ -775,7 +775,7 @@ export const simApi = {
   carriers: () =>
     apiRequest<{ items: CarrierInfo[] }>('/api/v1/sim/carriers').then((r) => r.data.items),
   planNbv: (body: {
-    carrier: 'arm' | 'snake'
+    carrier: 'arm' | 'rover'
     total_budget: number
     seed_pose_ids?: string[]
     plan_stride?: number

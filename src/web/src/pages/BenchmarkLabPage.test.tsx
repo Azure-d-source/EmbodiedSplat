@@ -58,7 +58,7 @@ describe('SourceBadge provenance indicator', () => {
   it('maps simulation and real capture kinds to Chinese labels', () => {
     render(
       <div>
-        <SourceBadge kind="sim_snake" />
+        <SourceBadge kind="sim_rover" />
         <SourceBadge kind="user_photo" />
       </div>,
     )

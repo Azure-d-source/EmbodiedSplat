@@ -47,7 +47,7 @@ def test_full_pipeline_e2e_over_http(tmp_path: Path) -> None:
 
         scene_id = user_client.post(
             "/api/v1/scenes",
-            json={"title": "E2E 闭环重建验证", "source_kind": "sim_snake"},
+            json={"title": "E2E 闭环重建验证", "source_kind": "sim_rover"},
         ).json()["data"]["scene_id"]
 
         # 2. Upload 3 photos & freeze revision
@@ -57,8 +57,8 @@ def test_full_pipeline_e2e_over_http(tmp_path: Path) -> None:
                 f"/api/v1/scenes/{scene_id}/assets",
                 files={"image": (f"frame_{idx:02d}.png", _png_bytes(color), "image/png")},
                 data={
-                    "view_label": f"snake_pose_{idx}",
-                    "origin_kind": "sim_snake",
+                    "view_label": f"rover_pose_{idx}",
+                    "origin_kind": "sim_rover",
                     "layout_key": "layout_a",
                 },
             )

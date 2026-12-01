@@ -2023,10 +2023,10 @@ export interface components {
             studio_preset: string;
             /**
              * Studio Carrier
-             * @default snake
+             * @default rover
              * @enum {string}
              */
-            studio_carrier: "snake" | "arm";
+            studio_carrier: "rover" | "arm";
         };
         /**
          * ApplicationScenarioListData
@@ -2278,7 +2278,7 @@ export interface components {
              * @default user_photo
              * @enum {string}
              */
-            origin_kind: "public_dataset" | "user_photo" | "video_frame" | "sim_arm" | "sim_snake";
+            origin_kind: "public_dataset" | "user_photo" | "video_frame" | "sim_arm" | "sim_rover";
             /** Layout Key */
             layout_key?: string | null;
             /** Sim Pose Json */
@@ -2657,7 +2657,7 @@ export interface components {
              * Recommended Carrier
              * @enum {string}
              */
-            recommended_carrier: "snake" | "arm";
+            recommended_carrier: "rover" | "arm";
             /** Studio Url */
             studio_url: string;
         };
@@ -2720,10 +2720,10 @@ export interface components {
         NBVPlanRequest: {
             /**
              * Carrier
-             * @default snake
+             * @default rover
              * @enum {string}
              */
-            carrier: "arm" | "snake";
+            carrier: "arm" | "rover";
             /** Seed Pose Ids */
             seed_pose_ids?: string[] | null;
             /**

@@ -171,7 +171,7 @@ APPLICATION_SCENARIOS: list[ApplicationScenarioData] = [
         preview_sog_url="/showcase-media/dl3dv/scene.sog",
         preview_glb_url="/showcase-media/dl3dv/points.glb",
         studio_preset="dl3dv",
-        studio_carrier="snake",
+        studio_carrier="rover",
     ),
     ApplicationScenarioData(
         scenario_id="rover-heritage-museum",
@@ -274,7 +274,7 @@ APPLICATION_SCENARIOS: list[ApplicationScenarioData] = [
         preview_sog_url="/self-capture/scene.sog",
         preview_glb_url="/self-capture/points.glb",
         studio_preset="self",
-        studio_carrier="snake",
+        studio_carrier="rover",
     ),
     ApplicationScenarioData(
         scenario_id="rover-confined-corridor",
@@ -373,19 +373,19 @@ APPLICATION_SCENARIOS: list[ApplicationScenarioData] = [
             ScenarioMetricData(
                 label="纯低位顶部召回",
                 value="14.83%",
-                evidence_source="sim_corner · snake_low16 · CPU 仿真",
+                evidence_source="sim_corner · rover_low16 · CPU 仿真",
             ),
             ScenarioMetricData(
                 label="双高度顶部召回",
                 value="43.88%",
-                evidence_source="sim_corner · snake_mixed16 · CPU 仿真",
+                evidence_source="sim_corner · rover_mixed16 · CPU 仿真",
             ),
         ],
         related_paper_ids=["dnsplatter-2025", "splatnav-2025", "vggt-slam-2-2026", "rt-guide-2025", "pings-2025"],
         preview_sog_url="/showcase-media/coffee-room/scene.sog",
         preview_glb_url="/showcase-media/dl3dv/points.glb",
         studio_preset="dl3dv",
-        studio_carrier="snake",
+        studio_carrier="rover",
     ),
     ApplicationScenarioData(
         scenario_id="hybrid-real-to-sim-twin",
@@ -493,7 +493,7 @@ APPLICATION_SCENARIOS: list[ApplicationScenarioData] = [
         preview_sog_url="/showcase-media/coffee-room/scene.sog",
         preview_glb_url="/showcase-media/dl3dv/points.glb",
         studio_preset="r7",
-        studio_carrier="snake",
+        studio_carrier="rover",
     ),
     ApplicationScenarioData(
         scenario_id="arm-virtual-inspection",

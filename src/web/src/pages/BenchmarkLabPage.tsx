@@ -171,7 +171,7 @@ export function BenchmarkLabPage() {
     return publicBenchmarks.filter((row: PublicBenchmarkItem) => {
       const hay = `${row.scene_name} ${row.carrier_type} ${row.notes}`.toLowerCase()
       if (tableFilter === 'sim') {
-        return hay.includes('sim') || hay.includes('仿真') || hay.includes('snake') || hay.includes('arm')
+        return hay.includes('sim') || hay.includes('仿真') || hay.includes('rover') || hay.includes('arm')
       }
       return hay.includes('mushroom') || hay.includes('真实') || hay.includes('dl3dv')
     })
