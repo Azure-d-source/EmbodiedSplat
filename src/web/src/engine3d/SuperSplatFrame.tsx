@@ -1,20 +1,34 @@
 import { useEffect, useRef, useState } from 'react'
 
-export default function SuperSplatFrame({ urls }: { urls: string[] }) {
+interface SuperSplatFrameProps {
+  urls: string[]
+  posterUrl?: string
+  preset?: number
+  clean?: boolean
+  lightBg?: boolean
+}
+
+export default function SuperSplatFrame({
+  urls,
+  posterUrl,
+  preset = 0,
+  clean = false,
+  lightBg = false,
+}: SuperSplatFrameProps) {
   const iframe = useRef<HTMLIFrameElement>(null)
   const [attempt, setAttempt] = useState(0)
-  const [status, setStatus] = useState<'loading' | 'ready'>('loading')
+  const [ready, setReady] = useState(false)
   const url = urls[Math.floor(attempt / 2)]
   const webgl = attempt % 2 === 1
   const src = url
-    ? `/supersplat/index.html?content=${encodeURIComponent(url)}${webgl ? '&webgl' : ''}`
+    ? `/supersplat/index.html?content=${encodeURIComponent(url)}&preset=${preset}${clean ? '&clean=1' : ''}${lightBg ? '&bg=mist' : ''}${webgl ? '&webgl' : ''}`
     : ''
 
   useEffect(() => {
     if (!src) return
     const child = iframe.current?.contentWindow
     function fallback() {
-      setStatus('loading')
+      setReady(false)
       setAttempt((value) => value + 1)
     }
     const timeout = window.setTimeout(fallback, 45000)
@@ -28,7 +42,7 @@ export default function SuperSplatFrame({ urls }: { urls: string[] }) {
       }
       if (event.data.status === 'ready') {
         window.clearTimeout(timeout)
-        setStatus('ready')
+        setReady(true)
       } else if (event.data.status === 'error') {
         window.clearTimeout(timeout)
         fallback()
@@ -47,7 +61,7 @@ export default function SuperSplatFrame({ urls }: { urls: string[] }) {
   }, [src])
 
   return (
-    <div className="relative h-full min-h-[340px] w-full overflow-hidden bg-[#0b1017]">
+    <div className={`relative h-full min-h-[340px] w-full overflow-hidden ${lightBg ? 'bg-[#dceaf8]' : 'bg-[#0b1017]'}`}>
       {src && (
         <iframe
           key={src}
@@ -58,17 +72,47 @@ export default function SuperSplatFrame({ urls }: { urls: string[] }) {
           className="h-full w-full border-0"
         />
       )}
-      {(!src || status === 'loading') && (
+      {(!src || !ready) && (
         <div
-          className="viewport-grid-bg absolute inset-0 flex items-center justify-center px-4 text-center font-mono text-xs text-slate-300"
+          className={`absolute inset-0 flex flex-col items-center justify-center gap-3 px-4 text-center text-xs ${
+            lightBg
+              ? 'bg-[#dceaf8] text-[#173054]'
+              : posterUrl
+                ? 'bg-[#121a16] text-slate-200'
+                : 'viewport-grid-bg text-slate-200'
+          }`}
           role={src ? 'status' : 'alert'}
         >
-          {src ? '正在同源加载 3DGS 场景…' : '暂无可加载的 3DGS SOG/PLY 资产。'}
+          {posterUrl && <img src={posterUrl} alt="" className="absolute inset-0 h-full w-full object-contain opacity-50" />}
+          <span
+            className={`relative rounded-md px-3 py-2 ${
+              lightBg
+                ? 'border border-[#1d56b8]/20 bg-white/85 text-[#0f1f38] shadow-xs backdrop-blur-md'
+                : 'bg-slate-950/90'
+            }`}
+          >
+            {src ? '正在加载 3DGS 场景…' : '3DGS 场景加载失败，请重试。'}
+          </span>
+          {!src && (
+            <button
+              type="button"
+              className="relative rounded-md border border-slate-600 bg-slate-900 px-3 py-1.5 text-white hover:bg-slate-800"
+              onClick={() => setAttempt(0)}
+            >
+              重新加载
+            </button>
+          )}
         </div>
       )}
-      {status === 'ready' && src && (
-        <div className="pointer-events-none absolute bottom-3 left-3 rounded-md border border-white/15 bg-slate-950/75 px-2.5 py-1 font-mono text-[10px] text-slate-300 backdrop-blur-xs">
-          {url.endsWith('.sog') ? 'SOG 轻量化资产' : 'PLY 高斯资产'} · 同源 60fps 漫游
+      {ready && src && !posterUrl && (
+        <div
+          className={`pointer-events-none absolute bottom-3 left-3 rounded-md border px-2.5 py-1 font-mono text-[10px] backdrop-blur-xs ${
+            lightBg
+              ? 'border-[#1d56b8]/20 bg-white/85 text-[#173054]'
+              : 'border-white/15 bg-slate-950/75 text-slate-300'
+          }`}
+        >
+          {url.endsWith('.sog') ? 'SOG 轻量化资产' : 'PLY 高斯资产'} · 同源漫游
         </div>
       )}
     </div>

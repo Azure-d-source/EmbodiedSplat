@@ -84,11 +84,23 @@ export async function apiRequest<T>(
 
   const fallbackReqId = response.headers.get('X-Request-ID') ?? 'req_unknown'
 
+  if (response.ok && !parsed) {
+    throw new ApiClientError('接口返回了无效的数据，请检查前后端服务版本。', {
+      code: 'API_INVALID_RESPONSE',
+      status: response.status,
+      requestId: fallbackReqId,
+    })
+  }
+
   if (!response.ok || !parsed || parsed.code !== 'OK') {
+    const isProxyOffline = !parsed && response.status >= 500
     throw new ApiClientError(
-      parsed?.message || `请求失败 (${response.status})`,
+      parsed?.message ||
+        (isProxyOffline
+          ? '后端 API 服务未启动或不可达（请运行 scripts/start-local.ps1 启动 8000 端口后端）'
+          : `请求失败 (${response.status})`),
       {
-        code: parsed?.code || `HTTP_${response.status}`,
+        code: parsed?.code || (isProxyOffline ? 'API_OFFLINE' : `HTTP_${response.status}`),
         status: response.status,
         requestId: parsed?.request_id || fallbackReqId,
         details: parsed?.meta?.details ?? null,
@@ -417,6 +429,192 @@ export interface BenchmarkComparisonData {
   per_view_comparison: Array<Record<string, unknown>>
 }
 
+export type CarrierMode = 'rover_physical' | 'arm_virtual' | 'hybrid_coop'
+export type HardwareTier = 'edu_budget' | 'standard_rover' | 'pro_panoramic' | 'virtual_sim_only'
+export type ComputeMode = 'local_4060' | 'cloud_h200'
+export type PlanStatus = 'draft' | 'validated' | 'field_ready' | 'deployed' | 'archived'
+
+export interface BomItem {
+  component: string
+  spec: string
+  quantity: number
+  unit_cost_cny: number
+  category: string
+  note: string
+}
+
+export interface WorkflowStepItem {
+  step: number
+  title: string
+  detail: string
+  output_artifact: string
+}
+
+export interface ScenarioMetricItem {
+  label: string
+  value: string
+  evidence_source: string
+}
+
+export interface ApplicationScenario {
+  scenario_id: string
+  code: string
+  title: string
+  subtitle: string
+  domain: string
+  domain_label: string
+  competition_track: string
+  carrier_mode: CarrierMode
+  carrier_label: string
+  feasibility_badge: string
+  physical_ready: boolean
+  summary: string
+  pain_points: string[]
+  solution_highlights: string[]
+  hardware_cost_cny: number
+  traditional_cost_cny: number
+  cost_reduction_pct: number
+  recommended_views: number
+  recommended_area_sqm: number
+  recommended_tier: HardwareTier
+  recommended_compute: ComputeMode
+  bom_items: BomItem[]
+  workflow_steps: WorkflowStepItem[]
+  verified_metrics: ScenarioMetricItem[]
+  related_paper_ids: string[]
+  preview_sog_url: string | null
+  preview_glb_url: string | null
+  studio_preset: string
+  studio_carrier: 'snake' | 'arm'
+}
+
+export interface ApplicationScenarioList {
+  items: ApplicationScenario[]
+  domains: Array<{ id: string; label: string }>
+  total_physical_ready: number
+  total_virtual_sim: number
+}
+
+export interface AcademicPaper {
+  paper_id: string
+  short_name: string
+  title: string
+  authors: string
+  venue: string
+  year: number
+  arxiv_id: string
+  paper_url: string
+  pdf_url?: string | null
+  code_url?: string | null
+  pipeline_stage?: string
+  citation_gb?: string
+  category: 'rover_slam' | 'core_3dgs' | 'arm_extension'
+  category_label: string
+  carrier_tags: string[]
+  domain_tags: string[]
+  core_method: string
+  practical_value: string
+  platform_alignment: string
+  key_metric: string
+}
+
+export interface TeamAchievement {
+  achievement_id: string
+  badge: string
+  title: string
+  metric_highlight: string
+  summary: string
+  evidence_tag: string
+}
+
+export interface RoadmapMilestone {
+  milestone_id: string
+  phase: string
+  title: string
+  status: 'completed' | 'in_progress' | 'planned'
+  status_label: string
+  progress_pct: number
+  target_window: string
+  category: 'hardware' | 'round2_training' | 'cloud_deploy' | 'domain_ops'
+  category_label: string
+  summary: string
+  deliverables: string[]
+  workload_note: string
+}
+
+export interface ApplicationRoadmap {
+  repo_url: string
+  achievements: TeamAchievement[]
+  milestones: RoadmapMilestone[]
+}
+
+export interface DeploymentEstimateRequest {
+  scenario_id: string
+  carrier_mode: CarrierMode
+  hardware_tier: HardwareTier
+  compute_mode: ComputeMode
+  area_sqm: number
+  target_views: number
+  has_panoramic_camera: boolean
+}
+
+export interface DeploymentEstimate {
+  scenario_id: string
+  scenario_title: string
+  carrier_mode: CarrierMode
+  hardware_tier: HardwareTier
+  compute_mode: ComputeMode
+  hardware_cost_cny: number
+  traditional_baseline_cny: number
+  savings_cny: number
+  savings_pct: number
+  capture_minutes: number
+  da3_seconds: number
+  recon_minutes: number
+  total_turnaround_minutes: number
+  estimated_sog_mb: number
+  first_frame_load_sec_10mbps: number
+  recommended_nbv_budget: number
+  sfm_overlap_window: string
+  expected_psnr_db: number
+  expected_ssim: number
+  expected_coverage_pct: number
+  feasibility_level: 'ready_now' | 'sim_first' | 'cloud_recommended'
+  feasibility_label: string
+  recommendations: string[]
+  warnings: string[]
+  cost_comparison: Array<{ label: string; cost_cny: number; kind: 'ours' | 'baseline' }>
+}
+
+export interface ApplicationPlan {
+  plan_id: string
+  team_id: string
+  creator_id: string
+  scenario_id: string
+  scenario_title: string
+  title: string
+  carrier_mode: CarrierMode
+  hardware_tier: HardwareTier
+  compute_mode: ComputeMode
+  area_sqm: number
+  target_views: number
+  has_panoramic_camera: boolean
+  status: PlanStatus
+  notes: string
+  estimate: Record<string, unknown>
+  launched_scene_id: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface LaunchPlanSceneResult {
+  plan: ApplicationPlan
+  scene_id: string
+  scene_title: string
+  recommended_carrier: 'snake' | 'arm'
+  studio_url: string
+}
+
 /* --- Typed Endpoint Facades --- */
 
 export const healthApi = {
@@ -425,6 +623,10 @@ export const healthApi = {
 
 export const authApi = {
   me: () => apiRequest<AuthUser>('/api/v1/auth/me').then((r) => r.data),
+  session: () =>
+    apiRequest<{ authenticated: boolean; user: AuthUser | null }>('/api/v1/auth/session').then(
+      (r) => r.data.user,
+    ),
   login: (body: { email: string; password: string }) =>
     apiRequest<AuthSession>('/api/v1/auth/login', {
       method: 'POST',
@@ -611,16 +813,21 @@ export const jobsApi = {
     apiRequest<RevisionResultsData>(
       `/api/v1/scenes/${sceneId}/revisions/${revisionId}/results`,
     ).then((r) => r.data),
-  submit: (body: { scene_id: string; revision_id: string; recipe_id: string }) =>
+  submit: (body: {
+    scene_id: string
+    revision_id: string
+    recipe_id: string
+    params_override?: Record<string, unknown>
+  }) =>
     apiRequest<JobRunItem>('/api/v1/jobs', {
       method: 'POST',
       body: JSON.stringify(body),
     }).then((r) => r.data),
-  rerun: (jobId: string, idempotencyKey?: string) =>
+  rerun: (jobId: string, idempotencyKey?: string, paramsOverride?: Record<string, unknown>) =>
     apiRequest<JobRunItem>(`/api/v1/jobs/${jobId}/rerun`, {
       method: 'POST',
       headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
-      body: JSON.stringify({}),
+      body: JSON.stringify(paramsOverride ? { params_override: paramsOverride } : {}),
     }).then((r) => r.data),
   cancel: (jobId: string) =>
     apiRequest<JobRunItem>(`/api/v1/jobs/${jobId}/cancel`, { method: 'POST' }).then(
@@ -663,4 +870,65 @@ export const benchmarksApi = {
     }
     return text
   },
+}
+
+export const applicationsApi = {
+  listScenarios: (params?: { carrier_mode?: string; domain?: string }) => {
+    const qs = new URLSearchParams()
+    if (params?.carrier_mode) qs.set('carrier_mode', params.carrier_mode)
+    if (params?.domain) qs.set('domain', params.domain)
+    const suffix = qs.toString() ? `?${qs.toString()}` : ''
+    return apiRequest<ApplicationScenarioList>(`/api/v1/applications/scenarios${suffix}`).then(
+      (r) => r.data,
+    )
+  },
+  getScenario: (scenarioId: string) =>
+    apiRequest<ApplicationScenario>(`/api/v1/applications/scenarios/${scenarioId}`).then(
+      (r) => r.data,
+    ),
+  listPapers: (params?: { category?: string; carrier_tag?: string; domain?: string; keyword?: string }) => {
+    const qs = new URLSearchParams()
+    if (params?.category) qs.set('category', params.category)
+    if (params?.carrier_tag) qs.set('carrier_tag', params.carrier_tag)
+    if (params?.domain) qs.set('domain', params.domain)
+    if (params?.keyword) qs.set('keyword', params.keyword)
+    const suffix = qs.toString() ? `?${qs.toString()}` : ''
+    return apiRequest<{ items: AcademicPaper[]; total: number; categories: Array<{ id: string; label: string }> }>(
+      `/api/v1/applications/papers${suffix}`,
+    ).then((r) => r.data)
+  },
+  roadmap: () =>
+    apiRequest<ApplicationRoadmap>('/api/v1/applications/roadmap').then((r) => r.data),
+  estimate: (body: DeploymentEstimateRequest) =>
+    apiRequest<DeploymentEstimate>('/api/v1/applications/estimate', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }).then((r) => r.data),
+  listPlans: (params?: { status?: string; scenario_id?: string }) => {
+    const qs = new URLSearchParams()
+    if (params?.status) qs.set('status', params.status)
+    if (params?.scenario_id) qs.set('scenario_id', params.scenario_id)
+    const suffix = qs.toString() ? `?${qs.toString()}` : ''
+    return apiRequest<{ items: ApplicationPlan[] }>(`/api/v1/applications/plans${suffix}`).then(
+      (r) => r.data.items,
+    )
+  },
+  createPlan: (body: DeploymentEstimateRequest & { title: string; notes?: string }) =>
+    apiRequest<ApplicationPlan>('/api/v1/applications/plans', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }).then((r) => r.data),
+  updatePlanStatus: (planId: string, body: { status: PlanStatus; notes?: string }) =>
+    apiRequest<ApplicationPlan>(`/api/v1/applications/plans/${planId}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    }).then((r) => r.data),
+  deletePlan: (planId: string) =>
+    apiRequest<{ deleted: boolean }>(`/api/v1/applications/plans/${planId}`, {
+      method: 'DELETE',
+    }).then((r) => r.data),
+  launchScene: (planId: string) =>
+    apiRequest<LaunchPlanSceneResult>(`/api/v1/applications/plans/${planId}/launch-scene`, {
+      method: 'POST',
+    }).then((r) => r.data),
 }

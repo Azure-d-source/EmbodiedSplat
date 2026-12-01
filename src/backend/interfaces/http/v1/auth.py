@@ -7,9 +7,15 @@ from fastapi import APIRouter, Depends, Request, Response
 from ....application.auth_service import AuthService
 from ....core.config import Settings
 from ....core.security import SESSION_COOKIE_NAME, SESSION_TTL_DAYS
-from ....schemas.auth import AuthSessionData, AuthUserData, LoginRequest, RegisterRequest
+from ....schemas.auth import (
+    AuthSessionData,
+    AuthSessionStatusData,
+    AuthUserData,
+    LoginRequest,
+    RegisterRequest,
+)
 from ....schemas.envelope import ApiResponse, build_success_response
-from ..dependencies import get_auth_service, get_current_user, get_settings
+from ..dependencies import get_auth_service, get_current_user, get_optional_user, get_settings
 
 router = APIRouter(prefix="/auth", tags=["认证与会话"])
 
@@ -88,3 +94,15 @@ def me(
     current_user: AuthUserData = Depends(get_current_user),
 ) -> ApiResponse[AuthUserData]:
     return build_success_response(current_user)
+
+
+@router.get("/session", response_model=ApiResponse[AuthSessionStatusData])
+def session_status(
+    current_user: AuthUserData | None = Depends(get_optional_user),
+) -> ApiResponse[AuthSessionStatusData]:
+    return build_success_response(
+        AuthSessionStatusData(
+            authenticated=current_user is not None,
+            user=current_user,
+        )
+    )

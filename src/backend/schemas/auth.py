@@ -40,3 +40,10 @@ class AuthSessionData(BaseModel):
 
     user: AuthUserData
     expires_at: datetime
+
+
+class AuthSessionStatusData(BaseModel):
+    """Optional session check payload that avoids 401 noise on guest views."""
+
+    authenticated: bool
+    user: AuthUserData | None = None

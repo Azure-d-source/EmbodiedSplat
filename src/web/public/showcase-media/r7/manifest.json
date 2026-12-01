@@ -1,0 +1,35 @@
+{
+  "viewer_camera": {
+    "position": [
+      -0.76,
+      0.58,
+      -1.16
+    ],
+    "target": [
+      0,
+      0.19,
+      0
+    ],
+    "fov": 42
+  },
+  "source": "EmbodiedSplat R7 RGB-D ring scan, data/sim-workbench-demo",
+  "capture": {
+    "count": 24,
+    "first_angle_deg": -60,
+    "step_deg": 15,
+    "points": 14799,
+    "voxel_mm": 6
+  },
+  "reconstruction": {
+    "steps": 2400,
+    "gaussians": 17534,
+    "sog_sha256": "5c0669ced1806c6bb15fc7d3d15e59e2071697f41d42311631be887e1f2117c8"
+  },
+  "comparison": {
+    "angle_deg": 172.5,
+    "front_views": 9,
+    "front_foreground_psnr_db": 13.24,
+    "orbit_views": 24,
+    "orbit_foreground_psnr_db": 30.43
+  }
+}

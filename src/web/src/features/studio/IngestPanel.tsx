@@ -115,21 +115,21 @@ export function IngestPanel({ sceneId, disabled }: { sceneId: string; disabled: 
   }
 
   return (
-    <div className="space-y-4 text-xs">
+    <div className="space-y-3.5 text-xs text-[var(--st-ink)]">
       {/* 1. Image Upload */}
-      <form
-        onSubmit={(e) => void handlePhotoUpload(e)}
-        className="space-y-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-3"
-      >
-        <div className="flex items-center gap-1.5 font-semibold text-slate-900">
-          <ImagePlus className="h-3.5 w-3.5 text-teal-700" />
-          批量上传静态照片 (JPG / PNG / WebP)
+      <form onSubmit={(e) => void handlePhotoUpload(e)} className="st-card space-y-2.5 p-3">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-1.5 font-semibold">
+            <ImagePlus className="h-3.5 w-3.5 text-[var(--st-ice)]" />
+            批量上传静态照片
+          </div>
+          <span className="font-mono text-[9.5px] text-[var(--st-mute)]">JPG / PNG / WebP</span>
         </div>
         <div className="grid grid-cols-2 gap-2">
           <select
             value={originKind}
             onChange={(e) => setOriginKind(e.target.value)}
-            className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs"
+            className="st-input px-2 py-1.5 text-[11px]"
           >
             <option value="user_photo">实拍自传</option>
             <option value="public_dataset">公开数据集</option>
@@ -139,7 +139,7 @@ export function IngestPanel({ sceneId, disabled }: { sceneId: string; disabled: 
             value={viewLabel}
             onChange={(e) => setViewLabel(e.target.value)}
             placeholder="机位前缀"
-            className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs"
+            className="st-input px-2 py-1.5 text-[11px]"
           />
         </div>
         <input
@@ -147,35 +147,40 @@ export function IngestPanel({ sceneId, disabled }: { sceneId: string; disabled: 
           value={layoutKey}
           onChange={(e) => setLayoutKey(e.target.value)}
           placeholder="可选布局标识（如 layout_a）"
-          className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs"
+          className="st-input w-full px-2.5 py-1.5 text-[11px]"
         />
-        <input
-          type="file"
-          multiple
-          accept="image/jpeg,image/png,image/webp"
-          onChange={(e) => setPhotoFiles(e.target.files)}
-          className="block w-full text-[11px] text-slate-500 file:mr-2 file:rounded-md file:border-0 file:bg-slate-200 file:px-2.5 file:py-1 file:text-xs file:font-medium"
-        />
+        <label className="block cursor-pointer rounded-lg border border-dashed border-[var(--st-line-strong)] bg-[var(--st-input)] px-3 py-2.5 text-center transition hover:border-[var(--st-ice)]">
+          <input
+            type="file"
+            multiple
+            accept="image/jpeg,image/png,image/webp"
+            onChange={(e) => setPhotoFiles(e.target.files)}
+            className="hidden"
+          />
+          <span className="font-mono text-[10.5px] text-[var(--st-sub)]">
+            {photoFiles?.length ? `已选 ${photoFiles.length} 张图像` : '点击选择多视角照片文件…'}
+          </span>
+        </label>
         <button
           type="submit"
           disabled={disabled || busy || !photoFiles?.length}
-          className="w-full rounded-lg bg-slate-900 py-1.5 font-medium text-white transition hover:bg-slate-800 disabled:opacity-40"
+          className="st-btn-primary w-full py-2 text-xs"
         >
           上传所选照片
         </button>
       </form>
 
       {/* 2. MP4 Frame Extraction */}
-      <form
-        onSubmit={(e) => void handleExtractMp4(e)}
-        className="space-y-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-3"
-      >
-        <div className="flex items-center gap-1.5 font-semibold text-slate-900">
-          <Film className="h-3.5 w-3.5 text-teal-700" />
-          MP4 视频上传抽帧 (≤ 200 MiB)
+      <form onSubmit={(e) => void handleExtractMp4(e)} className="st-card space-y-2.5 p-3">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-1.5 font-semibold">
+            <Film className="h-3.5 w-3.5 text-[var(--st-accent)]" />
+            MP4 视频智能抽帧
+          </div>
+          <span className="font-mono text-[9.5px] text-[var(--st-mute)]">≤ 200 MiB</span>
         </div>
         <div className="grid grid-cols-2 gap-2">
-          <label className="text-[11px] text-slate-600">
+          <label className="text-[10.5px] text-[var(--st-sub)]">
             抽帧 FPS
             <input
               type="number"
@@ -184,10 +189,10 @@ export function IngestPanel({ sceneId, disabled }: { sceneId: string; disabled: 
               max="30"
               value={fps}
               onChange={(e) => setFps(Number(e.target.value))}
-              className="mt-0.5 w-full rounded-lg border border-slate-200 bg-white px-2 py-1 font-mono"
+              className="st-input mt-1 w-full px-2 py-1 font-mono text-[11px]"
             />
           </label>
-          <label className="text-[11px] text-slate-600">
+          <label className="text-[10.5px] text-[var(--st-sub)]">
             最大帧数
             <input
               type="number"
@@ -195,29 +200,34 @@ export function IngestPanel({ sceneId, disabled }: { sceneId: string; disabled: 
               max="120"
               value={maxFrames}
               onChange={(e) => setMaxFrames(Number(e.target.value))}
-              className="mt-0.5 w-full rounded-lg border border-slate-200 bg-white px-2 py-1 font-mono"
+              className="st-input mt-1 w-full px-2 py-1 font-mono text-[11px]"
             />
           </label>
         </div>
-        <input
-          type="file"
-          accept="video/mp4"
-          onChange={(e) => setMp4File(e.target.files?.[0] ?? null)}
-          className="block w-full text-[11px] text-slate-500 file:mr-2 file:rounded-md file:border-0 file:bg-slate-200 file:px-2.5 file:py-1 file:text-xs file:font-medium"
-        />
+        <label className="block cursor-pointer rounded-lg border border-dashed border-[var(--st-line-strong)] bg-[var(--st-input)] px-3 py-2.5 text-center transition hover:border-[var(--st-accent)]">
+          <input
+            type="file"
+            accept="video/mp4"
+            onChange={(e) => setMp4File(e.target.files?.[0] ?? null)}
+            className="hidden"
+          />
+          <span className="font-mono text-[10.5px] text-[var(--st-sub)]">
+            {mp4File ? mp4File.name : '点击选择 MP4 环拍视频…'}
+          </span>
+        </label>
         <button
           type="submit"
           disabled={disabled || busy || !mp4File}
-          className="w-full rounded-lg bg-teal-700 py-1.5 font-medium text-white transition hover:bg-teal-800 disabled:opacity-40"
+          className="st-btn-ghost w-full py-2 font-medium"
         >
           上传并抽取候选帧
         </button>
 
         {activeVideo && (
-          <div className="space-y-2 rounded-lg border border-teal-200 bg-white p-2">
+          <div className="space-y-2 rounded-lg border border-[var(--st-ice)]/35 bg-[var(--st-ice-soft)] p-2.5">
             <div className="flex items-center justify-between text-[11px]">
-              <span className="truncate font-medium text-slate-800">{activeVideo.filename}</span>
-              <span className="shrink-0 font-mono text-slate-500 tabular-nums">
+              <span className="truncate font-medium">{activeVideo.filename}</span>
+              <span className="shrink-0 font-mono text-[var(--st-ice)] tabular-nums">
                 {selectedCandidates.length}/{activeVideo.candidates.length} 帧
               </span>
             </div>
@@ -225,7 +235,7 @@ export function IngestPanel({ sceneId, disabled }: { sceneId: string; disabled: 
               type="button"
               disabled={busy || selectedCandidates.length === 0}
               onClick={() => void handleImportCandidates()}
-              className="w-full rounded-md bg-slate-900 py-1 text-[11px] font-medium text-white"
+              className="st-btn-primary w-full py-1.5 text-[11px]"
             >
               导入选中帧至素材库
             </button>
@@ -233,20 +243,20 @@ export function IngestPanel({ sceneId, disabled }: { sceneId: string; disabled: 
         )}
 
         {videos.length > 0 && !activeVideo && (
-          <div className="font-mono text-[10px] text-slate-500">
+          <div className="font-mono text-[10px] text-[var(--st-mute)]">
             本场景已有 {videos.length} 条视频抽帧记录
           </div>
         )}
       </form>
 
       {/* 3. Prebuilt Cloud Import */}
-      <form
-        onSubmit={(e) => void handlePrebuiltImport(e)}
-        className="space-y-2.5 rounded-xl border border-amber-200 bg-amber-50/40 p-3"
-      >
-        <div className="flex items-center gap-1.5 font-semibold text-amber-950">
-          <CloudUpload className="h-3.5 w-3.5 text-amber-700" />
-          导入云端预计算产物 (H200 直导)
+      <form onSubmit={(e) => void handlePrebuiltImport(e)} className="st-card space-y-2.5 p-3">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-1.5 font-semibold text-[var(--st-lime)]">
+            <CloudUpload className="h-3.5 w-3.5" />
+            导入云端预计算产物
+          </div>
+          <span className="font-mono text-[9.5px] text-[var(--st-mute)]">H200 直导</span>
         </div>
         <div className="grid grid-cols-2 gap-2">
           <input
@@ -254,35 +264,40 @@ export function IngestPanel({ sceneId, disabled }: { sceneId: string; disabled: 
             value={methodName}
             onChange={(e) => setMethodName(e.target.value)}
             placeholder="方法名"
-            className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs"
+            className="st-input px-2 py-1.5 text-[11px]"
           />
           <input
             type="text"
             value={recipeVersion}
             onChange={(e) => setRecipeVersion(e.target.value)}
             placeholder="配方版本"
-            className="rounded-lg border border-slate-200 bg-white px-2 py-1 font-mono text-xs"
+            className="st-input px-2 py-1.5 font-mono text-[11px]"
           />
         </div>
-        <input
-          type="file"
-          multiple
-          onChange={(e) => setPrebuiltFiles(e.target.files)}
-          className="block w-full text-[11px] text-slate-500 file:mr-2 file:rounded-md file:border-0 file:bg-amber-100 file:px-2.5 file:py-1 file:text-xs file:font-medium file:text-amber-900"
-        />
+        <label className="block cursor-pointer rounded-lg border border-dashed border-[var(--st-line-strong)] bg-[var(--st-input)] px-3 py-2 text-center transition hover:border-[var(--st-lime)]">
+          <input
+            type="file"
+            multiple
+            onChange={(e) => setPrebuiltFiles(e.target.files)}
+            className="hidden"
+          />
+          <span className="font-mono text-[10.5px] text-[var(--st-sub)]">
+            {prebuiltFiles?.length ? `已选 ${prebuiltFiles.length} 个产物文件` : '选择 .GLB / .PLY / .SOG 文件…'}
+          </span>
+        </label>
         <textarea
           rows={2}
           value={evalJson}
           onChange={(e) => setEvalJson(e.target.value)}
-          placeholder='可选评测 JSON，例如 {"psnr_mean": 29.34, "ssim_mean": 0.921, "edge_mae_mean": 0.062}'
-          className="w-full rounded-lg border border-slate-200 bg-white p-2 font-mono text-[11px]"
+          placeholder='可选评测 JSON，例如 {"psnr_mean": 29.34, "ssim_mean": 0.921}'
+          className="st-input w-full p-2 font-mono text-[10.5px]"
         />
         <button
           type="submit"
           disabled={disabled || busy || !prebuiltFiles?.length}
-          className="w-full rounded-lg bg-amber-700 py-1.5 font-medium text-white transition hover:bg-amber-800 disabled:opacity-40"
+          className="st-btn-ghost w-full py-2 font-medium text-[var(--st-lime)]"
         >
-          直导 .GLB / .PLY / .SOG 资产
+          直导云端 3D 产物
         </button>
       </form>
     </div>

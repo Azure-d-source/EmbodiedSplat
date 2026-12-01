@@ -104,3 +104,32 @@ def test_mock_engine_deterministic_outputs(tmp_path: Path) -> None:
     )
     eval_data = json.loads((tmp_path / "eval" / "evaluation.json").read_text(encoding="utf-8"))
     assert eval_data["psnr_mean"] == eval_result.metrics["psnr_mean"]
+
+
+def test_five_specimen_presets_produce_distinct_renderable_artifacts(tmp_path: Path) -> None:
+    registry = create_default_registry()
+    adapter = registry.get_adapter("mock_pipeline")
+    glb_hashes: dict[str, str] = {}
+
+    for preset in ("calibration", "cad", "r7", "dl3dv", "self"):
+        res = adapter.execute(
+            EngineExecutionInput(
+                job_id=f"job_{preset}",
+                job_kind=JobKind.DA3_PURIFY,
+                recipe_version="1.0.0",
+                output_dir=tmp_path / preset,
+                params={"exhibit_preset": preset},
+            )
+        )
+        assert res.metrics["exhibit_preset"] == preset
+        glb_art = next(a for a in res.artifacts if a.filename == "scene.glb")
+        assert glb_art.size_bytes > 10_000
+        assert glb_art.path.read_bytes()[:4] == b"glTF"
+        splat_art = next(
+            a for a in res.artifacts if a.filename in ("scene.sog", "scene.ply") and a.size_bytes > 10_000
+        )
+        assert splat_art.size_bytes > 10_000
+        glb_hashes[preset] = glb_art.sha256
+
+    # All 5 specimens must map 1-to-1 to distinct 3D point clouds (zero R7 mis-mapping)
+    assert len(set(glb_hashes.values())) == 5

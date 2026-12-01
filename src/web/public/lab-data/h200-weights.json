@@ -1,0 +1,866 @@
+{
+  "coffee-dn": {
+    "rel": "coffee_room/full/dn",
+    "views": 169,
+    "ply_mb": 226.1,
+    "sha256_short": "9adb882128d56ab7",
+    "psnr": 22.24,
+    "ssim": 0.7982,
+    "edge_mae": 0.0652,
+    "z_mae_cm": 4.57,
+    "z_hit_5cm": 77.9,
+    "z_same_cm": 4.88,
+    "z_cross_cm": 4.48,
+    "train_cmd": "CUDA_VISIBLE_DEVICES=2 ns-train dn-splatter --output-dir /ShareSP/user-test/orbitforge/OrbitForge-Snake-3DGS/runs/complete16/full/coffee_room--full--dn/model --experiment-name scene --timestamp run --machine.seed 0 --machine.num-devices 1 --vis tensorboard --max-num-iterations 30000 --steps-per-save 5000 --save-only-latest-checkpoint False --steps-per-eval-image 0 --steps-per-eval-batch 0 --steps-per-eval-all-images 0 --pipeline.datamanager.cache-images cpu --pipeline.model.num-downscales 0 --pipeline.model.background-color black --pipeline.model.use-depth-loss True --pipeline.model.depth-lambda 0.2 --pipeline.model.normal-supervision depth --pipeline.model.use-normal-loss True --pipeline.model.use-normal-tv-loss True normal-nerfstudio --data /ShareSP/user-test/orbitforge/OrbitForge-Snake-3DGS/data/prepared/coffee_room --downscale-factor 1 --orientation-method none --center-method none --auto-scale-poses False --load-3D-points True --load-pcd-normals False --load-normals False",
+    "trend": [
+      {
+        "idx": 1,
+        "frame": "frame_00011",
+        "psnr": 15.23,
+        "ssim": 0.379,
+        "z_mae_cm": 2.5,
+        "protocol": "same"
+      },
+      {
+        "idx": 8,
+        "frame": "frame_00092",
+        "psnr": 27.13,
+        "ssim": 0.894,
+        "z_mae_cm": 2.8,
+        "protocol": "same"
+      },
+      {
+        "idx": 15,
+        "frame": "frame_00177",
+        "psnr": 28.14,
+        "ssim": 0.904,
+        "z_mae_cm": 1.2,
+        "protocol": "same"
+      },
+      {
+        "idx": 22,
+        "frame": "frame_00258",
+        "psnr": 26.18,
+        "ssim": 0.887,
+        "z_mae_cm": 1.8,
+        "protocol": "same"
+      },
+      {
+        "idx": 29,
+        "frame": "frame_00329",
+        "psnr": 26.43,
+        "ssim": 0.899,
+        "z_mae_cm": 1.4,
+        "protocol": "same"
+      },
+      {
+        "idx": 36,
+        "frame": "short_frame_00001",
+        "psnr": 23.34,
+        "ssim": 0.899,
+        "z_mae_cm": 2.6,
+        "protocol": "cross"
+      },
+      {
+        "idx": 43,
+        "frame": "short_frame_00008",
+        "psnr": 18.55,
+        "ssim": 0.771,
+        "z_mae_cm": 3.6,
+        "protocol": "cross"
+      },
+      {
+        "idx": 50,
+        "frame": "short_frame_00015",
+        "psnr": 24.39,
+        "ssim": 0.867,
+        "z_mae_cm": 4.6,
+        "protocol": "cross"
+      },
+      {
+        "idx": 57,
+        "frame": "short_frame_00022",
+        "psnr": 22.0,
+        "ssim": 0.799,
+        "z_mae_cm": 9.1,
+        "protocol": "cross"
+      },
+      {
+        "idx": 64,
+        "frame": "short_frame_00029",
+        "psnr": 21.82,
+        "ssim": 0.797,
+        "z_mae_cm": 5.2,
+        "protocol": "cross"
+      },
+      {
+        "idx": 71,
+        "frame": "short_frame_00036",
+        "psnr": 29.76,
+        "ssim": 0.921,
+        "z_mae_cm": 2.2,
+        "protocol": "cross"
+      },
+      {
+        "idx": 78,
+        "frame": "short_frame_00043",
+        "psnr": 21.45,
+        "ssim": 0.801,
+        "z_mae_cm": 2.8,
+        "protocol": "cross"
+      },
+      {
+        "idx": 85,
+        "frame": "short_frame_00050",
+        "psnr": 19.12,
+        "ssim": 0.79,
+        "z_mae_cm": 2.9,
+        "protocol": "cross"
+      },
+      {
+        "idx": 92,
+        "frame": "short_frame_00057",
+        "psnr": 19.9,
+        "ssim": 0.686,
+        "z_mae_cm": 10.8,
+        "protocol": "cross"
+      },
+      {
+        "idx": 99,
+        "frame": "short_frame_00065",
+        "psnr": 20.82,
+        "ssim": 0.751,
+        "z_mae_cm": 3.4,
+        "protocol": "cross"
+      },
+      {
+        "idx": 106,
+        "frame": "short_frame_00072",
+        "psnr": 22.52,
+        "ssim": 0.752,
+        "z_mae_cm": 5.3,
+        "protocol": "cross"
+      },
+      {
+        "idx": 113,
+        "frame": "short_frame_00079",
+        "psnr": 18.95,
+        "ssim": 0.7,
+        "z_mae_cm": 5.2,
+        "protocol": "cross"
+      },
+      {
+        "idx": 120,
+        "frame": "short_frame_00086",
+        "psnr": 23.55,
+        "ssim": 0.825,
+        "z_mae_cm": 3.7,
+        "protocol": "cross"
+      },
+      {
+        "idx": 127,
+        "frame": "short_frame_00093",
+        "psnr": 21.95,
+        "ssim": 0.81,
+        "z_mae_cm": 2.6,
+        "protocol": "cross"
+      },
+      {
+        "idx": 134,
+        "frame": "short_frame_00100",
+        "psnr": 16.33,
+        "ssim": 0.788,
+        "z_mae_cm": 1.8,
+        "protocol": "cross"
+      },
+      {
+        "idx": 141,
+        "frame": "short_frame_00107",
+        "psnr": 15.57,
+        "ssim": 0.619,
+        "z_mae_cm": 7.4,
+        "protocol": "cross"
+      },
+      {
+        "idx": 148,
+        "frame": "short_frame_00114",
+        "psnr": 21.27,
+        "ssim": 0.775,
+        "z_mae_cm": 7.0,
+        "protocol": "cross"
+      },
+      {
+        "idx": 155,
+        "frame": "short_frame_00121",
+        "psnr": 21.95,
+        "ssim": 0.756,
+        "z_mae_cm": 4.4,
+        "protocol": "cross"
+      },
+      {
+        "idx": 162,
+        "frame": "short_frame_00128",
+        "psnr": 21.68,
+        "ssim": 0.761,
+        "z_mae_cm": 6.1,
+        "protocol": "cross"
+      },
+      {
+        "idx": 169,
+        "frame": "short_frame_00135",
+        "psnr": 19.07,
+        "ssim": 0.739,
+        "z_mae_cm": 4.9,
+        "protocol": "cross"
+      }
+    ]
+  },
+  "coffee-splatfacto": {
+    "rel": "coffee_room/full/splatfacto",
+    "views": 169,
+    "ply_mb": 154.6,
+    "sha256_short": "cf858c64fd16e24a",
+    "psnr": 22.6,
+    "ssim": 0.7997,
+    "edge_mae": 0.0584,
+    "z_mae_cm": 10.41,
+    "z_hit_5cm": 46.6,
+    "z_same_cm": 13.04,
+    "z_cross_cm": 9.72,
+    "train_cmd": "CUDA_VISIBLE_DEVICES=1 ns-train splatfacto --output-dir /ShareSP/user-test/orbitforge/OrbitForge-Snake-3DGS/runs/complete16/full/coffee_room--full--splatfacto/model --experiment-name scene --timestamp run --machine.seed 0 --machine.num-devices 1 --vis tensorboard --max-num-iterations 30000 --steps-per-save 5000 --save-only-latest-checkpoint False --steps-per-eval-image 0 --steps-per-eval-batch 0 --steps-per-eval-all-images 0 --pipeline.datamanager.cache-images cpu --pipeline.model.num-downscales 0 --pipeline.model.background-color black --pipeline.model.camera-optimizer.mode off nerfstudio-data --data /ShareSP/user-test/orbitforge/OrbitForge-Snake-3DGS/data/prepared/coffee_room --downscale-factor 1 --orientation-method none --center-method none --auto-scale-poses False --load-3D-points True",
+    "trend": [
+      {
+        "idx": 1,
+        "frame": "frame_00011",
+        "psnr": 15.13,
+        "ssim": 0.387,
+        "z_mae_cm": 3.8,
+        "protocol": "same"
+      },
+      {
+        "idx": 8,
+        "frame": "frame_00092",
+        "psnr": 27.1,
+        "ssim": 0.893,
+        "z_mae_cm": 4.9,
+        "protocol": "same"
+      },
+      {
+        "idx": 15,
+        "frame": "frame_00177",
+        "psnr": 29.25,
+        "ssim": 0.932,
+        "z_mae_cm": 7.5,
+        "protocol": "same"
+      },
+      {
+        "idx": 22,
+        "frame": "frame_00258",
+        "psnr": 26.59,
+        "ssim": 0.898,
+        "z_mae_cm": 3.2,
+        "protocol": "same"
+      },
+      {
+        "idx": 29,
+        "frame": "frame_00329",
+        "psnr": 27.39,
+        "ssim": 0.929,
+        "z_mae_cm": 2.3,
+        "protocol": "same"
+      },
+      {
+        "idx": 36,
+        "frame": "short_frame_00001",
+        "psnr": 24.02,
+        "ssim": 0.911,
+        "z_mae_cm": 16.1,
+        "protocol": "cross"
+      },
+      {
+        "idx": 43,
+        "frame": "short_frame_00008",
+        "psnr": 18.33,
+        "ssim": 0.73,
+        "z_mae_cm": 10.6,
+        "protocol": "cross"
+      },
+      {
+        "idx": 50,
+        "frame": "short_frame_00015",
+        "psnr": 24.48,
+        "ssim": 0.869,
+        "z_mae_cm": 13.3,
+        "protocol": "cross"
+      },
+      {
+        "idx": 57,
+        "frame": "short_frame_00022",
+        "psnr": 22.0,
+        "ssim": 0.801,
+        "z_mae_cm": 10.3,
+        "protocol": "cross"
+      },
+      {
+        "idx": 64,
+        "frame": "short_frame_00029",
+        "psnr": 22.68,
+        "ssim": 0.833,
+        "z_mae_cm": 9.6,
+        "protocol": "cross"
+      },
+      {
+        "idx": 71,
+        "frame": "short_frame_00036",
+        "psnr": 31.87,
+        "ssim": 0.935,
+        "z_mae_cm": 6.2,
+        "protocol": "cross"
+      },
+      {
+        "idx": 78,
+        "frame": "short_frame_00043",
+        "psnr": 22.27,
+        "ssim": 0.848,
+        "z_mae_cm": 4.1,
+        "protocol": "cross"
+      },
+      {
+        "idx": 85,
+        "frame": "short_frame_00050",
+        "psnr": 19.39,
+        "ssim": 0.826,
+        "z_mae_cm": 5.1,
+        "protocol": "cross"
+      },
+      {
+        "idx": 92,
+        "frame": "short_frame_00057",
+        "psnr": 18.42,
+        "ssim": 0.668,
+        "z_mae_cm": 16.5,
+        "protocol": "cross"
+      },
+      {
+        "idx": 99,
+        "frame": "short_frame_00065",
+        "psnr": 21.12,
+        "ssim": 0.757,
+        "z_mae_cm": 4.9,
+        "protocol": "cross"
+      },
+      {
+        "idx": 106,
+        "frame": "short_frame_00072",
+        "psnr": 23.23,
+        "ssim": 0.744,
+        "z_mae_cm": 10.5,
+        "protocol": "cross"
+      },
+      {
+        "idx": 113,
+        "frame": "short_frame_00079",
+        "psnr": 19.15,
+        "ssim": 0.674,
+        "z_mae_cm": 10.4,
+        "protocol": "cross"
+      },
+      {
+        "idx": 120,
+        "frame": "short_frame_00086",
+        "psnr": 24.51,
+        "ssim": 0.822,
+        "z_mae_cm": 9.3,
+        "protocol": "cross"
+      },
+      {
+        "idx": 127,
+        "frame": "short_frame_00093",
+        "psnr": 21.81,
+        "ssim": 0.795,
+        "z_mae_cm": 14.7,
+        "protocol": "cross"
+      },
+      {
+        "idx": 134,
+        "frame": "short_frame_00100",
+        "psnr": 20.19,
+        "ssim": 0.822,
+        "z_mae_cm": 4.2,
+        "protocol": "cross"
+      },
+      {
+        "idx": 141,
+        "frame": "short_frame_00107",
+        "psnr": 15.22,
+        "ssim": 0.602,
+        "z_mae_cm": 11.9,
+        "protocol": "cross"
+      },
+      {
+        "idx": 148,
+        "frame": "short_frame_00114",
+        "psnr": 21.49,
+        "ssim": 0.779,
+        "z_mae_cm": 10.1,
+        "protocol": "cross"
+      },
+      {
+        "idx": 155,
+        "frame": "short_frame_00121",
+        "psnr": 21.66,
+        "ssim": 0.751,
+        "z_mae_cm": 10.6,
+        "protocol": "cross"
+      },
+      {
+        "idx": 162,
+        "frame": "short_frame_00128",
+        "psnr": 22.54,
+        "ssim": 0.772,
+        "z_mae_cm": 11.3,
+        "protocol": "cross"
+      },
+      {
+        "idx": 169,
+        "frame": "short_frame_00135",
+        "psnr": 19.89,
+        "ssim": 0.727,
+        "z_mae_cm": 7.9,
+        "protocol": "cross"
+      }
+    ]
+  },
+  "coffee-3dgs": {
+    "rel": "coffee_room/full/3dgs",
+    "views": 169,
+    "ply_mb": 1001.9,
+    "sha256_short": "ec0597b9d1a5605f",
+    "psnr": 22.56,
+    "ssim": 0.7882,
+    "edge_mae": 0.068,
+    "z_mae_cm": 16.81,
+    "z_hit_5cm": 28.6,
+    "z_same_cm": 21.31,
+    "z_cross_cm": 15.63,
+    "train_cmd": "CUDA_VISIBLE_DEVICES=0 /ShareSP/user-test/orbitforge/venv/bin/python scripts/baseline.py train -s /ShareSP/user-test/orbitforge/OrbitForge-Snake-3DGS/data/prepared/coffee_room -m /ShareSP/user-test/orbitforge/OrbitForge-Snake-3DGS/runs/complete16/full/coffee_room--full--3dgs/model -r 1 --eval --iterations 30000 --save_iterations 30000 --checkpoint_iterations 30000 --test_iterations 30001 --data_device cpu --ip 127.0.0.1 --port 6163",
+    "trend": [
+      {
+        "idx": 1,
+        "frame": "frame_00011",
+        "psnr": 15.85,
+        "ssim": 0.45,
+        "z_mae_cm": 35.5,
+        "protocol": "same"
+      },
+      {
+        "idx": 8,
+        "frame": "frame_00092",
+        "psnr": 28.01,
+        "ssim": 0.903,
+        "z_mae_cm": 5.6,
+        "protocol": "same"
+      },
+      {
+        "idx": 15,
+        "frame": "frame_00177",
+        "psnr": 27.21,
+        "ssim": 0.893,
+        "z_mae_cm": 7.6,
+        "protocol": "same"
+      },
+      {
+        "idx": 22,
+        "frame": "frame_00258",
+        "psnr": 26.82,
+        "ssim": 0.89,
+        "z_mae_cm": 4.6,
+        "protocol": "same"
+      },
+      {
+        "idx": 29,
+        "frame": "frame_00329",
+        "psnr": 28.69,
+        "ssim": 0.923,
+        "z_mae_cm": 2.7,
+        "protocol": "same"
+      },
+      {
+        "idx": 36,
+        "frame": "short_frame_00001",
+        "psnr": 22.26,
+        "ssim": 0.871,
+        "z_mae_cm": 26.2,
+        "protocol": "cross"
+      },
+      {
+        "idx": 43,
+        "frame": "short_frame_00008",
+        "psnr": 17.07,
+        "ssim": 0.642,
+        "z_mae_cm": 29.7,
+        "protocol": "cross"
+      },
+      {
+        "idx": 50,
+        "frame": "short_frame_00015",
+        "psnr": 23.4,
+        "ssim": 0.871,
+        "z_mae_cm": 16.0,
+        "protocol": "cross"
+      },
+      {
+        "idx": 57,
+        "frame": "short_frame_00022",
+        "psnr": 22.76,
+        "ssim": 0.804,
+        "z_mae_cm": 12.7,
+        "protocol": "cross"
+      },
+      {
+        "idx": 64,
+        "frame": "short_frame_00029",
+        "psnr": 22.36,
+        "ssim": 0.809,
+        "z_mae_cm": 12.2,
+        "protocol": "cross"
+      },
+      {
+        "idx": 71,
+        "frame": "short_frame_00036",
+        "psnr": 32.06,
+        "ssim": 0.934,
+        "z_mae_cm": 9.4,
+        "protocol": "cross"
+      },
+      {
+        "idx": 78,
+        "frame": "short_frame_00043",
+        "psnr": 23.98,
+        "ssim": 0.854,
+        "z_mae_cm": 3.7,
+        "protocol": "cross"
+      },
+      {
+        "idx": 85,
+        "frame": "short_frame_00050",
+        "psnr": 19.64,
+        "ssim": 0.809,
+        "z_mae_cm": 6.5,
+        "protocol": "cross"
+      },
+      {
+        "idx": 92,
+        "frame": "short_frame_00057",
+        "psnr": 19.11,
+        "ssim": 0.689,
+        "z_mae_cm": 18.8,
+        "protocol": "cross"
+      },
+      {
+        "idx": 99,
+        "frame": "short_frame_00065",
+        "psnr": 21.3,
+        "ssim": 0.757,
+        "z_mae_cm": 6.9,
+        "protocol": "cross"
+      },
+      {
+        "idx": 106,
+        "frame": "short_frame_00072",
+        "psnr": 22.54,
+        "ssim": 0.751,
+        "z_mae_cm": 15.3,
+        "protocol": "cross"
+      },
+      {
+        "idx": 113,
+        "frame": "short_frame_00079",
+        "psnr": 18.94,
+        "ssim": 0.659,
+        "z_mae_cm": 19.1,
+        "protocol": "cross"
+      },
+      {
+        "idx": 120,
+        "frame": "short_frame_00086",
+        "psnr": 23.98,
+        "ssim": 0.827,
+        "z_mae_cm": 11.6,
+        "protocol": "cross"
+      },
+      {
+        "idx": 127,
+        "frame": "short_frame_00093",
+        "psnr": 20.82,
+        "ssim": 0.737,
+        "z_mae_cm": 25.5,
+        "protocol": "cross"
+      },
+      {
+        "idx": 134,
+        "frame": "short_frame_00100",
+        "psnr": 19.56,
+        "ssim": 0.803,
+        "z_mae_cm": 15.6,
+        "protocol": "cross"
+      },
+      {
+        "idx": 141,
+        "frame": "short_frame_00107",
+        "psnr": 16.78,
+        "ssim": 0.631,
+        "z_mae_cm": 12.4,
+        "protocol": "cross"
+      },
+      {
+        "idx": 148,
+        "frame": "short_frame_00114",
+        "psnr": 21.29,
+        "ssim": 0.769,
+        "z_mae_cm": 13.4,
+        "protocol": "cross"
+      },
+      {
+        "idx": 155,
+        "frame": "short_frame_00121",
+        "psnr": 21.79,
+        "ssim": 0.751,
+        "z_mae_cm": 14.1,
+        "protocol": "cross"
+      },
+      {
+        "idx": 162,
+        "frame": "short_frame_00128",
+        "psnr": 22.73,
+        "ssim": 0.777,
+        "z_mae_cm": 15.1,
+        "protocol": "cross"
+      },
+      {
+        "idx": 169,
+        "frame": "short_frame_00135",
+        "psnr": 19.79,
+        "ssim": 0.717,
+        "z_mae_cm": 15.1,
+        "protocol": "cross"
+      }
+    ]
+  },
+  "koivu-dn": {
+    "rel": "koivu/spread16/dn-rgb",
+    "views": 150,
+    "ply_mb": 235.3,
+    "sha256_short": "4a17d0e8689e5b93",
+    "psnr": 20.53,
+    "ssim": 0.7385,
+    "edge_mae": 0.082,
+    "z_mae_cm": 26.99,
+    "z_hit_5cm": 16.4,
+    "z_same_cm": 27.5,
+    "z_cross_cm": 26.87,
+    "train_cmd": "CUDA_VISIBLE_DEVICES=0 ns-train dn-splatter --output-dir /ShareSP/user-test/orbitforge/OrbitForge-Snake-3DGS/runs/complete16/full/koivu--spread16--dn-rgb/model --experiment-name scene --timestamp run --machine.seed 0 --machine.num-devices 1 --vis tensorboard --max-num-iterations 30000 --steps-per-save 5000 --save-only-latest-checkpoint False --steps-per-eval-image 0 --steps-per-eval-batch 0 --steps-per-eval-all-images 0 --pipeline.datamanager.cache-images cpu --pipeline.model.num-downscales 0 --pipeline.model.background-color black --pipeline.model.use-depth-loss False --pipeline.model.depth-lambda 0.2 --pipeline.model.normal-supervision depth --pipeline.model.use-normal-loss False --pipeline.model.use-normal-tv-loss False normal-nerfstudio --data /ShareSP/user-test/orbitforge/OrbitForge-Snake-3DGS/data/prepared/koivu --downscale-factor 1 --orientation-method none --center-method none --auto-scale-poses False --load-3D-points True --load-pcd-normals False --load-normals False",
+    "trend": [
+      {
+        "idx": 1,
+        "frame": "frame_00011",
+        "psnr": 28.14,
+        "ssim": 0.936,
+        "z_mae_cm": 17.3,
+        "protocol": "same"
+      },
+      {
+        "idx": 7,
+        "frame": "frame_00071",
+        "psnr": 20.6,
+        "ssim": 0.799,
+        "z_mae_cm": 16.3,
+        "protocol": "same"
+      },
+      {
+        "idx": 13,
+        "frame": "frame_00132",
+        "psnr": 25.42,
+        "ssim": 0.814,
+        "z_mae_cm": 17.5,
+        "protocol": "same"
+      },
+      {
+        "idx": 19,
+        "frame": "frame_00207",
+        "psnr": 25.17,
+        "ssim": 0.881,
+        "z_mae_cm": 15.5,
+        "protocol": "same"
+      },
+      {
+        "idx": 25,
+        "frame": "frame_00268",
+        "psnr": 20.88,
+        "ssim": 0.876,
+        "z_mae_cm": 24.6,
+        "protocol": "same"
+      },
+      {
+        "idx": 31,
+        "frame": "short_frame_00002",
+        "psnr": 23.79,
+        "ssim": 0.793,
+        "z_mae_cm": 36.7,
+        "protocol": "cross"
+      },
+      {
+        "idx": 37,
+        "frame": "short_frame_00008",
+        "psnr": 25.2,
+        "ssim": 0.838,
+        "z_mae_cm": 29.8,
+        "protocol": "cross"
+      },
+      {
+        "idx": 43,
+        "frame": "short_frame_00014",
+        "psnr": 22.6,
+        "ssim": 0.817,
+        "z_mae_cm": 33.3,
+        "protocol": "cross"
+      },
+      {
+        "idx": 49,
+        "frame": "short_frame_00020",
+        "psnr": 19.43,
+        "ssim": 0.753,
+        "z_mae_cm": 25.4,
+        "protocol": "cross"
+      },
+      {
+        "idx": 55,
+        "frame": "short_frame_00026",
+        "psnr": 19.45,
+        "ssim": 0.805,
+        "z_mae_cm": 32.4,
+        "protocol": "cross"
+      },
+      {
+        "idx": 61,
+        "frame": "short_frame_00032",
+        "psnr": 22.49,
+        "ssim": 0.85,
+        "z_mae_cm": 16.6,
+        "protocol": "cross"
+      },
+      {
+        "idx": 67,
+        "frame": "short_frame_00038",
+        "psnr": 24.1,
+        "ssim": 0.775,
+        "z_mae_cm": 25.7,
+        "protocol": "cross"
+      },
+      {
+        "idx": 73,
+        "frame": "short_frame_00044",
+        "psnr": 18.15,
+        "ssim": 0.671,
+        "z_mae_cm": 25.1,
+        "protocol": "cross"
+      },
+      {
+        "idx": 79,
+        "frame": "short_frame_00050",
+        "psnr": 22.47,
+        "ssim": 0.814,
+        "z_mae_cm": 20.0,
+        "protocol": "cross"
+      },
+      {
+        "idx": 85,
+        "frame": "short_frame_00056",
+        "psnr": 21.17,
+        "ssim": 0.782,
+        "z_mae_cm": 32.0,
+        "protocol": "cross"
+      },
+      {
+        "idx": 91,
+        "frame": "short_frame_00062",
+        "psnr": 20.81,
+        "ssim": 0.738,
+        "z_mae_cm": 33.8,
+        "protocol": "cross"
+      },
+      {
+        "idx": 97,
+        "frame": "short_frame_00068",
+        "psnr": 18.69,
+        "ssim": 0.722,
+        "z_mae_cm": 27.4,
+        "protocol": "cross"
+      },
+      {
+        "idx": 103,
+        "frame": "short_frame_00074",
+        "psnr": 23.22,
+        "ssim": 0.79,
+        "z_mae_cm": 32.1,
+        "protocol": "cross"
+      },
+      {
+        "idx": 109,
+        "frame": "short_frame_00080",
+        "psnr": 15.02,
+        "ssim": 0.643,
+        "z_mae_cm": 19.2,
+        "protocol": "cross"
+      },
+      {
+        "idx": 115,
+        "frame": "short_frame_00086",
+        "psnr": 15.13,
+        "ssim": 0.493,
+        "z_mae_cm": 20.9,
+        "protocol": "cross"
+      },
+      {
+        "idx": 121,
+        "frame": "short_frame_00092",
+        "psnr": 14.28,
+        "ssim": 0.484,
+        "z_mae_cm": 21.7,
+        "protocol": "cross"
+      },
+      {
+        "idx": 127,
+        "frame": "short_frame_00098",
+        "psnr": 12.75,
+        "ssim": 0.651,
+        "z_mae_cm": 16.2,
+        "protocol": "cross"
+      },
+      {
+        "idx": 133,
+        "frame": "short_frame_00104",
+        "psnr": 27.67,
+        "ssim": 0.934,
+        "z_mae_cm": 19.5,
+        "protocol": "cross"
+      },
+      {
+        "idx": 139,
+        "frame": "short_frame_00110",
+        "psnr": 15.91,
+        "ssim": 0.236,
+        "z_mae_cm": 11.4,
+        "protocol": "cross"
+      },
+      {
+        "idx": 145,
+        "frame": "short_frame_00116",
+        "psnr": 20.23,
+        "ssim": 0.832,
+        "z_mae_cm": 21.7,
+        "protocol": "cross"
+      }
+    ]
+  }
+}

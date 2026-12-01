@@ -2,6 +2,20 @@ import { describe, expect, it, vi } from 'vitest'
 import { ApiClientError, apiRequest, formatApiError } from './client'
 
 describe('apiRequest envelope client', () => {
+  it('reports an invalid API response when a stale server serves the SPA shell', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      new Response('<html>应用工作台</html>', { headers: { 'Content-Type': 'text/html' } }),
+    )
+    try {
+      await expect(apiRequest('/api/v1/applications/scenarios')).rejects.toMatchObject({
+        code: 'API_INVALID_RESPONSE',
+        status: 200,
+      })
+    } finally {
+      fetchSpy.mockRestore()
+    }
+  })
+
   it('unwraps standard OK envelope and returns data + requestId', async () => {
     const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
       new Response(

@@ -145,6 +145,10 @@ def test_register_login_logout_and_demo_login_policy(tmp_path: Path) -> None:
         logout_resp = client.post("/api/v1/auth/logout")
         assert logout_resp.status_code == 200
         assert client.get("/api/v1/auth/me").status_code == 401
+        guest_sess = client.get("/api/v1/auth/session")
+        assert guest_sess.status_code == 200
+        assert guest_sess.json()["data"]["authenticated"] is False
+        assert guest_sess.json()["data"]["user"] is None
 
         bad_login = client.post(
             "/api/v1/auth/login",
@@ -159,6 +163,10 @@ def test_register_login_logout_and_demo_login_policy(tmp_path: Path) -> None:
         )
         assert ok_login.status_code == 200
         assert client.get("/api/v1/auth/me").status_code == 200
+        authed_sess = client.get("/api/v1/auth/session")
+        assert authed_sess.status_code == 200
+        assert authed_sess.json()["data"]["authenticated"] is True
+        assert authed_sess.json()["data"]["user"]["email"] == "alice@example.test"
 
         demo_resp = client.post("/api/v1/auth/demo-login")
         assert demo_resp.status_code == 200

@@ -123,6 +123,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/session": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Session Status */
+        get: operations["session_status_api_v1_auth_session_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/showcase/scenes": {
         parameters: {
             query?: never;
@@ -605,6 +622,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/artifacts/{artifact_id}/download/{filename}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download Artifact */
+        get: operations["download_artifact_api_v1_artifacts__artifact_id__download__filename__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/artifacts/{artifact_id}/download": {
         parameters: {
             query?: never;
@@ -667,6 +701,160 @@ export interface paths {
         put?: never;
         /** Export Comparison */
         post: operations["export_comparison_api_v1_benchmarks_export_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/applications/scenarios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Application Scenarios */
+        get: operations["list_application_scenarios_api_v1_applications_scenarios_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/applications/scenarios/{scenario_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Application Scenario */
+        get: operations["get_application_scenario_api_v1_applications_scenarios__scenario_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/applications/papers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Academic Papers */
+        get: operations["list_academic_papers_api_v1_applications_papers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/applications/roadmap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Application Roadmap */
+        get: operations["get_application_roadmap_api_v1_applications_roadmap_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/applications/estimate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Estimate Application Deployment */
+        post: operations["estimate_application_deployment_api_v1_applications_estimate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/applications/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Deployment Plans */
+        get: operations["list_deployment_plans_api_v1_applications_plans_get"];
+        put?: never;
+        /** Create Deployment Plan */
+        post: operations["create_deployment_plan_api_v1_applications_plans_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/applications/plans/{plan_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Deployment Plan Status */
+        patch: operations["update_deployment_plan_status_api_v1_applications_plans__plan_id__status_patch"];
+        trace?: never;
+    };
+    "/api/v1/applications/plans/{plan_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Deployment Plan */
+        delete: operations["delete_deployment_plan_api_v1_applications_plans__plan_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/applications/plans/{plan_id}/launch-scene": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Launch Scene From Plan */
+        post: operations["launch_scene_from_plan_api_v1_applications_plans__plan_id__launch_scene_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -830,6 +1018,177 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AcademicPaperData
+         * @description Curated, verifiable academic paper linked to mobile robots, 3DGS/DA3/SfM, or arm NBV.
+         */
+        AcademicPaperData: {
+            /** Paper Id */
+            paper_id: string;
+            /** Short Name */
+            short_name: string;
+            /** Title */
+            title: string;
+            /** Authors */
+            authors: string;
+            /** Venue */
+            venue: string;
+            /** Year */
+            year: number;
+            /** Arxiv Id */
+            arxiv_id: string;
+            /** Paper Url */
+            paper_url: string;
+            /** Pdf Url */
+            pdf_url?: string | null;
+            /** Code Url */
+            code_url?: string | null;
+            /**
+             * Pipeline Stage
+             * @default 高斯重建
+             */
+            pipeline_stage: string;
+            /**
+             * Citation Gb
+             * @default
+             */
+            citation_gb: string;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "rover_slam" | "core_3dgs" | "arm_extension";
+            /** Category Label */
+            category_label: string;
+            /** Carrier Tags */
+            carrier_tags: string[];
+            /** Domain Tags */
+            domain_tags: string[];
+            /** Core Method */
+            core_method: string;
+            /** Practical Value */
+            practical_value: string;
+            /** Platform Alignment */
+            platform_alignment: string;
+            /** Key Metric */
+            key_metric: string;
+        };
+        /**
+         * AcademicPaperListData
+         * @description List wrapper for curated academic literature.
+         */
+        AcademicPaperListData: {
+            /** Items */
+            items: components["schemas"]["AcademicPaperData"][];
+            /** Total */
+            total: number;
+            /** Categories */
+            categories: {
+                [key: string]: string;
+            }[];
+        };
+        /** ApiResponse[AcademicPaperListData] */
+        ApiResponse_AcademicPaperListData_: {
+            /**
+             * Code
+             * @default OK
+             */
+            code: string;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["AcademicPaperListData"] | null;
+            meta?: components["schemas"]["ResponseMeta"];
+            /** Request Id */
+            request_id?: string;
+        };
+        /** ApiResponse[ApplicationPlanData] */
+        ApiResponse_ApplicationPlanData_: {
+            /**
+             * Code
+             * @default OK
+             */
+            code: string;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["ApplicationPlanData"] | null;
+            meta?: components["schemas"]["ResponseMeta"];
+            /** Request Id */
+            request_id?: string;
+        };
+        /** ApiResponse[ApplicationPlanListData] */
+        ApiResponse_ApplicationPlanListData_: {
+            /**
+             * Code
+             * @default OK
+             */
+            code: string;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["ApplicationPlanListData"] | null;
+            meta?: components["schemas"]["ResponseMeta"];
+            /** Request Id */
+            request_id?: string;
+        };
+        /** ApiResponse[ApplicationRoadmapData] */
+        ApiResponse_ApplicationRoadmapData_: {
+            /**
+             * Code
+             * @default OK
+             */
+            code: string;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["ApplicationRoadmapData"] | null;
+            meta?: components["schemas"]["ResponseMeta"];
+            /** Request Id */
+            request_id?: string;
+        };
+        /** ApiResponse[ApplicationScenarioData] */
+        ApiResponse_ApplicationScenarioData_: {
+            /**
+             * Code
+             * @default OK
+             */
+            code: string;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["ApplicationScenarioData"] | null;
+            meta?: components["schemas"]["ResponseMeta"];
+            /** Request Id */
+            request_id?: string;
+        };
+        /** ApiResponse[ApplicationScenarioListData] */
+        ApiResponse_ApplicationScenarioListData_: {
+            /**
+             * Code
+             * @default OK
+             */
+            code: string;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["ApplicationScenarioListData"] | null;
+            meta?: components["schemas"]["ResponseMeta"];
+            /** Request Id */
+            request_id?: string;
+        };
         /** ApiResponse[ArtifactData] */
         ApiResponse_ArtifactData_: {
             /**
@@ -915,6 +1274,23 @@ export interface components {
             /** Request Id */
             request_id?: string;
         };
+        /** ApiResponse[AuthSessionStatusData] */
+        ApiResponse_AuthSessionStatusData_: {
+            /**
+             * Code
+             * @default OK
+             */
+            code: string;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["AuthSessionStatusData"] | null;
+            meta?: components["schemas"]["ResponseMeta"];
+            /** Request Id */
+            request_id?: string;
+        };
         /** ApiResponse[AuthUserData] */
         ApiResponse_AuthUserData_: {
             /**
@@ -966,6 +1342,23 @@ export interface components {
             /** Request Id */
             request_id?: string;
         };
+        /** ApiResponse[DeploymentEstimateData] */
+        ApiResponse_DeploymentEstimateData_: {
+            /**
+             * Code
+             * @default OK
+             */
+            code: string;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["DeploymentEstimateData"] | null;
+            meta?: components["schemas"]["ResponseMeta"];
+            /** Request Id */
+            request_id?: string;
+        };
         /** ApiResponse[EvaluationReportListData] */
         ApiResponse_EvaluationReportListData_: {
             /**
@@ -1013,6 +1406,23 @@ export interface components {
              */
             message: string;
             data?: components["schemas"]["JobRunData"] | null;
+            meta?: components["schemas"]["ResponseMeta"];
+            /** Request Id */
+            request_id?: string;
+        };
+        /** ApiResponse[LaunchPlanSceneResponseData] */
+        ApiResponse_LaunchPlanSceneResponseData_: {
+            /**
+             * Code
+             * @default OK
+             */
+            code: string;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["LaunchPlanSceneResponseData"] | null;
             meta?: components["schemas"]["ResponseMeta"];
             /** Request Id */
             request_id?: string;
@@ -1397,6 +1807,243 @@ export interface components {
             /** Request Id */
             request_id?: string;
         };
+        /**
+         * ApplicationPlanCreateRequest
+         * @description Request payload to save a team deployment or simulation evaluation plan.
+         */
+        ApplicationPlanCreateRequest: {
+            /** Scenario Id */
+            scenario_id: string;
+            /** Title */
+            title: string;
+            /**
+             * Carrier Mode
+             * @enum {string}
+             */
+            carrier_mode: "rover_physical" | "arm_virtual" | "hybrid_coop";
+            /**
+             * Hardware Tier
+             * @enum {string}
+             */
+            hardware_tier: "edu_budget" | "standard_rover" | "pro_panoramic" | "virtual_sim_only";
+            /**
+             * Compute Mode
+             * @default local_4060
+             * @enum {string}
+             */
+            compute_mode: "local_4060" | "cloud_h200";
+            /**
+             * Area Sqm
+             * @default 25
+             */
+            area_sqm: number;
+            /**
+             * Target Views
+             * @default 32
+             */
+            target_views: number;
+            /**
+             * Has Panoramic Camera
+             * @default true
+             */
+            has_panoramic_camera: boolean;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+        };
+        /**
+         * ApplicationPlanData
+         * @description Persisted team application deployment plan.
+         */
+        ApplicationPlanData: {
+            /** Plan Id */
+            plan_id: string;
+            /** Team Id */
+            team_id: string;
+            /** Creator Id */
+            creator_id: string;
+            /** Scenario Id */
+            scenario_id: string;
+            /** Scenario Title */
+            scenario_title: string;
+            /** Title */
+            title: string;
+            /**
+             * Carrier Mode
+             * @enum {string}
+             */
+            carrier_mode: "rover_physical" | "arm_virtual" | "hybrid_coop";
+            /**
+             * Hardware Tier
+             * @enum {string}
+             */
+            hardware_tier: "edu_budget" | "standard_rover" | "pro_panoramic" | "virtual_sim_only";
+            /**
+             * Compute Mode
+             * @enum {string}
+             */
+            compute_mode: "local_4060" | "cloud_h200";
+            /** Area Sqm */
+            area_sqm: number;
+            /** Target Views */
+            target_views: number;
+            /** Has Panoramic Camera */
+            has_panoramic_camera: boolean;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "validated" | "field_ready" | "deployed" | "archived";
+            /** Notes */
+            notes: string;
+            /** Estimate */
+            estimate: {
+                [key: string]: unknown;
+            };
+            /** Launched Scene Id */
+            launched_scene_id?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * ApplicationPlanListData
+         * @description List wrapper for team application deployment plans.
+         */
+        ApplicationPlanListData: {
+            /** Items */
+            items: components["schemas"]["ApplicationPlanData"][];
+        };
+        /**
+         * ApplicationPlanUpdateStatusRequest
+         * @description Request payload to advance or update a deployment plan lifecycle status.
+         */
+        ApplicationPlanUpdateStatusRequest: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "validated" | "field_ready" | "deployed" | "archived";
+            /** Notes */
+            notes?: string | null;
+        };
+        /**
+         * ApplicationRoadmapData
+         * @description Aggregated official team achievements, Round-2 paradigm plan, and cloud/domain roadmap.
+         */
+        ApplicationRoadmapData: {
+            /** Repo Url */
+            repo_url: string;
+            /** Achievements */
+            achievements: components["schemas"]["TeamAchievementData"][];
+            /** Milestones */
+            milestones: components["schemas"]["RoadmapMilestoneData"][];
+        };
+        /**
+         * ApplicationScenarioData
+         * @description Structured real-world or virtual-simulation application scenario.
+         */
+        ApplicationScenarioData: {
+            /** Scenario Id */
+            scenario_id: string;
+            /** Code */
+            code: string;
+            /** Title */
+            title: string;
+            /** Subtitle */
+            subtitle: string;
+            /** Domain */
+            domain: string;
+            /** Domain Label */
+            domain_label: string;
+            /** Competition Track */
+            competition_track: string;
+            /**
+             * Carrier Mode
+             * @enum {string}
+             */
+            carrier_mode: "rover_physical" | "arm_virtual" | "hybrid_coop";
+            /** Carrier Label */
+            carrier_label: string;
+            /** Feasibility Badge */
+            feasibility_badge: string;
+            /** Physical Ready */
+            physical_ready: boolean;
+            /** Summary */
+            summary: string;
+            /** Pain Points */
+            pain_points: string[];
+            /** Solution Highlights */
+            solution_highlights: string[];
+            /** Hardware Cost Cny */
+            hardware_cost_cny: number;
+            /** Traditional Cost Cny */
+            traditional_cost_cny: number;
+            /** Cost Reduction Pct */
+            cost_reduction_pct: number;
+            /** Recommended Views */
+            recommended_views: number;
+            /** Recommended Area Sqm */
+            recommended_area_sqm: number;
+            /**
+             * Recommended Tier
+             * @enum {string}
+             */
+            recommended_tier: "edu_budget" | "standard_rover" | "pro_panoramic" | "virtual_sim_only";
+            /**
+             * Recommended Compute
+             * @enum {string}
+             */
+            recommended_compute: "local_4060" | "cloud_h200";
+            /** Bom Items */
+            bom_items: components["schemas"]["BomItemData"][];
+            /** Workflow Steps */
+            workflow_steps: components["schemas"]["WorkflowStepData"][];
+            /** Verified Metrics */
+            verified_metrics: components["schemas"]["ScenarioMetricData"][];
+            /** Related Paper Ids */
+            related_paper_ids: string[];
+            /** Preview Sog Url */
+            preview_sog_url?: string | null;
+            /** Preview Glb Url */
+            preview_glb_url?: string | null;
+            /**
+             * Studio Preset
+             * @default dl3dv
+             */
+            studio_preset: string;
+            /**
+             * Studio Carrier
+             * @default snake
+             * @enum {string}
+             */
+            studio_carrier: "snake" | "arm";
+        };
+        /**
+         * ApplicationScenarioListData
+         * @description List wrapper for application scenarios and filter metadata.
+         */
+        ApplicationScenarioListData: {
+            /** Items */
+            items: components["schemas"]["ApplicationScenarioData"][];
+            /** Domains */
+            domains: {
+                [key: string]: string;
+            }[];
+            /** Total Physical Ready */
+            total_physical_ready: number;
+            /** Total Virtual Sim */
+            total_virtual_sim: number;
+        };
         /** ArtifactData */
         ArtifactData: {
             /** Artifact Id */
@@ -1511,6 +2158,15 @@ export interface components {
              * Format: date-time
              */
             expires_at: string;
+        };
+        /**
+         * AuthSessionStatusData
+         * @description Optional session check payload that avoids 401 noise on guest views.
+         */
+        AuthSessionStatusData: {
+            /** Authenticated */
+            authenticated: boolean;
+            user?: components["schemas"]["AuthUserData"] | null;
         };
         /**
          * AuthUserData
@@ -1628,6 +2284,27 @@ export interface components {
             /** Sim Pose Json */
             sim_pose_json?: string | null;
         };
+        /**
+         * BomItemData
+         * @description Bill-of-materials entry for physical rover deployment or virtual simulation stack.
+         */
+        BomItemData: {
+            /** Component */
+            component: string;
+            /** Spec */
+            spec: string;
+            /** Quantity */
+            quantity: number;
+            /** Unit Cost Cny */
+            unit_cost_cny: number;
+            /** Category */
+            category: string;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
         /** CarrierInfoData */
         CarrierInfoData: {
             /** Carrier Id */
@@ -1659,6 +2336,128 @@ export interface components {
         CarrierListData: {
             /** Items */
             items: components["schemas"]["CarrierInfoData"][];
+        };
+        /**
+         * CostComparisonItemData
+         * @description Single bar item for traditional vs EmbodiedSplat cost comparison.
+         */
+        CostComparisonItemData: {
+            /** Label */
+            label: string;
+            /** Cost Cny */
+            cost_cny: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "ours" | "baseline";
+        };
+        /**
+         * DeploymentEstimateData
+         * @description Computed engineering ROI, timing, bandwidth, and quality forecast.
+         */
+        DeploymentEstimateData: {
+            /** Scenario Id */
+            scenario_id: string;
+            /** Scenario Title */
+            scenario_title: string;
+            /**
+             * Carrier Mode
+             * @enum {string}
+             */
+            carrier_mode: "rover_physical" | "arm_virtual" | "hybrid_coop";
+            /**
+             * Hardware Tier
+             * @enum {string}
+             */
+            hardware_tier: "edu_budget" | "standard_rover" | "pro_panoramic" | "virtual_sim_only";
+            /**
+             * Compute Mode
+             * @enum {string}
+             */
+            compute_mode: "local_4060" | "cloud_h200";
+            /** Hardware Cost Cny */
+            hardware_cost_cny: number;
+            /** Traditional Baseline Cny */
+            traditional_baseline_cny: number;
+            /** Savings Cny */
+            savings_cny: number;
+            /** Savings Pct */
+            savings_pct: number;
+            /** Capture Minutes */
+            capture_minutes: number;
+            /** Da3 Seconds */
+            da3_seconds: number;
+            /** Recon Minutes */
+            recon_minutes: number;
+            /** Total Turnaround Minutes */
+            total_turnaround_minutes: number;
+            /** Estimated Sog Mb */
+            estimated_sog_mb: number;
+            /** First Frame Load Sec 10Mbps */
+            first_frame_load_sec_10mbps: number;
+            /** Recommended Nbv Budget */
+            recommended_nbv_budget: number;
+            /** Sfm Overlap Window */
+            sfm_overlap_window: string;
+            /** Expected Psnr Db */
+            expected_psnr_db: number;
+            /** Expected Ssim */
+            expected_ssim: number;
+            /** Expected Coverage Pct */
+            expected_coverage_pct: number;
+            /**
+             * Feasibility Level
+             * @enum {string}
+             */
+            feasibility_level: "ready_now" | "sim_first" | "cloud_recommended";
+            /** Feasibility Label */
+            feasibility_label: string;
+            /** Recommendations */
+            recommendations: string[];
+            /** Warnings */
+            warnings: string[];
+            /** Cost Comparison */
+            cost_comparison: components["schemas"]["CostComparisonItemData"][];
+        };
+        /**
+         * DeploymentEstimateRequest
+         * @description Input parameters for engineering cost, time, and quality estimation.
+         */
+        DeploymentEstimateRequest: {
+            /** Scenario Id */
+            scenario_id: string;
+            /**
+             * Carrier Mode
+             * @enum {string}
+             */
+            carrier_mode: "rover_physical" | "arm_virtual" | "hybrid_coop";
+            /**
+             * Hardware Tier
+             * @enum {string}
+             */
+            hardware_tier: "edu_budget" | "standard_rover" | "pro_panoramic" | "virtual_sim_only";
+            /**
+             * Compute Mode
+             * @default local_4060
+             * @enum {string}
+             */
+            compute_mode: "local_4060" | "cloud_h200";
+            /**
+             * Area Sqm
+             * @default 25
+             */
+            area_sqm: number;
+            /**
+             * Target Views
+             * @default 32
+             */
+            target_views: number;
+            /**
+             * Has Panoramic Camera
+             * @default true
+             */
+            has_panoramic_camera: boolean;
         };
         /** EvaluationReportData */
         EvaluationReportData: {
@@ -1843,6 +2642,24 @@ export interface components {
             created_at: string;
             /** Artifacts */
             artifacts?: components["schemas"]["ArtifactData"][];
+        };
+        /**
+         * LaunchPlanSceneResponseData
+         * @description Result of one-click launching a Studio scene from a saved application plan.
+         */
+        LaunchPlanSceneResponseData: {
+            plan: components["schemas"]["ApplicationPlanData"];
+            /** Scene Id */
+            scene_id: string;
+            /** Scene Title */
+            scene_title: string;
+            /**
+             * Recommended Carrier
+             * @enum {string}
+             */
+            recommended_carrier: "snake" | "arm";
+            /** Studio Url */
+            studio_url: string;
         };
         /**
          * LivenessData
@@ -2182,6 +2999,54 @@ export interface components {
                 [key: string]: components["schemas"]["RevisionKindResult"];
             };
         };
+        /**
+         * RoadmapMilestoneData
+         * @description Structured R&D, Round-2 training, hardware, cloud, or domain deployment milestone.
+         */
+        RoadmapMilestoneData: {
+            /** Milestone Id */
+            milestone_id: string;
+            /** Phase */
+            phase: string;
+            /** Title */
+            title: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "completed" | "in_progress" | "planned";
+            /** Status Label */
+            status_label: string;
+            /** Progress Pct */
+            progress_pct: number;
+            /** Target Window */
+            target_window: string;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "hardware" | "round2_training" | "cloud_deploy" | "domain_ops";
+            /** Category Label */
+            category_label: string;
+            /** Summary */
+            summary: string;
+            /** Deliverables */
+            deliverables: string[];
+            /** Workload Note */
+            workload_note: string;
+        };
+        /**
+         * ScenarioMetricData
+         * @description Verified quantitative indicator backed by platform local/H200 benchmarks.
+         */
+        ScenarioMetricData: {
+            /** Label */
+            label: string;
+            /** Value */
+            value: string;
+            /** Evidence Source */
+            evidence_source: string;
+        };
         /** SceneCreateRequest */
         SceneCreateRequest: {
             /** Title */
@@ -2279,6 +3144,24 @@ export interface components {
         ShowcaseListData: {
             /** Items */
             items: components["schemas"]["ShowcaseItemData"][];
+        };
+        /**
+         * TeamAchievementData
+         * @description Verified team hardware or research achievement supporting project credibility.
+         */
+        TeamAchievementData: {
+            /** Achievement Id */
+            achievement_id: string;
+            /** Badge */
+            badge: string;
+            /** Title */
+            title: string;
+            /** Metric Highlight */
+            metric_highlight: string;
+            /** Summary */
+            summary: string;
+            /** Evidence Tag */
+            evidence_tag: string;
         };
         /** ValidationError */
         ValidationError: {
@@ -2471,6 +3354,20 @@ export interface components {
             /** Supported Engines */
             supported_engines?: string[];
         };
+        /**
+         * WorkflowStepData
+         * @description Operational step connecting field capture, NBV planning, and 3DGS delivery.
+         */
+        WorkflowStepData: {
+            /** Step */
+            step: number;
+            /** Title */
+            title: string;
+            /** Detail */
+            detail: string;
+            /** Output Artifact */
+            output_artifact: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -2642,6 +3539,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiResponse_AuthUserData_"];
+                };
+            };
+        };
+    };
+    session_status_api_v1_auth_session_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_AuthSessionStatusData_"];
                 };
             };
         };
@@ -3718,9 +4635,41 @@ export interface operations {
             };
         };
     };
-    download_artifact_api_v1_artifacts__artifact_id__download_get: {
+    download_artifact_api_v1_artifacts__artifact_id__download__filename__get: {
         parameters: {
             query?: never;
+            header?: never;
+            path: {
+                artifact_id: string;
+                filename: string | null;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_artifact_api_v1_artifacts__artifact_id__download_get: {
+        parameters: {
+            query?: {
+                filename?: string | null;
+            };
             header?: never;
             path: {
                 artifact_id: string;
@@ -3833,6 +4782,318 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_application_scenarios_api_v1_applications_scenarios_get: {
+        parameters: {
+            query?: {
+                carrier_mode?: string | null;
+                domain?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_ApplicationScenarioListData_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_application_scenario_api_v1_applications_scenarios__scenario_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scenario_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_ApplicationScenarioData_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_academic_papers_api_v1_applications_papers_get: {
+        parameters: {
+            query?: {
+                category?: string | null;
+                carrier_tag?: string | null;
+                domain?: string | null;
+                keyword?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_AcademicPaperListData_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_application_roadmap_api_v1_applications_roadmap_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_ApplicationRoadmapData_"];
+                };
+            };
+        };
+    };
+    estimate_application_deployment_api_v1_applications_estimate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeploymentEstimateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_DeploymentEstimateData_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_deployment_plans_api_v1_applications_plans_get: {
+        parameters: {
+            query?: {
+                status?: string | null;
+                scenario_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_ApplicationPlanListData_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_deployment_plan_api_v1_applications_plans_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApplicationPlanCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_ApplicationPlanData_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_deployment_plan_status_api_v1_applications_plans__plan_id__status_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApplicationPlanUpdateStatusRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_ApplicationPlanData_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_deployment_plan_api_v1_applications_plans__plan_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_dict_str__bool__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    launch_scene_from_plan_api_v1_applications_plans__plan_id__launch_scene_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_LaunchPlanSceneResponseData_"];
                 };
             };
             /** @description Validation Error */

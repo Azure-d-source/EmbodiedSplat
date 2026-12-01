@@ -62,7 +62,7 @@ describe('SourceBadge provenance indicator', () => {
         <SourceBadge kind="user_photo" />
       </div>,
     )
-    expect(screen.getByText('仿真 · 仿生蛇形')).toBeInTheDocument()
+    expect(screen.getByText('仿真 · STM32 平衡小车')).toBeInTheDocument()
     expect(screen.getByText('实拍 · 多视角照片')).toBeInTheDocument()
   })
 })

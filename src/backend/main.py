@@ -4,6 +4,10 @@ from __future__ import annotations
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+import logging
+import os
+import subprocess
+import sys
 
 from fastapi import FastAPI
 from fastapi.concurrency import run_in_threadpool
@@ -11,6 +15,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from src.engines import create_default_registry
 
+from .application.application_hub_service import ApplicationHubService
 from .application.auth_service import AuthService
 from .application.benchmark_service import BenchmarkService
 from .application.health_service import HealthService
@@ -53,6 +58,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         sim_nbv_service = SimNBVService(registry)
         job_service = JobService(active_settings, session_factory, storage, registry)
         benchmark_service = BenchmarkService(session_factory)
+        application_hub_service = ApplicationHubService(session_factory)
         health_service = HealthService(
             settings=active_settings,
             db_probe=db_probe,
@@ -77,10 +83,47 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         application.state.sim_nbv_service = sim_nbv_service
         application.state.job_service = job_service
         application.state.benchmark_service = benchmark_service
+        application.state.application_hub_service = application_hub_service
         application.state.health_service = health_service
+
+        worker_proc: subprocess.Popen[bytes] | None = None
+        if active_settings.auto_start_worker:
+            worker_env = os.environ.copy()
+            worker_env["NO_PROXY"] = "127.0.0.1,localhost"
+            worker_env["no_proxy"] = "127.0.0.1,localhost"
+            worker_env["EMBODIEDSPLAT_WORKER_API_URL"] = active_settings.public_origin
+            if active_settings.worker_token:
+                worker_env["EMBODIEDSPLAT_WORKER_TOKEN"] = active_settings.worker_token
+            if active_settings.auto_worker_mode.strip().lower() == "gpu":
+                worker_env.setdefault("EMBODIEDSPLAT_WORKER_IS_MOCK", "false")
+                worker_env.setdefault("EMBODIEDSPLAT_WORKER_HAS_GPU", "true")
+                worker_env.setdefault("EMBODIEDSPLAT_WORKER_VRAM_GB", "8")
+                worker_env.setdefault("EMBODIEDSPLAT_WORKER_PROFILE_NAME", "local-gpu")
+                worker_env.setdefault(
+                    "EMBODIEDSPLAT_WORKER_SUPPORTED_ENGINES",
+                    '["brush_3dgs","da3_purify_sim3","da3_pointcloud","embodied_nbv","render_evaluator","mock_pipeline"]',
+                )
+            else:
+                worker_env.setdefault("EMBODIEDSPLAT_WORKER_IS_MOCK", "true")
+            worker_proc = subprocess.Popen(
+                [sys.executable, "-m", "src.worker_agent"],
+                env=worker_env,
+            )
+            logging.getLogger("embodiedsplat.api").info(
+                "Auto-started local worker subprocess (pid=%s, mode=%s)",
+                worker_proc.pid,
+                active_settings.auto_worker_mode,
+            )
+
         try:
             yield
         finally:
+            if worker_proc is not None and worker_proc.poll() is None:
+                worker_proc.terminate()
+                try:
+                    worker_proc.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    worker_proc.kill()
             await run_in_threadpool(engine.dispose)
 
     application = FastAPI(

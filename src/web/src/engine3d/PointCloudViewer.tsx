@@ -15,7 +15,13 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { disposeObjects } from './resources'
 
-export default function PointCloudViewer({ url }: { url: string }) {
+export default function PointCloudViewer({
+  url,
+  defaultLightBg = false,
+}: {
+  url: string
+  defaultLightBg?: boolean
+}) {
   const container = useRef<HTMLDivElement>(null)
   const actions = useRef<{
     resizePoints: (size: number) => void
@@ -23,7 +29,7 @@ export default function PointCloudViewer({ url }: { url: string }) {
     setLightBg: (light: boolean) => void
   } | null>(null)
   const [size, setSize] = useState(2)
-  const [lightBg, setLightBg] = useState(false)
+  const [lightBg, setLightBg] = useState(defaultLightBg)
   const sizeRef = useRef(2)
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
 
@@ -39,14 +45,19 @@ export default function PointCloudViewer({ url }: { url: string }) {
     }
     const abort = new AbortController()
     const scene = new Scene()
-    scene.background = new Color('#0f172a')
+    scene.background = new Color(defaultLightBg ? '#e4eef9' : '#0f172a')
     const camera = new PerspectiveCamera(50)
     const controls = new OrbitControls(camera, renderer.domElement)
     const materials = new Set<PointsMaterial>()
     let model: Object3D | undefined
     let bounds: Sphere | undefined
-    host.appendChild(renderer.domElement)
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+    renderer.domElement.style.position = 'absolute'
+    renderer.domElement.style.inset = '0'
+    renderer.domElement.style.width = '100%'
+    renderer.domElement.style.height = '100%'
+    renderer.domElement.style.display = 'block'
+    host.appendChild(renderer.domElement)
 
     function render() {
       renderer.render(scene, camera)
@@ -81,14 +92,19 @@ export default function PointCloudViewer({ url }: { url: string }) {
     }
 
     function setBg(light: boolean) {
-      scene.background = new Color(light ? '#f1f5f9' : '#0f172a')
+      scene.background = new Color(light ? '#e4eef9' : '#0f172a')
       render()
     }
 
+    let lastWidth = 0
+    let lastHeight = 0
     function resize() {
       if (!host) return
-      const width = Math.max(host.clientWidth, 1)
-      const height = Math.max(host.clientHeight, 1)
+      const width = Math.floor(host.clientWidth)
+      const height = Math.floor(host.clientHeight)
+      if (width <= 0 || height <= 0 || (width === lastWidth && height === lastHeight)) return
+      lastWidth = width
+      lastHeight = height
       camera.aspect = width / height
       camera.updateProjectionMatrix()
       renderer.setSize(width, height, false)
@@ -152,15 +168,17 @@ export default function PointCloudViewer({ url }: { url: string }) {
   }, [url])
 
   return (
-    <div className="relative h-full min-h-[340px] w-full overflow-hidden bg-[#0b1017]">
+    <div className={`relative h-full w-full overflow-hidden ${lightBg ? 'bg-[#e4eef9]' : 'bg-[#0b1017]'}`}>
       <div
-        className="h-full w-full"
+        className="relative h-full w-full overflow-hidden"
         aria-label="可旋转的三维点云"
         ref={container}
       />
       {status !== 'ready' && (
         <div
-          className="viewport-grid-bg absolute inset-0 flex items-center justify-center px-4 text-center font-mono text-xs text-slate-300"
+          className={`absolute inset-0 flex items-center justify-center px-4 text-center font-mono text-xs ${
+            lightBg ? 'bg-[#e4eef9] text-[#173054]' : 'viewport-grid-bg text-slate-300'
+          }`}
           role={status === 'error' ? 'alert' : 'status'}
         >
           {status === 'error'
@@ -168,9 +186,15 @@ export default function PointCloudViewer({ url }: { url: string }) {
             : '正在加载三维点云…'}
         </div>
       )}
-      <div className="absolute right-3 bottom-3 left-3 z-10 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/15 bg-slate-950/75 px-3 py-1.5 text-[11px] text-slate-200 backdrop-blur-md">
+      <div
+        className={`absolute right-3 bottom-3 left-3 z-10 flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-1.5 text-[11px] backdrop-blur-md ${
+          lightBg
+            ? 'border-[#1d56b8]/20 bg-white/80 text-[#0f1f38]'
+            : 'border-white/15 bg-slate-950/75 text-slate-200'
+        }`}
+      >
         <label className="flex items-center gap-2 font-medium">
-          <span className="text-slate-300">点尺寸</span>
+          <span className={lightBg ? 'text-[#425a7a]' : 'text-slate-300'}>点尺寸</span>
           <input
             type="range"
             min="1"
@@ -183,9 +207,9 @@ export default function PointCloudViewer({ url }: { url: string }) {
               setSize(value)
               actions.current?.resizePoints(value)
             }}
-            className="w-24 accent-teal-400"
+            className={`w-24 ${lightBg ? 'accent-[#1d56b8]' : 'accent-teal-400'}`}
           />
-          <output className="w-8 font-mono text-teal-300 tabular-nums">{size}px</output>
+          <output className={`w-8 font-mono tabular-nums ${lightBg ? 'text-[#1d56b8]' : 'text-teal-300'}`}>{size}px</output>
         </label>
         <div className="flex items-center gap-2">
           <button
@@ -196,19 +220,27 @@ export default function PointCloudViewer({ url }: { url: string }) {
               setLightBg(next)
               actions.current?.setLightBg(next)
             }}
-            className="rounded-md border border-white/15 bg-white/10 px-2 py-0.5 font-medium text-slate-100 transition hover:bg-white/20 disabled:opacity-40"
+            className={`rounded-md border px-2 py-0.5 font-medium transition disabled:opacity-40 ${
+              lightBg
+                ? 'border-[#1d56b8]/20 bg-[#e6f0fa] text-[#0f1f38] hover:bg-[#d6e7f9]'
+                : 'border-white/15 bg-white/10 text-slate-100 hover:bg-white/20'
+            }`}
           >
-            {lightBg ? '深色画布' : '浅色画布'}
+            {lightBg ? '深色画布' : '淡蓝画布'}
           </button>
           <button
             type="button"
             disabled={status !== 'ready'}
             onClick={() => actions.current?.reset()}
-            className="rounded-md border border-white/15 bg-white/10 px-2 py-0.5 font-medium text-slate-100 transition hover:bg-white/20 disabled:opacity-40"
+            className={`rounded-md border px-2 py-0.5 font-medium transition disabled:opacity-40 ${
+              lightBg
+                ? 'border-[#1d56b8]/20 bg-[#e6f0fa] text-[#0f1f38] hover:bg-[#d6e7f9]'
+                : 'border-white/15 bg-white/10 text-slate-100 hover:bg-white/20'
+            }`}
           >
             重置视角
           </button>
-          <span className="hidden font-mono text-[10px] text-slate-400 sm:inline">
+          <span className={`hidden font-mono text-[10px] sm:inline ${lightBg ? 'text-[#647b99]' : 'text-slate-400'}`}>
             左键旋转 · 滚轮缩放
           </span>
         </div>

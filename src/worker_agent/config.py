@@ -21,5 +21,5 @@ class WorkerAgentSettings(BaseSettings):
     has_gpu: bool = False
     is_mock: bool = True
     supported_engines: tuple[str, ...] = ("mock_pipeline",)
-    poll_interval_seconds: float = Field(default=5.0, gt=0.0)
+    poll_interval_seconds: float = Field(default=2.0, gt=0.0)
     work_dir: Path = Path("data/v2-worker-staging")

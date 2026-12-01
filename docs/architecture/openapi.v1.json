@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "EmbodiedSplat · 具身视界 API",
+    "title": "行视棱境 API",
     "version": "2.0.0-m0"
   },
   "paths": {
@@ -185,6 +185,27 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ApiResponse_AuthUserData_"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/session": {
+      "get": {
+        "tags": [
+          "认证与会话"
+        ],
+        "summary": "Session Status",
+        "operationId": "session_status_api_v1_auth_session_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_AuthSessionStatusData_"
                 }
               }
             }
@@ -1806,6 +1827,57 @@
         }
       }
     },
+    "/api/v1/artifacts/{artifact_id}/download/{filename}": {
+      "get": {
+        "tags": [
+          "模型产物下载"
+        ],
+        "summary": "Download Artifact",
+        "operationId": "download_artifact_api_v1_artifacts__artifact_id__download__filename__get",
+        "parameters": [
+          {
+            "name": "artifact_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Artifact Id"
+            }
+          },
+          {
+            "name": "filename",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Filename"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/artifacts/{artifact_id}/download": {
       "get": {
         "tags": [
@@ -1821,6 +1893,22 @@
             "schema": {
               "type": "string",
               "title": "Artifact Id"
+            }
+          },
+          {
+            "name": "filename",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Filename"
             }
           }
         ],
@@ -1972,6 +2060,520 @@
             "content": {
               "application/json": {
                 "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/applications/scenarios": {
+      "get": {
+        "tags": [
+          "行业应用与落地方案中心"
+        ],
+        "summary": "List Application Scenarios",
+        "operationId": "list_application_scenarios_api_v1_applications_scenarios_get",
+        "parameters": [
+          {
+            "name": "carrier_mode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 32
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Carrier Mode"
+            }
+          },
+          {
+            "name": "domain",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Domain"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_ApplicationScenarioListData_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/applications/scenarios/{scenario_id}": {
+      "get": {
+        "tags": [
+          "行业应用与落地方案中心"
+        ],
+        "summary": "Get Application Scenario",
+        "operationId": "get_application_scenario_api_v1_applications_scenarios__scenario_id__get",
+        "parameters": [
+          {
+            "name": "scenario_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Scenario Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_ApplicationScenarioData_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/applications/papers": {
+      "get": {
+        "tags": [
+          "行业应用与落地方案中心"
+        ],
+        "summary": "List Academic Papers",
+        "operationId": "list_academic_papers_api_v1_applications_papers_get",
+        "parameters": [
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 32
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category"
+            }
+          },
+          {
+            "name": "carrier_tag",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 32
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Carrier Tag"
+            }
+          },
+          {
+            "name": "domain",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Domain"
+            }
+          },
+          {
+            "name": "keyword",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 120
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Keyword"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_AcademicPaperListData_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/applications/roadmap": {
+      "get": {
+        "tags": [
+          "行业应用与落地方案中心"
+        ],
+        "summary": "Get Application Roadmap",
+        "operationId": "get_application_roadmap_api_v1_applications_roadmap_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_ApplicationRoadmapData_"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/applications/estimate": {
+      "post": {
+        "tags": [
+          "行业应用与落地方案中心"
+        ],
+        "summary": "Estimate Application Deployment",
+        "operationId": "estimate_application_deployment_api_v1_applications_estimate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeploymentEstimateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_DeploymentEstimateData_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/applications/plans": {
+      "get": {
+        "tags": [
+          "行业应用与落地方案中心"
+        ],
+        "summary": "List Deployment Plans",
+        "operationId": "list_deployment_plans_api_v1_applications_plans_get",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 32
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "scenario_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Scenario Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_ApplicationPlanListData_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "行业应用与落地方案中心"
+        ],
+        "summary": "Create Deployment Plan",
+        "operationId": "create_deployment_plan_api_v1_applications_plans_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplicationPlanCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_ApplicationPlanData_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/applications/plans/{plan_id}/status": {
+      "patch": {
+        "tags": [
+          "行业应用与落地方案中心"
+        ],
+        "summary": "Update Deployment Plan Status",
+        "operationId": "update_deployment_plan_status_api_v1_applications_plans__plan_id__status_patch",
+        "parameters": [
+          {
+            "name": "plan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Plan Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplicationPlanUpdateStatusRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_ApplicationPlanData_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/applications/plans/{plan_id}": {
+      "delete": {
+        "tags": [
+          "行业应用与落地方案中心"
+        ],
+        "summary": "Delete Deployment Plan",
+        "operationId": "delete_deployment_plan_api_v1_applications_plans__plan_id__delete",
+        "parameters": [
+          {
+            "name": "plan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Plan Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_dict_str__bool__"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/applications/plans/{plan_id}/launch-scene": {
+      "post": {
+        "tags": [
+          "行业应用与落地方案中心"
+        ],
+        "summary": "Launch Scene From Plan",
+        "operationId": "launch_scene_from_plan_api_v1_applications_plans__plan_id__launch_scene_post",
+        "parameters": [
+          {
+            "name": "plan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Plan Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_LaunchPlanSceneResponseData_"
+                }
               }
             }
           },
@@ -2408,6 +3010,369 @@
   },
   "components": {
     "schemas": {
+      "AcademicPaperData": {
+        "properties": {
+          "paper_id": {
+            "type": "string",
+            "title": "Paper Id"
+          },
+          "short_name": {
+            "type": "string",
+            "title": "Short Name"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "authors": {
+            "type": "string",
+            "title": "Authors"
+          },
+          "venue": {
+            "type": "string",
+            "title": "Venue"
+          },
+          "year": {
+            "type": "integer",
+            "title": "Year"
+          },
+          "arxiv_id": {
+            "type": "string",
+            "title": "Arxiv Id"
+          },
+          "paper_url": {
+            "type": "string",
+            "title": "Paper Url"
+          },
+          "pdf_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pdf Url"
+          },
+          "code_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code Url"
+          },
+          "pipeline_stage": {
+            "type": "string",
+            "title": "Pipeline Stage",
+            "default": "高斯重建"
+          },
+          "citation_gb": {
+            "type": "string",
+            "title": "Citation Gb",
+            "default": ""
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "rover_slam",
+              "core_3dgs",
+              "arm_extension"
+            ],
+            "title": "Category"
+          },
+          "category_label": {
+            "type": "string",
+            "title": "Category Label"
+          },
+          "carrier_tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Carrier Tags"
+          },
+          "domain_tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Domain Tags"
+          },
+          "core_method": {
+            "type": "string",
+            "title": "Core Method"
+          },
+          "practical_value": {
+            "type": "string",
+            "title": "Practical Value"
+          },
+          "platform_alignment": {
+            "type": "string",
+            "title": "Platform Alignment"
+          },
+          "key_metric": {
+            "type": "string",
+            "title": "Key Metric"
+          }
+        },
+        "type": "object",
+        "required": [
+          "paper_id",
+          "short_name",
+          "title",
+          "authors",
+          "venue",
+          "year",
+          "arxiv_id",
+          "paper_url",
+          "category",
+          "category_label",
+          "carrier_tags",
+          "domain_tags",
+          "core_method",
+          "practical_value",
+          "platform_alignment",
+          "key_metric"
+        ],
+        "title": "AcademicPaperData",
+        "description": "Curated, verifiable academic paper linked to mobile robots, 3DGS/DA3/SfM, or arm NBV."
+      },
+      "AcademicPaperListData": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AcademicPaperData"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "categories": {
+            "items": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Categories"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "categories"
+        ],
+        "title": "AcademicPaperListData",
+        "description": "List wrapper for curated academic literature."
+      },
+      "ApiResponse_AcademicPaperListData_": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "default": "OK"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AcademicPaperListData"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id"
+          }
+        },
+        "type": "object",
+        "title": "ApiResponse[AcademicPaperListData]"
+      },
+      "ApiResponse_ApplicationPlanData_": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "default": "OK"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ApplicationPlanData"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id"
+          }
+        },
+        "type": "object",
+        "title": "ApiResponse[ApplicationPlanData]"
+      },
+      "ApiResponse_ApplicationPlanListData_": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "default": "OK"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ApplicationPlanListData"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id"
+          }
+        },
+        "type": "object",
+        "title": "ApiResponse[ApplicationPlanListData]"
+      },
+      "ApiResponse_ApplicationRoadmapData_": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "default": "OK"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ApplicationRoadmapData"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id"
+          }
+        },
+        "type": "object",
+        "title": "ApiResponse[ApplicationRoadmapData]"
+      },
+      "ApiResponse_ApplicationScenarioData_": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "default": "OK"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ApplicationScenarioData"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id"
+          }
+        },
+        "type": "object",
+        "title": "ApiResponse[ApplicationScenarioData]"
+      },
+      "ApiResponse_ApplicationScenarioListData_": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "default": "OK"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ApplicationScenarioListData"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id"
+          }
+        },
+        "type": "object",
+        "title": "ApiResponse[ApplicationScenarioListData]"
+      },
       "ApiResponse_ArtifactData_": {
         "properties": {
           "code": {
@@ -2573,6 +3538,39 @@
         "type": "object",
         "title": "ApiResponse[AuthSessionData]"
       },
+      "ApiResponse_AuthSessionStatusData_": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "default": "OK"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AuthSessionStatusData"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id"
+          }
+        },
+        "type": "object",
+        "title": "ApiResponse[AuthSessionStatusData]"
+      },
       "ApiResponse_AuthUserData_": {
         "properties": {
           "code": {
@@ -2672,6 +3670,39 @@
         "type": "object",
         "title": "ApiResponse[CarrierListData]"
       },
+      "ApiResponse_DeploymentEstimateData_": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "default": "OK"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DeploymentEstimateData"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id"
+          }
+        },
+        "type": "object",
+        "title": "ApiResponse[DeploymentEstimateData]"
+      },
       "ApiResponse_EvaluationReportListData_": {
         "properties": {
           "code": {
@@ -2770,6 +3801,39 @@
         },
         "type": "object",
         "title": "ApiResponse[JobRunData]"
+      },
+      "ApiResponse_LaunchPlanSceneResponseData_": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "default": "OK"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LaunchPlanSceneResponseData"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id"
+          }
+        },
+        "type": "object",
+        "title": "ApiResponse[LaunchPlanSceneResponseData]"
       },
       "ApiResponse_LivenessData_": {
         "properties": {
@@ -3505,6 +4569,541 @@
         "type": "object",
         "title": "ApiResponse[dict[str, str]]"
       },
+      "ApplicationPlanCreateRequest": {
+        "properties": {
+          "scenario_id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Scenario Id"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 2,
+            "title": "Title"
+          },
+          "carrier_mode": {
+            "type": "string",
+            "enum": [
+              "rover_physical",
+              "arm_virtual",
+              "hybrid_coop"
+            ],
+            "title": "Carrier Mode"
+          },
+          "hardware_tier": {
+            "type": "string",
+            "enum": [
+              "edu_budget",
+              "standard_rover",
+              "pro_panoramic",
+              "virtual_sim_only"
+            ],
+            "title": "Hardware Tier"
+          },
+          "compute_mode": {
+            "type": "string",
+            "enum": [
+              "local_4060",
+              "cloud_h200"
+            ],
+            "title": "Compute Mode",
+            "default": "local_4060"
+          },
+          "area_sqm": {
+            "type": "number",
+            "maximum": 500.0,
+            "minimum": 1.0,
+            "title": "Area Sqm",
+            "default": 25.0
+          },
+          "target_views": {
+            "type": "integer",
+            "maximum": 240.0,
+            "minimum": 8.0,
+            "title": "Target Views",
+            "default": 32
+          },
+          "has_panoramic_camera": {
+            "type": "boolean",
+            "title": "Has Panoramic Camera",
+            "default": true
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Notes",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "scenario_id",
+          "title",
+          "carrier_mode",
+          "hardware_tier"
+        ],
+        "title": "ApplicationPlanCreateRequest",
+        "description": "Request payload to save a team deployment or simulation evaluation plan."
+      },
+      "ApplicationPlanData": {
+        "properties": {
+          "plan_id": {
+            "type": "string",
+            "title": "Plan Id"
+          },
+          "team_id": {
+            "type": "string",
+            "title": "Team Id"
+          },
+          "creator_id": {
+            "type": "string",
+            "title": "Creator Id"
+          },
+          "scenario_id": {
+            "type": "string",
+            "title": "Scenario Id"
+          },
+          "scenario_title": {
+            "type": "string",
+            "title": "Scenario Title"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "carrier_mode": {
+            "type": "string",
+            "enum": [
+              "rover_physical",
+              "arm_virtual",
+              "hybrid_coop"
+            ],
+            "title": "Carrier Mode"
+          },
+          "hardware_tier": {
+            "type": "string",
+            "enum": [
+              "edu_budget",
+              "standard_rover",
+              "pro_panoramic",
+              "virtual_sim_only"
+            ],
+            "title": "Hardware Tier"
+          },
+          "compute_mode": {
+            "type": "string",
+            "enum": [
+              "local_4060",
+              "cloud_h200"
+            ],
+            "title": "Compute Mode"
+          },
+          "area_sqm": {
+            "type": "number",
+            "title": "Area Sqm"
+          },
+          "target_views": {
+            "type": "integer",
+            "title": "Target Views"
+          },
+          "has_panoramic_camera": {
+            "type": "boolean",
+            "title": "Has Panoramic Camera"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "validated",
+              "field_ready",
+              "deployed",
+              "archived"
+            ],
+            "title": "Status"
+          },
+          "notes": {
+            "type": "string",
+            "title": "Notes"
+          },
+          "estimate": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Estimate"
+          },
+          "launched_scene_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Launched Scene Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "plan_id",
+          "team_id",
+          "creator_id",
+          "scenario_id",
+          "scenario_title",
+          "title",
+          "carrier_mode",
+          "hardware_tier",
+          "compute_mode",
+          "area_sqm",
+          "target_views",
+          "has_panoramic_camera",
+          "status",
+          "notes",
+          "estimate",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "ApplicationPlanData",
+        "description": "Persisted team application deployment plan."
+      },
+      "ApplicationPlanListData": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ApplicationPlanData"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "ApplicationPlanListData",
+        "description": "List wrapper for team application deployment plans."
+      },
+      "ApplicationPlanUpdateStatusRequest": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "validated",
+              "field_ready",
+              "deployed",
+              "archived"
+            ],
+            "title": "Status"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "ApplicationPlanUpdateStatusRequest",
+        "description": "Request payload to advance or update a deployment plan lifecycle status."
+      },
+      "ApplicationRoadmapData": {
+        "properties": {
+          "repo_url": {
+            "type": "string",
+            "title": "Repo Url"
+          },
+          "achievements": {
+            "items": {
+              "$ref": "#/components/schemas/TeamAchievementData"
+            },
+            "type": "array",
+            "title": "Achievements"
+          },
+          "milestones": {
+            "items": {
+              "$ref": "#/components/schemas/RoadmapMilestoneData"
+            },
+            "type": "array",
+            "title": "Milestones"
+          }
+        },
+        "type": "object",
+        "required": [
+          "repo_url",
+          "achievements",
+          "milestones"
+        ],
+        "title": "ApplicationRoadmapData",
+        "description": "Aggregated official team achievements, Round-2 paradigm plan, and cloud/domain roadmap."
+      },
+      "ApplicationScenarioData": {
+        "properties": {
+          "scenario_id": {
+            "type": "string",
+            "title": "Scenario Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "subtitle": {
+            "type": "string",
+            "title": "Subtitle"
+          },
+          "domain": {
+            "type": "string",
+            "title": "Domain"
+          },
+          "domain_label": {
+            "type": "string",
+            "title": "Domain Label"
+          },
+          "competition_track": {
+            "type": "string",
+            "title": "Competition Track"
+          },
+          "carrier_mode": {
+            "type": "string",
+            "enum": [
+              "rover_physical",
+              "arm_virtual",
+              "hybrid_coop"
+            ],
+            "title": "Carrier Mode"
+          },
+          "carrier_label": {
+            "type": "string",
+            "title": "Carrier Label"
+          },
+          "feasibility_badge": {
+            "type": "string",
+            "title": "Feasibility Badge"
+          },
+          "physical_ready": {
+            "type": "boolean",
+            "title": "Physical Ready"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "pain_points": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Pain Points"
+          },
+          "solution_highlights": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Solution Highlights"
+          },
+          "hardware_cost_cny": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Hardware Cost Cny"
+          },
+          "traditional_cost_cny": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Traditional Cost Cny"
+          },
+          "cost_reduction_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Cost Reduction Pct"
+          },
+          "recommended_views": {
+            "type": "integer",
+            "minimum": 4.0,
+            "title": "Recommended Views"
+          },
+          "recommended_area_sqm": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Recommended Area Sqm"
+          },
+          "recommended_tier": {
+            "type": "string",
+            "enum": [
+              "edu_budget",
+              "standard_rover",
+              "pro_panoramic",
+              "virtual_sim_only"
+            ],
+            "title": "Recommended Tier"
+          },
+          "recommended_compute": {
+            "type": "string",
+            "enum": [
+              "local_4060",
+              "cloud_h200"
+            ],
+            "title": "Recommended Compute"
+          },
+          "bom_items": {
+            "items": {
+              "$ref": "#/components/schemas/BomItemData"
+            },
+            "type": "array",
+            "title": "Bom Items"
+          },
+          "workflow_steps": {
+            "items": {
+              "$ref": "#/components/schemas/WorkflowStepData"
+            },
+            "type": "array",
+            "title": "Workflow Steps"
+          },
+          "verified_metrics": {
+            "items": {
+              "$ref": "#/components/schemas/ScenarioMetricData"
+            },
+            "type": "array",
+            "title": "Verified Metrics"
+          },
+          "related_paper_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Related Paper Ids"
+          },
+          "preview_sog_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preview Sog Url"
+          },
+          "preview_glb_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preview Glb Url"
+          },
+          "studio_preset": {
+            "type": "string",
+            "title": "Studio Preset",
+            "default": "dl3dv"
+          },
+          "studio_carrier": {
+            "type": "string",
+            "enum": [
+              "snake",
+              "arm"
+            ],
+            "title": "Studio Carrier",
+            "default": "snake"
+          }
+        },
+        "type": "object",
+        "required": [
+          "scenario_id",
+          "code",
+          "title",
+          "subtitle",
+          "domain",
+          "domain_label",
+          "competition_track",
+          "carrier_mode",
+          "carrier_label",
+          "feasibility_badge",
+          "physical_ready",
+          "summary",
+          "pain_points",
+          "solution_highlights",
+          "hardware_cost_cny",
+          "traditional_cost_cny",
+          "cost_reduction_pct",
+          "recommended_views",
+          "recommended_area_sqm",
+          "recommended_tier",
+          "recommended_compute",
+          "bom_items",
+          "workflow_steps",
+          "verified_metrics",
+          "related_paper_ids"
+        ],
+        "title": "ApplicationScenarioData",
+        "description": "Structured real-world or virtual-simulation application scenario."
+      },
+      "ApplicationScenarioListData": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ApplicationScenarioData"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "domains": {
+            "items": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Domains"
+          },
+          "total_physical_ready": {
+            "type": "integer",
+            "title": "Total Physical Ready"
+          },
+          "total_virtual_sim": {
+            "type": "integer",
+            "title": "Total Virtual Sim"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "domains",
+          "total_physical_ready",
+          "total_virtual_sim"
+        ],
+        "title": "ApplicationScenarioListData",
+        "description": "List wrapper for application scenarios and filter metadata."
+      },
       "ArtifactData": {
         "properties": {
           "artifact_id": {
@@ -3776,6 +5375,30 @@
         ],
         "title": "AuthSessionData",
         "description": "Login/register/demo-login response payload."
+      },
+      "AuthSessionStatusData": {
+        "properties": {
+          "authenticated": {
+            "type": "boolean",
+            "title": "Authenticated"
+          },
+          "user": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AuthUserData"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "authenticated"
+        ],
+        "title": "AuthSessionStatusData",
+        "description": "Optional session check payload that avoids 401 noise on guest views."
       },
       "AuthUserData": {
         "properties": {
@@ -4111,6 +5734,47 @@
         ],
         "title": "Body_upload_asset_api_v1_scenes__scene_id__assets_post"
       },
+      "BomItemData": {
+        "properties": {
+          "component": {
+            "type": "string",
+            "title": "Component"
+          },
+          "spec": {
+            "type": "string",
+            "title": "Spec"
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Quantity"
+          },
+          "unit_cost_cny": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Unit Cost Cny"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "component",
+          "spec",
+          "quantity",
+          "unit_cost_cny",
+          "category"
+        ],
+        "title": "BomItemData",
+        "description": "Bill-of-materials entry for physical rover deployment or virtual simulation stack."
+      },
       "CarrierInfoData": {
         "properties": {
           "carrier_id": {
@@ -4195,6 +5859,263 @@
           "items"
         ],
         "title": "CarrierListData"
+      },
+      "CostComparisonItemData": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "cost_cny": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Cost Cny"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "ours",
+              "baseline"
+            ],
+            "title": "Kind"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "cost_cny",
+          "kind"
+        ],
+        "title": "CostComparisonItemData",
+        "description": "Single bar item for traditional vs EmbodiedSplat cost comparison."
+      },
+      "DeploymentEstimateData": {
+        "properties": {
+          "scenario_id": {
+            "type": "string",
+            "title": "Scenario Id"
+          },
+          "scenario_title": {
+            "type": "string",
+            "title": "Scenario Title"
+          },
+          "carrier_mode": {
+            "type": "string",
+            "enum": [
+              "rover_physical",
+              "arm_virtual",
+              "hybrid_coop"
+            ],
+            "title": "Carrier Mode"
+          },
+          "hardware_tier": {
+            "type": "string",
+            "enum": [
+              "edu_budget",
+              "standard_rover",
+              "pro_panoramic",
+              "virtual_sim_only"
+            ],
+            "title": "Hardware Tier"
+          },
+          "compute_mode": {
+            "type": "string",
+            "enum": [
+              "local_4060",
+              "cloud_h200"
+            ],
+            "title": "Compute Mode"
+          },
+          "hardware_cost_cny": {
+            "type": "integer",
+            "title": "Hardware Cost Cny"
+          },
+          "traditional_baseline_cny": {
+            "type": "integer",
+            "title": "Traditional Baseline Cny"
+          },
+          "savings_cny": {
+            "type": "integer",
+            "title": "Savings Cny"
+          },
+          "savings_pct": {
+            "type": "number",
+            "title": "Savings Pct"
+          },
+          "capture_minutes": {
+            "type": "number",
+            "title": "Capture Minutes"
+          },
+          "da3_seconds": {
+            "type": "number",
+            "title": "Da3 Seconds"
+          },
+          "recon_minutes": {
+            "type": "number",
+            "title": "Recon Minutes"
+          },
+          "total_turnaround_minutes": {
+            "type": "number",
+            "title": "Total Turnaround Minutes"
+          },
+          "estimated_sog_mb": {
+            "type": "number",
+            "title": "Estimated Sog Mb"
+          },
+          "first_frame_load_sec_10mbps": {
+            "type": "number",
+            "title": "First Frame Load Sec 10Mbps"
+          },
+          "recommended_nbv_budget": {
+            "type": "integer",
+            "title": "Recommended Nbv Budget"
+          },
+          "sfm_overlap_window": {
+            "type": "string",
+            "title": "Sfm Overlap Window"
+          },
+          "expected_psnr_db": {
+            "type": "number",
+            "title": "Expected Psnr Db"
+          },
+          "expected_ssim": {
+            "type": "number",
+            "title": "Expected Ssim"
+          },
+          "expected_coverage_pct": {
+            "type": "number",
+            "title": "Expected Coverage Pct"
+          },
+          "feasibility_level": {
+            "type": "string",
+            "enum": [
+              "ready_now",
+              "sim_first",
+              "cloud_recommended"
+            ],
+            "title": "Feasibility Level"
+          },
+          "feasibility_label": {
+            "type": "string",
+            "title": "Feasibility Label"
+          },
+          "recommendations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Recommendations"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          },
+          "cost_comparison": {
+            "items": {
+              "$ref": "#/components/schemas/CostComparisonItemData"
+            },
+            "type": "array",
+            "title": "Cost Comparison"
+          }
+        },
+        "type": "object",
+        "required": [
+          "scenario_id",
+          "scenario_title",
+          "carrier_mode",
+          "hardware_tier",
+          "compute_mode",
+          "hardware_cost_cny",
+          "traditional_baseline_cny",
+          "savings_cny",
+          "savings_pct",
+          "capture_minutes",
+          "da3_seconds",
+          "recon_minutes",
+          "total_turnaround_minutes",
+          "estimated_sog_mb",
+          "first_frame_load_sec_10mbps",
+          "recommended_nbv_budget",
+          "sfm_overlap_window",
+          "expected_psnr_db",
+          "expected_ssim",
+          "expected_coverage_pct",
+          "feasibility_level",
+          "feasibility_label",
+          "recommendations",
+          "warnings",
+          "cost_comparison"
+        ],
+        "title": "DeploymentEstimateData",
+        "description": "Computed engineering ROI, timing, bandwidth, and quality forecast."
+      },
+      "DeploymentEstimateRequest": {
+        "properties": {
+          "scenario_id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Scenario Id"
+          },
+          "carrier_mode": {
+            "type": "string",
+            "enum": [
+              "rover_physical",
+              "arm_virtual",
+              "hybrid_coop"
+            ],
+            "title": "Carrier Mode"
+          },
+          "hardware_tier": {
+            "type": "string",
+            "enum": [
+              "edu_budget",
+              "standard_rover",
+              "pro_panoramic",
+              "virtual_sim_only"
+            ],
+            "title": "Hardware Tier"
+          },
+          "compute_mode": {
+            "type": "string",
+            "enum": [
+              "local_4060",
+              "cloud_h200"
+            ],
+            "title": "Compute Mode",
+            "default": "local_4060"
+          },
+          "area_sqm": {
+            "type": "number",
+            "maximum": 500.0,
+            "minimum": 1.0,
+            "title": "Area Sqm",
+            "default": 25.0
+          },
+          "target_views": {
+            "type": "integer",
+            "maximum": 240.0,
+            "minimum": 8.0,
+            "title": "Target Views",
+            "default": 32
+          },
+          "has_panoramic_camera": {
+            "type": "boolean",
+            "title": "Has Panoramic Camera",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "scenario_id",
+          "carrier_mode",
+          "hardware_tier"
+        ],
+        "title": "DeploymentEstimateRequest",
+        "description": "Input parameters for engineering cost, time, and quality estimation."
       },
       "EvaluationReportData": {
         "properties": {
@@ -4661,6 +6582,43 @@
           "created_at"
         ],
         "title": "JobRunData"
+      },
+      "LaunchPlanSceneResponseData": {
+        "properties": {
+          "plan": {
+            "$ref": "#/components/schemas/ApplicationPlanData"
+          },
+          "scene_id": {
+            "type": "string",
+            "title": "Scene Id"
+          },
+          "scene_title": {
+            "type": "string",
+            "title": "Scene Title"
+          },
+          "recommended_carrier": {
+            "type": "string",
+            "enum": [
+              "snake",
+              "arm"
+            ],
+            "title": "Recommended Carrier"
+          },
+          "studio_url": {
+            "type": "string",
+            "title": "Studio Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "plan",
+          "scene_id",
+          "scene_title",
+          "recommended_carrier",
+          "studio_url"
+        ],
+        "title": "LaunchPlanSceneResponseData",
+        "description": "Result of one-click launching a Studio scene from a saved application plan."
       },
       "LivenessData": {
         "properties": {
@@ -5476,6 +7434,115 @@
         ],
         "title": "RevisionResultsData"
       },
+      "RoadmapMilestoneData": {
+        "properties": {
+          "milestone_id": {
+            "type": "string",
+            "title": "Milestone Id"
+          },
+          "phase": {
+            "type": "string",
+            "title": "Phase"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "completed",
+              "in_progress",
+              "planned"
+            ],
+            "title": "Status"
+          },
+          "status_label": {
+            "type": "string",
+            "title": "Status Label"
+          },
+          "progress_pct": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Progress Pct"
+          },
+          "target_window": {
+            "type": "string",
+            "title": "Target Window"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "hardware",
+              "round2_training",
+              "cloud_deploy",
+              "domain_ops"
+            ],
+            "title": "Category"
+          },
+          "category_label": {
+            "type": "string",
+            "title": "Category Label"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "deliverables": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Deliverables"
+          },
+          "workload_note": {
+            "type": "string",
+            "title": "Workload Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "milestone_id",
+          "phase",
+          "title",
+          "status",
+          "status_label",
+          "progress_pct",
+          "target_window",
+          "category",
+          "category_label",
+          "summary",
+          "deliverables",
+          "workload_note"
+        ],
+        "title": "RoadmapMilestoneData",
+        "description": "Structured R&D, Round-2 training, hardware, cloud, or domain deployment milestone."
+      },
+      "ScenarioMetricData": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "value": {
+            "type": "string",
+            "title": "Value"
+          },
+          "evidence_source": {
+            "type": "string",
+            "title": "Evidence Source"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "value",
+          "evidence_source"
+        ],
+        "title": "ScenarioMetricData",
+        "description": "Verified quantitative indicator backed by platform local/H200 benchmarks."
+      },
       "SceneCreateRequest": {
         "properties": {
           "title": {
@@ -5722,6 +7789,45 @@
         ],
         "title": "ShowcaseListData",
         "description": "List wrapper for showcase items."
+      },
+      "TeamAchievementData": {
+        "properties": {
+          "achievement_id": {
+            "type": "string",
+            "title": "Achievement Id"
+          },
+          "badge": {
+            "type": "string",
+            "title": "Badge"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "metric_highlight": {
+            "type": "string",
+            "title": "Metric Highlight"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "evidence_tag": {
+            "type": "string",
+            "title": "Evidence Tag"
+          }
+        },
+        "type": "object",
+        "required": [
+          "achievement_id",
+          "badge",
+          "title",
+          "metric_highlight",
+          "summary",
+          "evidence_tag"
+        ],
+        "title": "TeamAchievementData",
+        "description": "Verified team hardware or research achievement supporting project credibility."
       },
       "ValidationError": {
         "properties": {
@@ -6211,6 +8317,36 @@
           "hardware_profile"
         ],
         "title": "WorkerRegisterRequest"
+      },
+      "WorkflowStepData": {
+        "properties": {
+          "step": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Step"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          },
+          "output_artifact": {
+            "type": "string",
+            "title": "Output Artifact"
+          }
+        },
+        "type": "object",
+        "required": [
+          "step",
+          "title",
+          "detail",
+          "output_artifact"
+        ],
+        "title": "WorkflowStepData",
+        "description": "Operational step connecting field capture, NBV planning, and 3DGS delivery."
       }
     }
   }

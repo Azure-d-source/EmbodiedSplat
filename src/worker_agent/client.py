@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 from typing import Any
+from urllib.parse import urlsplit
 
 import httpx
+
+_LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
 
 
 class WorkerClientError(RuntimeError):
@@ -23,10 +26,12 @@ class WorkerHttpClient:
     ) -> None:
         self._owns_client = http_client is None
         headers = {"X-Worker-Token": worker_token} if worker_token else {}
+        host = (urlsplit(api_url).hostname or "").lower()
         self._client = http_client or httpx.Client(
             base_url=api_url.rstrip("/"),
             headers=headers,
             timeout=120.0,
+            trust_env=host not in _LOOPBACK_HOSTS,
         )
         self._token_headers = headers
 

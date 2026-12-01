@@ -1,0 +1,8 @@
+{
+  "viewer_camera": { "position": [1.8, 0.25, 0.4], "target": [-1.0, 0.0, -0.4], "fov": 66 },
+  "camera_presets": [
+    { "label": "室内主视角", "position": [1.8, 0.25, 0.4], "target": [-1.0, 0.0, -0.4], "fov": 66 },
+    { "label": "对角宽景", "position": [-1.5, 0.25, -1.2], "target": [1.2, 0.0, 0.6], "fov": 66 },
+    { "label": "高角俯视", "position": [-1.6, 0.9, 1.8], "target": [0.2, -0.25, -0.6], "fov": 70 }
+  ]
+}

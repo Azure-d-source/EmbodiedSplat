@@ -24,7 +24,7 @@ class Settings(BaseSettings):
 
     model_config = SettingsConfigDict(env_prefix="EMBODIEDSPLAT_", extra="ignore")
 
-    app_name: str = "EmbodiedSplat · 具身视界 API"
+    app_name: str = "行视棱境 API"
     app_version: str = "2.0.0-m0"
     app_profile: AppProfile = AppProfile.LOCAL_DEMO
     data_dir: Path = Path("data/v2-runtime")
@@ -35,6 +35,8 @@ class Settings(BaseSettings):
     allow_demo_login: bool | None = None
     auto_create_schema: bool | None = None
     allow_mock_fallback: bool = True
+    auto_start_worker: bool = False
+    auto_worker_mode: str = "mock"
     log_level: str = "INFO"
 
     @model_validator(mode="after")

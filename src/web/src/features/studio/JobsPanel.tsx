@@ -74,21 +74,20 @@ export function JobsPanel({ sceneId, disabled }: { sceneId: string; disabled: bo
   }
 
   return (
-    <div className="space-y-4 text-xs">
-      <form
-        onSubmit={(e) => void handleSubmitJob(e)}
-        className="space-y-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-3"
-      >
-        <div className="font-semibold text-slate-900">提交计算作业</div>
+    <div className="space-y-3.5 text-xs text-[var(--st-ink)]">
+      <form onSubmit={(e) => void handleSubmitJob(e)} className="st-card space-y-2.5 p-3">
+        <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--st-sub)]">
+          DISPATCH COMPUTE JOB
+        </div>
         <div>
-          <label className="block text-[11px] text-slate-500">选择冻结批次</label>
+          <label className="block text-[10.5px] text-[var(--st-sub)]">选择冻结批次</label>
           <select
             value={currentRevId}
             onChange={(e) => setActiveRevisionId(e.target.value)}
-            className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs"
+            className="st-input mt-1 w-full px-2.5 py-1.5 text-[11px]"
           >
             {revisions.length === 0 ? (
-              <option value="">请先在底部勾选照片并冻结批次</option>
+              <option value="">请先在底部胶片坞勾选帧并冻结批次</option>
             ) : (
               revisions.map((r) => (
                 <option key={r.revision_id} value={r.revision_id}>
@@ -101,9 +100,9 @@ export function JobsPanel({ sceneId, disabled }: { sceneId: string; disabled: bo
 
         <div>
           <div className="flex items-center justify-between">
-            <label className="block text-[11px] text-slate-500">模型与参数配方</label>
+            <label className="block text-[10.5px] text-[var(--st-sub)]">模型与参数配方</label>
             {selectedRecipe ? (
-              <span className="font-mono text-[10px] text-teal-700 tabular-nums">
+              <span className="font-mono text-[10px] text-[var(--st-ice)] tabular-nums">
                 {selectedRecipe.min_vram_gb === 0
                   ? 'CPU / Mock'
                   : selectedRecipe.min_vram_gb <= 8
@@ -115,7 +114,7 @@ export function JobsPanel({ sceneId, disabled }: { sceneId: string; disabled: bo
           <select
             value={selectedRecipeId}
             onChange={(e) => setSelectedRecipeId(e.target.value)}
-            className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs"
+            className="st-input mt-1 w-full px-2.5 py-1.5 text-[11px]"
           >
             {recipes
               .filter((r) => r.engine_key !== 'prebuilt_import')
@@ -130,7 +129,7 @@ export function JobsPanel({ sceneId, disabled }: { sceneId: string; disabled: bo
         <button
           type="submit"
           disabled={disabled || busy || !currentRevId}
-          className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-teal-700 py-1.5 font-medium text-white transition hover:bg-teal-800 disabled:opacity-40"
+          className="st-btn-primary flex w-full items-center justify-center gap-1.5 py-2 text-xs"
         >
           <Play className="h-3.5 w-3.5" />
           提交至算力调度队列
@@ -140,48 +139,53 @@ export function JobsPanel({ sceneId, disabled }: { sceneId: string; disabled: bo
       {/* Job History & Multi-run Switcher */}
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <span className="font-semibold text-slate-900">作业队列与产物</span>
-          <span className="font-mono text-[10px] text-slate-500 tabular-nums">{jobs.length} runs</span>
+          <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--st-sub)]">
+            RUN QUEUE &amp; ARTIFACTS
+          </span>
+          <span className="font-mono text-[10px] text-[var(--st-mute)] tabular-nums">{jobs.length} runs</span>
         </div>
+
         {jobs.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-slate-200 p-4 text-center text-[11px] text-slate-400">
-            尚无运行记录
-          </p>
+          <div className="rounded-xl border border-dashed border-[var(--st-line)] p-5 text-center font-mono text-[11px] text-[var(--st-mute)]">
+            尚无重建作业记录
+          </div>
         ) : (
-          <div className="thin-scrollbar max-h-[420px] space-y-2 overflow-y-auto pr-1">
+          <div className="st-scroll max-h-[420px] space-y-2 overflow-y-auto pr-1">
             {jobs.map((job) => {
               const isSelected = selectedRunByKind[job.job_kind] === job.job_id
-              const badgeColor =
+              const badgeTone =
                 job.status === 'succeeded'
-                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                  ? 'border-[var(--st-lime)]/40 bg-[var(--st-lime-soft)] text-[var(--st-lime)]'
                   : job.status === 'failed'
-                    ? 'bg-rose-50 text-rose-700 border-rose-200'
+                    ? 'border-rose-500/40 bg-rose-500/15 text-rose-300'
                     : job.status === 'running'
-                      ? 'bg-sky-50 text-sky-700 border-sky-200'
-                      : 'bg-slate-100 text-slate-600 border-slate-200'
+                      ? 'border-[var(--st-ice)]/40 bg-[var(--st-ice-soft)] text-[var(--st-ice)]'
+                      : 'border-[var(--st-line)] bg-[var(--st-card)] text-[var(--st-sub)]'
               return (
                 <div
                   key={job.job_id}
                   className={`rounded-xl border p-2.5 transition ${
-                    isSelected ? 'border-teal-600 bg-teal-50/30' : 'border-slate-200 bg-white'
+                    isSelected
+                      ? 'border-[var(--st-accent)] bg-[var(--st-accent-soft)]'
+                      : 'border-[var(--st-line)] bg-[var(--st-card)]'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono font-semibold text-slate-900 tabular-nums">
+                    <span className="font-mono font-semibold tabular-nums">
                       #{job.run_number} · {job.job_kind}
                     </span>
-                    <span className={`rounded-full border px-2 py-0.5 font-mono text-[10px] ${badgeColor}`}>
+                    <span className={`rounded-full border px-2 py-0.5 font-mono text-[9.5px] ${badgeTone}`}>
                       {job.status} {job.status === 'running' ? `${job.progress_pct}%` : ''}
                     </span>
                   </div>
-                  <div className="mt-1 truncate font-mono text-[10px] text-slate-500">
+                  <div className="mt-1 truncate font-mono text-[10px] text-[var(--st-sub)]">
                     {job.recipe_id}
                   </div>
 
                   {job.status === 'running' && (
-                    <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+                    <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[var(--st-line)]">
                       <div
-                        className="h-full bg-teal-600 transition-all"
+                        className="h-full rounded-full bg-[var(--st-ice)] transition-all"
                         style={{ width: `${Math.max(4, Math.min(100, job.progress_pct))}%` }}
                       />
                     </div>
@@ -193,7 +197,7 @@ export function JobsPanel({ sceneId, disabled }: { sceneId: string; disabled: bo
                         <a
                           key={art.artifact_id}
                           href={art.download_url}
-                          className="inline-flex items-center gap-1 rounded border border-slate-200 bg-slate-50 px-2 py-0.5 font-mono text-[10px] text-slate-700 hover:bg-slate-100"
+                          className="inline-flex items-center gap-1 rounded-md border border-[var(--st-line)] bg-[var(--st-input)] px-2 py-0.5 font-mono text-[10px] text-[var(--st-sub)] transition hover:border-[var(--st-ice)] hover:text-[var(--st-ink)]"
                         >
                           <Download className="h-3 w-3" />
                           {art.filename}
@@ -202,7 +206,7 @@ export function JobsPanel({ sceneId, disabled }: { sceneId: string; disabled: bo
                     </div>
                   )}
 
-                  <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                  <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
                     {job.status === 'succeeded' && (
                       <button
                         type="button"
@@ -212,16 +216,16 @@ export function JobsPanel({ sceneId, disabled }: { sceneId: string; disabled: bo
                           if (job.job_kind === 'splat') setViewportMode('splat')
                           toast.info(`已加载 #${job.run_number} 至三维视口`)
                         }}
-                        className="rounded bg-slate-900 px-2 py-0.5 text-[10px] font-medium text-white hover:bg-teal-800"
+                        className="st-btn-primary px-2.5 py-1 text-[10px]"
                       >
-                        {isSelected ? '正在查看' : '加载到画布'}
+                        {isSelected ? '正在检视' : '装载至视口'}
                       </button>
                     )}
                     {(job.status === 'succeeded' || job.status === 'failed') && !disabled && (
                       <button
                         type="button"
                         onClick={() => void handleRerun(job.job_id)}
-                        className="inline-flex items-center gap-1 rounded border border-slate-200 px-2 py-0.5 text-[10px] text-slate-600 hover:bg-slate-100"
+                        className="st-btn-ghost inline-flex items-center gap-1 px-2 py-1 text-[10px]"
                       >
                         <RefreshCw className="h-2.5 w-2.5" />
                         重跑
@@ -231,7 +235,7 @@ export function JobsPanel({ sceneId, disabled }: { sceneId: string; disabled: bo
                       <button
                         type="button"
                         onClick={() => void handleCancel(job.job_id)}
-                        className="inline-flex items-center gap-1 rounded border border-rose-200 px-2 py-0.5 text-[10px] text-rose-700 hover:bg-rose-50"
+                        className="inline-flex items-center gap-1 rounded-lg border border-rose-500/40 bg-rose-500/10 px-2 py-1 text-[10px] text-rose-300 hover:bg-rose-500/20"
                       >
                         <XCircle className="h-2.5 w-2.5" />
                         取消

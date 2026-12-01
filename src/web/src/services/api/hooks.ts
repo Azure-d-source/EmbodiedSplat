@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
+  applicationsApi,
   authApi,
   benchmarksApi,
   healthApi,
@@ -25,6 +26,12 @@ export const queryKeys = {
   workers: ['workers'] as const,
   carriers: ['sim', 'carriers'] as const,
   reports: (sceneId?: string) => ['benchmarks', 'reports', sceneId ?? 'all'] as const,
+  applicationScenarios: (carrierMode?: string, domain?: string) =>
+    ['applications', 'scenarios', carrierMode || 'all', domain || 'all'] as const,
+  applicationPapers: (category?: string, carrierTag?: string, keyword?: string) =>
+    ['applications', 'papers', category || 'all', carrierTag || 'all', keyword?.trim() || ''] as const,
+  applicationRoadmap: ['applications', 'roadmap'] as const,
+  applicationPlans: (status?: string) => ['applications', 'plans', status ?? 'all'] as const,
 }
 
 export function useHealthReady() {
@@ -39,7 +46,7 @@ export function useHealthReady() {
 export function useCurrentUser() {
   return useQuery({
     queryKey: queryKeys.me,
-    queryFn: authApi.me,
+    queryFn: authApi.session,
     retry: false,
   })
 }
@@ -144,6 +151,44 @@ export function useEvaluationReports(sceneId?: string, enabled = true) {
   })
 }
 
+export function useApplicationScenarios(carrierMode?: string, domain?: string) {
+  return useQuery({
+    queryKey: queryKeys.applicationScenarios(carrierMode, domain),
+    queryFn: () =>
+      applicationsApi.listScenarios({
+        carrier_mode: carrierMode || undefined,
+        domain: domain || undefined,
+      }),
+  })
+}
+
+export function useApplicationPapers(category?: string, carrierTag?: string, keyword?: string) {
+  return useQuery({
+    queryKey: queryKeys.applicationPapers(category, carrierTag, keyword),
+    queryFn: () =>
+      applicationsApi.listPapers({
+        category: category || undefined,
+        carrier_tag: carrierTag || undefined,
+        keyword: keyword?.trim() || undefined,
+      }),
+  })
+}
+
+export function useApplicationRoadmap() {
+  return useQuery({
+    queryKey: queryKeys.applicationRoadmap,
+    queryFn: applicationsApi.roadmap,
+  })
+}
+
+export function useApplicationPlans(status?: string, enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.applicationPlans(status),
+    queryFn: () => applicationsApi.listPlans({ status: status || undefined }),
+    enabled,
+  })
+}
+
 export function useInvalidateScene(sceneId: string | null) {
   const qc = useQueryClient()
   return () => {
@@ -162,6 +207,7 @@ export function useAuthMutations() {
   const invalidateAuth = () => {
     void qc.invalidateQueries({ queryKey: queryKeys.me })
     void qc.invalidateQueries({ queryKey: ['scenes'] })
+    void qc.invalidateQueries({ queryKey: ['applications', 'plans'] })
   }
 
   return {

@@ -1,0 +1,320 @@
+/* ════════════════════════════════════════════════════════════════
+   行视棱境 SPATIAL WORKBENCH — Optical Instrument Floating HUD
+   Themes: obsidian (default optical darkroom), ceramic (warm paper), mist (aero blue)
+   ════════════════════════════════════════════════════════════════ */
+
+.at--studio {
+  height: 100vh;
+  max-height: 100vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.at-header--studio {
+  height: 56px !important;
+  backdrop-filter: blur(22px) saturate(1.35);
+}
+
+/* ── Studio Theme Tokens ──────────────────────────────────────── */
+.st-root {
+  --st-canvas: #060911;
+  --st-glass: rgba(10, 14, 24, 0.74);
+  --st-glass-strong: rgba(8, 12, 20, 0.88);
+  --st-card: rgba(255, 255, 255, 0.035);
+  --st-card-hover: rgba(255, 255, 255, 0.07);
+  --st-input: rgba(6, 9, 16, 0.72);
+  --st-line: rgba(236, 231, 220, 0.11);
+  --st-line-strong: rgba(236, 231, 220, 0.22);
+  --st-ink: #f1ede4;
+  --st-sub: #9ea3ad;
+  --st-mute: #6b7280;
+  --st-accent: #3b82f6;
+  --st-accent-soft: rgba(59, 130, 246, 0.18);
+  --st-accent-ink: #93c5fd;
+  --st-ice: #8fd3ff;
+  --st-ice-soft: rgba(143, 211, 255, 0.14);
+  --st-lime: #c8f169;
+  --st-lime-soft: rgba(200, 241, 105, 0.14);
+  --st-danger: #fb7185;
+  --st-danger-soft: rgba(244, 63, 94, 0.16);
+  --st-danger-border: rgba(251, 113, 133, 0.42);
+  --st-on-accent: #ffffff;
+  --st-shadow: 0 22px 54px -20px rgba(0, 0, 0, 0.78), 0 1px 0 rgba(255, 255, 255, 0.05) inset;
+
+  position: relative;
+  width: 100%;
+  height: calc(100vh - 56px);
+  margin-top: 56px;
+  overflow: hidden;
+  background: var(--st-canvas);
+  color: var(--st-ink);
+  font-family: var(--sans);
+}
+
+.at--studio-ceramic .st-root {
+  --st-glass: rgba(246, 243, 236, 0.84);
+  --st-glass-strong: rgba(249, 247, 242, 0.94);
+  --st-card: rgba(22, 23, 26, 0.045);
+  --st-card-hover: rgba(22, 23, 26, 0.085);
+  --st-input: rgba(255, 255, 255, 0.85);
+  --st-line: rgba(22, 23, 26, 0.12);
+  --st-line-strong: rgba(22, 23, 26, 0.24);
+  --st-ink: #16171a;
+  --st-sub: #53514b;
+  --st-mute: #807c73;
+  --st-accent: #1d56b8;
+  --st-accent-soft: rgba(29, 86, 184, 0.12);
+  --st-accent-ink: #164496;
+  --st-ice: #0c6b8f;
+  --st-ice-soft: rgba(12, 107, 143, 0.12);
+  --st-lime: #3b7c18;
+  --st-lime-soft: rgba(59, 124, 24, 0.12);
+  --st-danger: #be123c;
+  --st-danger-soft: rgba(190, 18, 60, 0.1);
+  --st-danger-border: rgba(190, 18, 60, 0.35);
+  --st-on-accent: #ffffff;
+  --st-shadow: 0 24px 56px -22px rgba(15, 23, 42, 0.28), 0 1px 0 rgba(255, 255, 255, 0.75) inset;
+}
+
+.at--studio-mist .st-root {
+  --st-glass: rgba(232, 241, 251, 0.84);
+  --st-glass-strong: rgba(240, 246, 253, 0.94);
+  --st-card: rgba(15, 39, 71, 0.05);
+  --st-card-hover: rgba(15, 39, 71, 0.09);
+  --st-input: rgba(255, 255, 255, 0.86);
+  --st-line: rgba(15, 39, 71, 0.13);
+  --st-line-strong: rgba(15, 39, 71, 0.25);
+  --st-ink: #102033;
+  --st-sub: #3e5570;
+  --st-mute: #6b819b;
+  --st-accent: #0f6fd8;
+  --st-accent-soft: rgba(15, 111, 216, 0.12);
+  --st-accent-ink: #0a58b2;
+  --st-ice: #0b7b99;
+  --st-ice-soft: rgba(11, 123, 153, 0.12);
+  --st-lime: #197a54;
+  --st-lime-soft: rgba(25, 122, 84, 0.12);
+  --st-danger: #be123c;
+  --st-danger-soft: rgba(190, 18, 60, 0.1);
+  --st-danger-border: rgba(190, 18, 60, 0.35);
+  --st-on-accent: #ffffff;
+  --st-shadow: 0 24px 56px -22px rgba(12, 32, 64, 0.25), 0 1px 0 rgba(255, 255, 255, 0.82) inset;
+}
+
+/* ── Glass Surfaces & Crosshair Instrument Frames ─────────────── */
+.st-glass {
+  background: var(--st-glass);
+  backdrop-filter: blur(22px) saturate(1.45);
+  -webkit-backdrop-filter: blur(22px) saturate(1.45);
+  border: 1px solid var(--st-line);
+  box-shadow: var(--st-shadow);
+}
+
+.st-glass-strong {
+  background: var(--st-glass-strong);
+  backdrop-filter: blur(26px) saturate(1.5);
+  -webkit-backdrop-filter: blur(26px) saturate(1.5);
+  border: 1px solid var(--st-line);
+  box-shadow: var(--st-shadow);
+}
+
+/* Explicit floating drawers so unlayered .at-frame { position: relative } never overrides positioning */
+.st-drawer-left {
+  position: absolute !important;
+  top: 72px;
+  bottom: 12px;
+  left: 12px;
+  width: 282px;
+  z-index: 20;
+}
+
+.st-drawer-right {
+  position: absolute !important;
+  top: 72px;
+  bottom: 12px;
+  right: 12px;
+  width: 356px;
+  z-index: 20;
+}
+
+.st-pill-active {
+  background: var(--st-accent);
+  color: var(--st-on-accent);
+  font-weight: 600;
+}
+
+.st-btn-danger {
+  background: var(--st-danger-soft);
+  color: var(--st-danger);
+  border: 1px solid var(--st-danger-border);
+  border-radius: 8px;
+  transition: filter 0.2s, background 0.2s;
+}
+.st-btn-danger:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.st-card {
+  background: var(--st-card);
+  border: 1px solid var(--st-line);
+  border-radius: 12px;
+}
+
+.st-input {
+  background: var(--st-input);
+  border: 1px solid var(--st-line);
+  color: var(--st-ink);
+  border-radius: 9px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.st-input:focus {
+  outline: none;
+  border-color: var(--st-accent);
+  box-shadow: 0 0 0 2px var(--st-accent-soft);
+}
+.st-input option {
+  background: #0d1322;
+  color: #f1ede4;
+}
+.at--studio-ceramic .st-input option,
+.at--studio-mist .st-input option {
+  background: #ffffff;
+  color: #16171a;
+}
+
+/* ── Range Sliders (Optical Vernier Feel) ─────────────────────── */
+.st-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--st-line-strong);
+  outline: none;
+  cursor: pointer;
+}
+.st-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: var(--st-accent);
+  border: 2px solid var(--st-ink);
+  box-shadow: 0 0 12px var(--st-accent-soft);
+  transition: transform 0.2s var(--ease-out);
+}
+.st-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.18);
+}
+.st-slider::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: var(--st-accent);
+  border: 2px solid var(--st-ink);
+  cursor: pointer;
+}
+
+/* ── Primary & Secondary Instrument Buttons ───────────────────── */
+.st-btn-primary {
+  background: var(--st-accent);
+  color: #08090c;
+  font-weight: 600;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  transition: transform 0.2s var(--ease-out), filter 0.2s, box-shadow 0.25s;
+}
+.at--studio-ceramic .st-btn-primary,
+.at--studio-mist .st-btn-primary {
+  color: #ffffff;
+}
+.st-btn-primary:hover:not(:disabled) {
+  filter: brightness(1.08);
+  box-shadow: 0 8px 26px -6px var(--st-accent-soft);
+}
+.st-btn-primary:active:not(:disabled) {
+  transform: scale(0.985);
+}
+.st-btn-primary:disabled {
+  opacity: 0.42;
+  filter: grayscale(0.45);
+  cursor: not-allowed;
+}
+
+.st-btn-ghost {
+  background: var(--st-card);
+  color: var(--st-ink);
+  border: 1px solid var(--st-line);
+  border-radius: 9px;
+  transition: background 0.2s, border-color 0.2s, color 0.2s;
+}
+.st-btn-ghost:hover:not(:disabled) {
+  background: var(--st-card-hover);
+  border-color: var(--st-line-strong);
+}
+.st-btn-ghost.is-active {
+  background: var(--st-accent-soft);
+  border-color: var(--st-accent);
+  color: var(--st-accent-ink);
+}
+.st-btn-ghost:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* ── Shutter Flash Animation ──────────────────────────────────── */
+@keyframes st-shutter-flash {
+  0% { opacity: 0.85; }
+  100% { opacity: 0; }
+}
+.st-shutter-flash {
+  pointer-events: none;
+  animation: st-shutter-flash 0.36s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* ── Optical Viewfinder Reticle (PiP) ─────────────────────────── */
+.st-pip {
+  background: rgba(5, 8, 15, 0.9);
+  border: 1px solid rgba(236, 231, 220, 0.2);
+  box-shadow: 0 22px 48px -16px rgba(0, 0, 0, 0.85);
+}
+.st-pip-grid {
+  background-image:
+    linear-gradient(to right, transparent 33.1%, rgba(255, 255, 255, 0.14) 33.3%, transparent 33.5%, transparent 66.4%, rgba(255, 255, 255, 0.14) 66.6%, transparent 66.8%),
+    linear-gradient(to bottom, transparent 33.1%, rgba(255, 255, 255, 0.14) 33.3%, transparent 33.5%, transparent 66.4%, rgba(255, 255, 255, 0.14) 66.6%, transparent 66.8%);
+}
+
+/* ── Panel Enter Animations ───────────────────────────────────── */
+@keyframes st-slide-left {
+  from { opacity: 0; transform: translateX(-16px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes st-slide-right {
+  from { opacity: 0; transform: translateX(16px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes st-slide-up {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.st-anim-left { animation: st-slide-left 0.35s var(--ease-out) both; }
+.st-anim-right { animation: st-slide-right 0.35s var(--ease-out) both; }
+.st-anim-up { animation: st-slide-up 0.35s var(--ease-out) both; }
+
+/* ── Custom Subtle Scrollbar inside Studio HUD ────────────────── */
+.st-scroll::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+.st-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.st-scroll::-webkit-scrollbar-thumb {
+  background: var(--st-line-strong);
+  border-radius: 999px;
+}
+.st-scroll::-webkit-scrollbar-thumb:hover {
+  background: var(--st-accent);
+}

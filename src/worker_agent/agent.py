@@ -159,6 +159,7 @@ class WorkerAgent:
                 metrics=dict(result.metrics),
                 summary=result.summary,
             )
+            logger.info("Job %s completed via engine=%s", job_id, engine_key)
             return job_id
         except Exception as exc:
             logger.exception("Job %s execution failed: %s", job_id, exc)
@@ -173,15 +174,29 @@ class WorkerAgent:
             shutil.rmtree(job_dir, ignore_errors=True)
 
     def run_forever(self, *, max_iterations: int | None = None) -> None:
-        """Continuously poll for jobs until stopped or max_iterations reached."""
-        self.register()
+        """Continuously poll for jobs until stopped or max_iterations reached.
+
+        Registration is retried inside the loop so a worker launched alongside
+        the API server waits gracefully until the HTTP port is ready.
+        """
+        startup_retry = min(1.0, self.settings.poll_interval_seconds)
         iteration = 0
         while max_iterations is None or iteration < max_iterations:
             iteration += 1
             try:
+                if not self.worker_id:
+                    worker_id = self.register()
+                    logger.info(
+                        "Worker registered: id=%s name=%s mode=%s engines=%s",
+                        worker_id,
+                        self.settings.worker_name,
+                        "mock" if self.settings.is_mock else self.settings.profile_name,
+                        ",".join(self.settings.supported_engines),
+                    )
                 processed = self.run_once()
                 if processed is None:
                     time.sleep(self.settings.poll_interval_seconds)
             except Exception as exc:
-                logger.warning("Worker poll cycle failed: %s", exc)
-                time.sleep(self.settings.poll_interval_seconds)
+                delay = startup_retry if not self.worker_id else self.settings.poll_interval_seconds
+                logger.warning("Worker poll cycle failed (retry in %.1fs): %s", delay, exc)
+                time.sleep(delay)

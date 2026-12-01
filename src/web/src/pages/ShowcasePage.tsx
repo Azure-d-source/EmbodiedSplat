@@ -1,104 +1,297 @@
-import { useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import {
+  ArrowDownUp,
   ArrowRight,
   ArrowUpRight,
   Box,
-  CopyCheck,
+  Camera,
+  ChevronLeft,
+  Cpu,
+  Database,
   Eye,
-  FlaskConical,
-  Info,
-  Layers,
+  Images,
+  Layers3,
+  Maximize,
+  Minimize,
+  MoveHorizontal,
+  Orbit,
+  RotateCcw,
+  ScanLine,
+  Shapes,
   Sparkles,
+  Terminal,
+  Waypoints,
+  X,
 } from 'lucide-react'
 import { toast } from 'sonner'
+import { CountUp, Reveal } from '../atelier/AtelierLayout'
+import SuperSplatFrame from '../engine3d/SuperSplatFrame'
 import { ViewerStage } from '../engine3d/ViewerStage'
-import { formatApiError, scenesApi } from '../services/api/client'
-import type { ShowcaseItem } from '../services/api/client'
+import { CaptureSequence } from '../features/showcase/CaptureSequence'
+import { FrontierAtlasSection } from '../features/showcase/FrontierAtlasSection'
+import { SelfCaptureReel } from '../features/showcase/SelfCaptureReel'
+import {
+  ABLATION_PLATES,
+  CURATED_ASSETS,
+  type AssetWing,
+  type CuratedAsset,
+} from '../features/showcase/catalog'
+import { R7, formatCount } from '../features/showcase/media'
+import { formatApiError, scenesApi, type ShowcaseItem } from '../services/api/client'
 import { useCurrentUser, useShowcaseScenes } from '../services/api/hooks'
 import { SlideOverDrawer } from '../shared/ui/SlideOverDrawer'
-import { SourceBadge } from '../shared/ui/SourceBadge'
-import { SplitSliderDiff } from '../shared/ui/SplitSliderDiff'
-import type { ViewportMode } from '../stores/useStudioStore'
-import { useStudioStore } from '../stores/useStudioStore'
+import { SourceBadge, formatSourceLabel } from '../shared/ui/SourceBadge'
+import {
+  useStudioStore,
+  type CarrierKind,
+  type ShowcaseTheme,
+  type SimPoseState,
+} from '../stores/useStudioStore'
+import '../styles/showcase.css'
 
-const PIPELINE_STEPS = [
-  {
-    step: '01',
-    title: '双载体 / 多源采集',
-    detail: '6-DoF 机械臂、0.18↔0.36 m 仿生蛇形与自采照片 / MP4 抽帧统一接入',
-  },
-  {
-    step: '02',
-    title: 'Embodied-NBV 规划',
-    detail: '体素占据 + 擦边不确定性场，强制约束 30%–60% SfM 共视安全窗',
-  },
-  {
-    step: '03',
-    title: 'DA3 保边净化 Sim3',
-    detail: '深度断层剔除与 RANSAC Umeyama 对齐注入 sparse/0，抑制漂浮伪影',
-  },
-  {
-    step: '04',
-    title: 'Edge-Aware SOG 交付',
-    detail: '24.5 MiB PLY 压缩至 1.89 MiB 同源 SOG，浏览器 2.58 s 首帧漫游',
-  },
-] as const
+const PointCloudViewer = lazy(() => import('../engine3d/PointCloudViewer'))
+const VisualModalityPavilion = lazy(() =>
+  import('../features/showcase/VisualModalityPavilion').then(({ VisualModalityPavilion }) => ({
+    default: VisualModalityPavilion,
+  })),
+)
 
-function defaultModeForExhibit(item: ShowcaseItem | null): ViewportMode {
-  if (!item) return 'sim'
+type StageMode = 'splat' | 'point_cloud' | 'capture' | 'sim'
+
+interface H200WeightMetric {
+  rel: string
+  views: number
+  ply_mb: number
+  sha256_short: string
+  psnr: number
+  ssim: number
+  edge_mae: number
+  z_mae_cm: number
+  z_hit_5cm: number
+  z_same_cm: number
+  z_cross_cm: number
+  train_cmd: string
+}
+
+const GALLERY_THEMES: { id: ShowcaseTheme; label: string; dot: string }[] = [
+  { id: 'mist', label: '淡蓝雾面', dot: '#cfe2f7' },
+  { id: 'ceramic', label: '白盒白馆', dot: '#f2efe7' },
+  { id: 'gallery', label: '暖金画廊', dot: '#3a2b20' },
+]
+
+const FLOORPLAN = [
+  { href: '#pavilion-rotunda', idx: '01', label: '主展台 · 3DGS' },
+  { href: '#pavilion-vault', idx: '02', label: '训练资产珍藏库' },
+  { href: '#pavilion-modalities', idx: '03', label: '视觉形态交互馆' },
+  { href: '#pavilion-frontier', idx: '04', label: '前沿视觉谱系' },
+  { href: '#pavilion-evidence', idx: '05', label: '消融与实景图鉴' },
+  { href: '#pavilion-archive', idx: '06', label: '团队公开档案' },
+]
+
+const WING_FILTERS: { id: AssetWing; label: string }[] = [
+  { id: 'all', label: '全部藏品 (6)' },
+  { id: 'h200', label: 'H200 实训权重 (3)' },
+  { id: 'local', label: '4060 & 自建实拍 (2)' },
+  { id: 'embodied', label: '具身主动环拍 (1)' },
+]
+
+const CATEGORY_LABELS: Record<string, string> = {
+  public_exhibit: '公开样例',
+  indoor: '室内空间',
+}
+
+const METRIC_LABELS: Record<string, string> = {
+  registered_views: '注册视角',
+  gaussians: '高斯数量',
+  sog_size_mib: 'SOG 体积（MiB）',
+}
+
+const SELF_CONTACT_FRAMES = [1, 4, 7, 10, 13, 16, 20, 24]
+
+const BASE_SIM_POSE: SimPoseState = {
+  azimuthDeg: 38,
+  elevationDeg: 14,
+  distanceM: 0.85,
+  posture: 'low',
+  layoutKey: 'layout_a',
+  exhibitX: 0,
+  exhibitZ: 0,
+  exhibitYawDeg: 0,
+}
+
+function metricValue(value: unknown) {
+  if (typeof value === 'number' && Number.isInteger(value)) return formatCount(value)
+  if (value === null || value === undefined) return '—'
+  return typeof value === 'object' ? JSON.stringify(value) : String(value)
+}
+
+function previewModeForApi(item: ShowcaseItem): StageMode | null {
   if (item.preview_sog_url) return 'splat'
   if (item.preview_glb_url) return 'point_cloud'
-  return 'sim'
+  return null
+}
+
+function scrollStageIntoView() {
+  requestAnimationFrame(() => {
+    const el = document.getElementById('showcase-stage')
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    el?.focus({ preventScroll: true })
+    el?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' })
+  })
 }
 
 export function ShowcasePage() {
   const navigate = useNavigate()
+  const stageRef = useRef<HTMLDivElement>(null)
   const { data: user } = useCurrentUser()
-  const { data: showcaseResp, isLoading } = useShowcaseScenes()
+  const showcase = useShowcaseScenes()
   const setAuthModalOpen = useStudioStore((s) => s.setAuthModalOpen)
   const setActiveSceneId = useStudioStore((s) => s.setActiveSceneId)
-  const simPose = useStudioStore((s) => s.simPose)
+  const showcaseTheme = useStudioStore((s) => s.showcaseTheme)
+  const setShowcaseTheme = useStudioStore((s) => s.setShowcaseTheme)
 
-  const exhibits = showcaseResp?.data.items ?? []
+  // Stage state: either one of the 6 flagship curated trained assets OR a live backend exhibit
+  const [activeCuratedId, setActiveCuratedId] = useState<string>(CURATED_ASSETS[0].id)
+  const [apiExhibit, setApiExhibit] = useState<ShowcaseItem | null>(null)
+  const [stageMode, setStageMode] = useState<StageMode>('splat')
+  const [preset, setPreset] = useState(0)
+  const [resetTick, setResetTick] = useState(0)
+  const [fullscreen, setFullscreen] = useState(false)
+  const [carrier, setCarrier] = useState<CarrierKind>('snake')
+  const [elevated, setElevated] = useState(false)
 
-  const [selectedExhibitId, setSelectedExhibitId] = useState<string | null>(null)
-  const [stageModeOverride, setStageModeOverride] = useState<ViewportMode | null>(null)
-  const [stageCarrier, setStageCarrier] = useState<'snake' | 'arm'>('snake')
-  const [activeCategory, setActiveCategory] = useState<string>('all')
-  const [detailItem, setDetailItem] = useState<ShowcaseItem | null>(null)
+  // Vault / Plate / Archive filters
+  const [wing, setWing] = useState<AssetWing>('all')
+  const [plateFilter, setPlateFilter] = useState<'all' | 'indoor' | 'sim'>('all')
+  const [category, setCategory] = useState('')
+
+  // Split curtain state
+  const [split, setSplit] = useState(50)
+  const [showRefFrame, setShowRefFrame] = useState(false)
+
+  // Drawers, lightbox, H200 metrics
+  const [h200Weights, setH200Weights] = useState<Record<string, H200WeightMetric>>({})
+  const [curatedDetail, setCuratedDetail] = useState<CuratedAsset | null>(null)
+  const [apiDetail, setApiDetail] = useState<ShowcaseItem | null>(null)
   const [cloningId, setCloningId] = useState<string | null>(null)
+  const [lightbox, setLightbox] = useState<{ src: string; caption: string } | null>(null)
 
-  const featuredExhibit = useMemo(() => {
-    if (selectedExhibitId) {
-      const match = exhibits.find((e) => e.showcase_id === selectedExhibitId)
-      if (match) return match
+  useEffect(() => {
+    fetch('/lab-data/h200-weights.json')
+      .then((r) => (r.ok ? r.json() : {}))
+      .then((d: Record<string, H200WeightMetric>) => setH200Weights(d))
+      .catch(() => {})
+  }, [])
+
+  useEffect(() => {
+    const syncFs = () => setFullscreen(document.fullscreenElement === stageRef.current)
+    document.addEventListener('fullscreenchange', syncFs)
+    return () => document.removeEventListener('fullscreenchange', syncFs)
+  }, [])
+
+  useEffect(() => {
+    if (!lightbox) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setLightbox(null)
     }
-    return (
-      exhibits.find((e) => e.preview_sog_url) ??
-      exhibits.find((e) => e.preview_glb_url) ??
-      exhibits[0] ??
-      null
-    )
-  }, [exhibits, selectedExhibitId])
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [lightbox])
 
-  const effectiveMode: ViewportMode = stageModeOverride ?? defaultModeForExhibit(featuredExhibit)
+  const activeCurated = useMemo(
+    () => CURATED_ASSETS.find((a) => a.id === activeCuratedId) ?? CURATED_ASSETS[0],
+    [activeCuratedId],
+  )
+  const activeH200 = activeCurated.h200Key ? h200Weights[activeCurated.h200Key] : undefined
 
-  const categories = useMemo(() => {
-    const set = new Set<string>()
-    exhibits.forEach((e) => {
-      if (e.category) set.add(e.category)
-    })
-    return ['all', ...Array.from(set)]
-  }, [exhibits])
+  const visibleVault = useMemo(
+    () => (wing === 'all' ? CURATED_ASSETS : CURATED_ASSETS.filter((a) => a.wing === wing)),
+    [wing],
+  )
 
-  const filteredExhibits = useMemo(() => {
-    if (activeCategory === 'all') return exhibits
-    return exhibits.filter((e) => e.category === activeCategory)
-  }, [activeCategory, exhibits])
+  const visiblePlates = useMemo(
+    () => (plateFilter === 'all' ? ABLATION_PLATES : ABLATION_PLATES.filter((p) => p.category === plateFilter)),
+    [plateFilter],
+  )
 
-  async function handleCloneToStudio(item: ShowcaseItem) {
+  const coffeeCompare = useMemo(() => {
+    const defs = [
+      { key: 'coffee-dn', label: 'DN-Splatter（深度+法向）', color: '#e6b87d', badge: '几何冠军' },
+      { key: 'coffee-splatfacto', label: 'Splatfacto（3 SH）', color: '#8fd3ff', badge: '纹理冠军' },
+      { key: 'coffee-3dgs', label: '3DGS 2023（基线）', color: '#ff6a2b', badge: '原始基线' },
+    ]
+    return defs
+      .map((d) => (h200Weights[d.key] ? { ...d, data: h200Weights[d.key] } : null))
+      .filter((x): x is NonNullable<typeof x> => Boolean(x))
+  }, [h200Weights])
+
+  const apiItems = showcase.data?.data.items ?? []
+  const categories = [...new Set(apiItems.map((i) => i.category).filter(Boolean))]
+  const displayedApiItems = category ? apiItems.filter((i) => i.category === category) : apiItems
+
+  const simPose: SimPoseState = {
+    ...BASE_SIM_POSE,
+    elevationDeg: elevated ? (carrier === 'arm' ? 45 : 32) : carrier === 'arm' ? 20 : 12,
+    posture: carrier === 'arm' ? (elevated ? 'overhead' : 'mid') : elevated ? 'raised' : 'low',
+  }
+
+  const stageTitle = apiExhibit ? apiExhibit.title : activeCurated.title
+  const stageMeta = apiExhibit
+    ? formatSourceLabel(apiExhibit.source_kind)
+    : `${activeCurated.catalogNo} · ${activeCurated.computeTag}`
+  const stageSplatUrl = apiExhibit ? apiExhibit.preview_sog_url : activeCurated.splatUrl
+  const stageCloudUrl = apiExhibit ? apiExhibit.preview_glb_url : activeCurated.pointCloudUrl ?? null
+  const stagePresets = apiExhibit ? [] : activeCurated.presets
+
+  const availableModes = useMemo(() => {
+    const modes: { id: StageMode; label: string; icon: typeof Box }[] = []
+    if (stageSplatUrl) modes.push({ id: 'splat', label: '3DGS 实时漫游', icon: Box })
+    if (stageCloudUrl) modes.push({ id: 'point_cloud', label: '三维真彩点云', icon: ScanLine })
+    if (!apiExhibit && activeCurated.supportsCapture) {
+      modes.push({
+        id: 'capture',
+        label: activeCurated.supportsCapture === 'r7' ? '24 帧环拍序列' : '26 帧实拍原图',
+        icon: Camera,
+      })
+    }
+    if (!apiExhibit && activeCurated.supportsSim) {
+      modes.push({ id: 'sim', label: '双载体仿真', icon: Orbit })
+    }
+    return modes
+  }, [apiExhibit, activeCurated, stageCloudUrl, stageSplatUrl])
+
+  const selectCurated = (asset: CuratedAsset, mode: StageMode = 'splat', shouldScroll = false) => {
+    setApiExhibit(null)
+    setActiveCuratedId(asset.id)
+    setStageMode(mode)
+    setPreset(0)
+    setResetTick((t) => t + 1)
+    setCuratedDetail(null)
+    if (shouldScroll) scrollStageIntoView()
+  }
+
+  const selectApiExhibit = (item: ShowcaseItem, mode: StageMode) => {
+    setApiDetail(null)
+    setApiExhibit(item)
+    setStageMode(mode)
+    setPreset(0)
+    setResetTick((t) => t + 1)
+    scrollStageIntoView()
+  }
+
+  async function toggleFullscreen() {
+    try {
+      if (fullscreen) await document.exitFullscreen()
+      else await stageRef.current?.requestFullscreen()
+    } catch {
+      // Browser may deny fullscreen in sandboxed contexts.
+    }
+  }
+
+  async function cloneToStudio(item: ShowcaseItem) {
     if (!user) {
+      setApiDetail(null)
       setAuthModalOpen(true)
       return
     }
@@ -106,572 +299,1028 @@ export function ShowcasePage() {
     try {
       const cloned = await scenesApi.importPublic(item.showcase_id)
       setActiveSceneId(cloned.scene_id)
-      toast.success(`已将「${item.title}」克隆至空间工作台`)
+      toast.success(`「${item.title}」已导入空间工作台`)
       navigate('/studio')
-    } catch (err) {
-      toast.error(formatApiError(err))
+    } catch (error) {
+      toast.error(formatApiError(error))
     } finally {
       setCloningId(null)
     }
   }
 
-  function focusOnStage(item: ShowcaseItem) {
-    setSelectedExhibitId(item.showcase_id)
-    setStageModeOverride(defaultModeForExhibit(item))
-    document.getElementById('hero-stage')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-  }
-
   return (
-    <div className="space-y-14 pb-8">
-      {/* 1. Editorial Hero + Immersive Dark 3D Stage */}
-      <section className="grid gap-8 lg:grid-cols-[0.95fr_1.25fr] lg:items-center">
-        <div className="space-y-5">
-          <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1 font-mono text-[11px] font-medium tracking-wider uppercase text-slate-600">
-            <span className="h-1.5 w-1.5 rounded-full bg-teal-600" />
-            EmbodiedSplat · Active Spatial Vision
-          </div>
+    <div className={`sh sh--${showcaseTheme}`}>
+      {/* Ambient architectural spotlights */}
+      <div className="sh-aura" aria-hidden="true" />
 
-          <h1 className="text-3xl font-bold tracking-tight text-slate-950 sm:text-[2.45rem] sm:leading-[1.15]">
-            以统一空间智能，驱动双载体主动感知与{' '}
-            <span className="text-teal-700">Edge-Aware 3DGS</span> 重建
-          </h1>
-
-          <p className="max-w-xl text-sm leading-relaxed text-slate-600">
-            打通「双载体运动学仿真采集 → Embodied-NBV 下一最优视角规划 → 保边型 DA3 几何净化 Sim3 注入 → 浏览器同源 SOG 漫游」完整闭环，同时兼容公开数据集、多视角实拍与直接 MP4 抽帧。
-          </p>
-
-          <div className="flex flex-wrap items-center gap-3 pt-1">
-            <button
-              type="button"
-              onClick={() => (user ? navigate('/studio') : setAuthModalOpen(true))}
-              className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-teal-800"
-            >
-              <Box className="h-4 w-4" />
-              {user ? '进入空间工作台' : '登录 / 进入工作台'}
-              <ArrowRight className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate('/benchmarks')}
-              className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-800 transition hover:bg-slate-100"
-            >
-              <FlaskConical className="h-4 w-4 text-teal-700" />
-              探索学术评测台
-            </button>
-          </div>
-        </div>
-
-        {/* Immersive 3D Stage Island */}
-        <div
-          id="hero-stage"
-          className="relative h-[380px] overflow-hidden rounded-2xl border border-slate-800 bg-[#0b1017] shadow-lg sm:h-[430px]"
-        >
-          <ViewerStage
-            mode={effectiveMode}
-            carrier={stageCarrier}
-            simPose={simPose}
-            pointCloudUrl={featuredExhibit?.preview_glb_url}
-            splatUrls={featuredExhibit?.preview_sog_url ? [featuredExhibit.preview_sog_url] : []}
-          />
-
-          {/* Top-Left Stage HUD */}
-          <div className="pointer-events-none absolute top-3 left-3 z-10 flex max-w-[60%] flex-col gap-1.5">
-            <div className="pointer-events-auto inline-flex items-center gap-2 rounded-lg border border-white/15 bg-slate-950/75 px-3 py-1.5 backdrop-blur-md">
-              <span className="h-2 w-2 rounded-full bg-teal-400" />
-              <span className="truncate text-xs font-medium text-white">
-                {featuredExhibit ? featuredExhibit.title : '双载体主动感知三维预演舞台'}
-              </span>
-            </div>
-            {featuredExhibit ? (
-              <div className="pointer-events-auto self-start">
-                <SourceBadge kind={featuredExhibit.source_kind} variant="dark" />
-              </div>
-            ) : null}
-          </div>
-
-          {/* Top-Right Stage Mode Switcher */}
-          <div className="absolute top-3 right-3 z-10 flex items-center gap-1 rounded-lg border border-white/15 bg-slate-950/75 p-1 text-[11px] font-medium text-slate-300 backdrop-blur-md">
-            {featuredExhibit?.preview_sog_url ? (
-              <button
-                type="button"
-                onClick={() => setStageModeOverride('splat')}
-                className={`rounded-md px-2.5 py-1 transition ${
-                  effectiveMode === 'splat' ? 'bg-teal-600 text-white' : 'hover:text-white'
-                }`}
-              >
-                3DGS
-              </button>
-            ) : null}
-            {featuredExhibit?.preview_glb_url ? (
-              <button
-                type="button"
-                onClick={() => setStageModeOverride('point_cloud')}
-                className={`rounded-md px-2.5 py-1 transition ${
-                  effectiveMode === 'point_cloud' ? 'bg-teal-600 text-white' : 'hover:text-white'
-                }`}
-              >
-                点云
-              </button>
-            ) : null}
-            <button
-              type="button"
-              onClick={() => setStageModeOverride('sim')}
-              className={`rounded-md px-2.5 py-1 transition ${
-                effectiveMode === 'sim' ? 'bg-teal-600 text-white' : 'hover:text-white'
-              }`}
-            >
-              具身仿真
-            </button>
-          </div>
-
-          {/* Bottom-Left Carrier Quick Toggle when in sim mode */}
-          {effectiveMode === 'sim' ? (
-            <div className="absolute bottom-3 left-3 z-10 flex items-center gap-1.5 rounded-lg border border-white/15 bg-slate-950/75 p-1 text-[11px] backdrop-blur-md">
-              <button
-                type="button"
-                onClick={() => setStageCarrier('snake')}
-                className={`rounded-md px-2.5 py-1 transition ${
-                  stageCarrier === 'snake'
-                    ? 'bg-white text-slate-900 font-medium'
-                    : 'text-slate-300 hover:text-white'
-                }`}
-              >
-                仿生蛇形
-              </button>
-              <button
-                type="button"
-                onClick={() => setStageCarrier('arm')}
-                className={`rounded-md px-2.5 py-1 transition ${
-                  stageCarrier === 'arm'
-                    ? 'bg-white text-slate-900 font-medium'
-                    : 'text-slate-300 hover:text-white'
-                }`}
-              >
-                6-DoF 机械臂
-              </button>
-            </div>
-          ) : null}
-
-          <div className="pointer-events-none absolute right-3 bottom-3 z-10 hidden rounded-md border border-white/10 bg-slate-950/65 px-2.5 py-1 font-mono text-[10px] text-slate-300 backdrop-blur-xs sm:block">
-            左键拖拽旋转 · 滚轮缩放
-          </div>
-        </div>
-      </section>
-
-      {/* Hairline Editorial Metric Anchor Strip */}
-      <section className="grid grid-cols-2 divide-y divide-slate-200 border-y border-slate-200 lg:grid-cols-4 lg:divide-x lg:divide-y-0">
-        <div className="px-4 py-5 first:pl-1">
-          <div className="font-mono text-[11px] uppercase tracking-wider text-slate-500">
-            H200 Round 1 Matrix
-          </div>
-          <div className="mt-1.5 font-mono text-2xl font-bold tracking-tight text-slate-950 tabular-nums">
-            91 / 91
-          </div>
-          <p className="mt-1 text-xs text-slate-600">10 个 MuSHRoom 真实房 + 2 个双高度仿真</p>
-        </div>
-
-        <div className="px-4 py-5">
-          <div className="font-mono text-[11px] uppercase tracking-wider text-slate-500">
-            Dual-Height Synergy
-          </div>
-          <div className="mt-1.5 font-mono text-2xl font-bold tracking-tight text-teal-700 tabular-nums">
-            +6.29 dB
-          </div>
-          <p className="mt-1 text-xs text-slate-600">同 16 帧交替低姿/抬头，深度 MAE 骤降 -79%</p>
-        </div>
-
-        <div className="px-4 py-5">
-          <div className="font-mono text-[11px] uppercase tracking-wider text-slate-500">
-            Web SOG Delivery
-          </div>
-          <div className="mt-1.5 font-mono text-2xl font-bold tracking-tight text-slate-950 tabular-nums">
-            1.89 MiB
-          </div>
-          <p className="mt-1 text-xs text-slate-600">24.55 MiB PLY 压缩交付，浏览器 2.58 s 首帧</p>
-        </div>
-
-        <div className="px-4 py-5 last:pr-1">
-          <div className="font-mono text-[11px] uppercase tracking-wider text-slate-500">
-            SfM Safe Window
-          </div>
-          <div className="mt-1.5 font-mono text-2xl font-bold tracking-tight text-slate-950 tabular-nums">
-            30%–60%
-          </div>
-          <p className="mt-1 text-xs text-slate-600">Embodied-NBV 共视门控，杜绝稀疏补拍断链</p>
-        </div>
-      </section>
-
-      {/* 2. Dual-Carrier Unified Spatial Narrative (Skild AI inspired) */}
-      <section className="space-y-6">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div className="max-w-2xl space-y-1.5">
-            <div className="font-mono text-[11px] font-semibold tracking-widest uppercase text-teal-700">
-              One Embodied Vision Brain · Two Kinematic Vessels
-            </div>
-            <h2 className="text-2xl font-bold tracking-tight text-slate-950">
-              双载体具身协同：一套主动规划引擎，互补覆盖空间盲区
-            </h2>
-          </div>
-          <span className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-mono text-[11px] text-slate-600">
-            Pure-Vision NBV · No Grasping Physics
-          </span>
-        </div>
-
-        <div className="grid gap-5 md:grid-cols-2">
-          {/* Carrier 1: 6-DoF Arm */}
-          <article className="group flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 transition hover:border-slate-300">
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <span className="font-mono text-xs font-semibold text-indigo-700">
-                  CARRIER 01 · 6-DOF EYE-IN-HAND ARM
-                </span>
-                <SourceBadge kind="sim_arm" />
-              </div>
-
-              <div className="overflow-hidden rounded-xl border border-slate-200 bg-[#0b1017] p-4">
-                <svg viewBox="0 0 360 110" className="h-24 w-full" aria-hidden="true">
-                  <line x1="20" y1="95" x2="340" y2="95" stroke="#334155" strokeWidth="1" />
-                  <rect x="246" y="58" width="44" height="37" rx="3" fill="#1e293b" stroke="#475569" />
-                  <path
-                    d="M72 95 L72 68 L128 32 L182 46"
-                    fill="none"
-                    stroke="#818cf8"
-                    strokeWidth="4"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                  <circle cx="72" cy="68" r="4" fill="#e0e7ff" />
-                  <circle cx="128" cy="32" r="4" fill="#e0e7ff" />
-                  <circle cx="182" cy="46" r="5" fill="#2dd4bf" />
-                  <polygon points="187,46 250,36 250,74" fill="rgba(45,212,191,0.14)" stroke="#2dd4bf" strokeDasharray="3 3" />
-                  <text x="20" y="22" fill="#94a3b8" fontSize="10" fontFamily="monospace">
-                    low / mid / overhead IK · solve_6dof_arm_ik()
-                  </text>
-                </svg>
-              </div>
-
-              <div>
-                <h3 className="text-lg font-semibold text-slate-900">六轴眼在手机械臂</h3>
-                <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-                  围绕工作台构建 <code className="rounded bg-slate-100 px-1 py-0.5 font-mono text-[11px]">low / mid / overhead</code> 多仰角半球视场，结合加权关节运动代价实现高俯仰角绕飞与顶部/背面遮挡清理。
-                </p>
-              </div>
+      <div className="sh-wrap">
+        {/* ══ MASTHEAD: GRAND CURATORIAL OPENING ══ */}
+        <section className="sh-hero" aria-labelledby="showcase-title">
+          <div className="sh-hero__top">
+            <div className="sh-hero__eyebrow">
+              <span className="sh-live-dot" />
+              <span className="at-mono">行视棱境 · 公开展厅 · EXHIBITION NO. 2026-01</span>
             </div>
 
-            <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-3 font-mono text-[11px] text-slate-500">
-              <span>URDF / GLTF 载体可扩展</span>
-              <span className="text-indigo-700">高精度局部补拍</span>
-            </div>
-          </article>
-
-          {/* Carrier 2: Bionic Snake */}
-          <article className="group flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 transition hover:border-slate-300">
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <span className="font-mono text-xs font-semibold text-teal-700">
-                  CARRIER 02 · DUAL-HEIGHT BIONIC SNAKE
-                </span>
-                <SourceBadge kind="sim_snake" />
-              </div>
-
-              <div className="overflow-hidden rounded-xl border border-slate-200 bg-[#0b1017] p-4">
-                <svg viewBox="0 0 360 110" className="h-24 w-full" aria-hidden="true">
-                  <line x1="20" y1="95" x2="340" y2="95" stroke="#334155" strokeWidth="1" />
-                  <rect x="246" y="58" width="44" height="37" rx="3" fill="#1e293b" stroke="#475569" />
-                  <path
-                    d="M52 90 Q86 84 114 90 Q142 94 166 78 L184 42"
-                    fill="none"
-                    stroke="#2dd4bf"
-                    strokeWidth="4"
-                    strokeLinecap="round"
-                  />
-                  <circle cx="184" cy="42" r="5" fill="#f8fafc" />
-                  <line x1="168" y1="90" x2="168" y2="42" stroke="#64748b" strokeDasharray="2 2" />
-                  <polygon points="189,42 250,34 250,76" fill="rgba(45,212,191,0.16)" stroke="#2dd4bf" strokeDasharray="3 3" />
-                  <text x="20" y="22" fill="#94a3b8" fontSize="10" fontFamily="monospace">
-                    0.18 m 低姿穿行 ↔ 0.36 m 原地抬头 (+6.29 dB)
-                  </text>
-                </svg>
-              </div>
-
-              <div>
-                <h3 className="text-lg font-semibold text-slate-900">双高度仿生蛇形载体</h3>
-                <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-                  在 <code className="rounded bg-slate-100 px-1 py-0.5 font-mono text-[11px]">0.18 m</code> 贴地穿行与 <code className="rounded bg-slate-100 px-1 py-0.5 font-mono text-[11px]">0.36 m</code> 原地抬头间动态切换，以极低运动代价注入垂直视差，消除纯低姿俯仰畸变。
-                </p>
-              </div>
-            </div>
-
-            <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-3 font-mono text-[11px] text-slate-500">
-              <span>狭窄空间 / 低矮穿行</span>
-              <span className="text-teal-700">垂直视差超加性增益</span>
-            </div>
-          </article>
-        </div>
-
-        {/* Unified 4-Step Pipeline Convergence Strip */}
-        <div className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-4">
-          {PIPELINE_STEPS.map((s) => (
-            <div key={s.step} className="rounded-xl bg-slate-50/70 p-3.5">
-              <div className="font-mono text-[11px] font-bold text-teal-700">STEP {s.step}</div>
-              <div className="mt-1 text-sm font-semibold text-slate-900">{s.title}</div>
-              <p className="mt-1 text-xs leading-relaxed text-slate-600">{s.detail}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* 3. Interactive Evidence Teaser (Depth Anything 3 inspired) */}
-      <section className="grid gap-8 rounded-2xl border border-slate-200 bg-white p-6 lg:grid-cols-[0.82fr_1.18fr] lg:items-center lg:p-8">
-        <div className="space-y-4">
-          <div className="font-mono text-[11px] font-semibold tracking-widest uppercase text-teal-700">
-            Quantitative Evidence · H200 Benchmark
-          </div>
-          <h2 className="text-2xl font-bold tracking-tight text-slate-950">
-            视角策略与保边几何的杠杆率，是单纯换算法的 2.9×
-          </h2>
-          <p className="text-xs leading-relaxed text-slate-600">
-            在 MuSHRoom 10 房与双高度仿真布景共计 91 项独立实验上，仅通过 Embodied-NBV 分散采样与双高度交替，即可在同 16 帧预算下实现{' '}
-            <strong className="font-semibold text-slate-900">+6.29 dB PSNR</strong> 与{' '}
-            <strong className="font-semibold text-slate-900">-79% 深度 MAE</strong> 改善；结合 DA3 保边净化 Sim3 注入，显著消除弱纹理拉丝与背面漂浮伪影。
-          </p>
-          <div className="pt-1">
-            <button
-              type="button"
-              onClick={() => navigate('/benchmarks')}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-900 transition hover:bg-slate-900 hover:text-white"
-            >
-              进入完整学术评测实验室
-              <ArrowUpRight className="h-3.5 w-3.5" />
-            </button>
-          </div>
-        </div>
-
-        <SplitSliderDiff
-          title="sim_corner 留出视角对照（同 16 帧预算）"
-          leftLabel="Baseline · 全低姿 (low16)"
-          rightLabel="Ours · 双高度 Embodied-NBV + Edge-Aware"
-        />
-      </section>
-
-      {/* 4. Curated Exhibit Gallery (Polycam inspired, distilled cards) */}
-      <section className="space-y-5">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <div className="font-mono text-[11px] font-semibold tracking-widest uppercase text-teal-700">
-              Curated Spatial Gallery
-            </div>
-            <h2 className="mt-1 text-2xl font-bold tracking-tight text-slate-950">
-              多元空间三维展厅
-            </h2>
-            <p className="mt-0.5 text-xs text-slate-500">
-              点击任意展品即可载入首屏 3D 主舞台交互漫游，或登录一键克隆至工作台继续补拍重跑
-            </p>
-          </div>
-
-          {categories.length > 1 ? (
-            <div className="flex flex-wrap gap-1.5">
-              {categories.map((cat) => (
+            <div className="sh-theme-switch" role="group" aria-label="切换展厅灯光氛围">
+              {GALLERY_THEMES.map((t) => (
                 <button
-                  key={cat}
+                  key={t.id}
                   type="button"
-                  onClick={() => setActiveCategory(cat)}
-                  className={`rounded-lg border px-3 py-1 text-xs font-medium transition ${
-                    activeCategory === cat
-                      ? 'border-slate-900 bg-slate-900 text-white'
-                      : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-100'
-                  }`}
+                  className={showcaseTheme === t.id ? 'on' : ''}
+                  onClick={() => setShowcaseTheme(t.id)}
                 >
-                  {cat === 'all' ? '全部空间' : cat}
+                  <i style={{ background: t.dot }} />
+                  <span>{t.label}</span>
                 </button>
               ))}
             </div>
-          ) : null}
-        </div>
+          </div>
 
-        {isLoading ? (
-          <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-            {[1, 2, 3].map((n) => (
-              <div
-                key={n}
-                className="h-72 animate-pulse rounded-2xl border border-slate-200 bg-white p-4"
-              />
-            ))}
-          </div>
-        ) : filteredExhibits.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center text-sm text-slate-500">
-            暂未发布公开展示场景；管理员可在工作台将任意完成场景发布至此。
-          </div>
-        ) : (
-          <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-            {filteredExhibits.map((item) => {
-              const isStageActive = featuredExhibit?.showcase_id === item.showcase_id
-              return (
-                <article
-                  key={item.showcase_id}
-                  className={`group flex flex-col justify-between overflow-hidden rounded-2xl border bg-white transition ${
-                    isStageActive
-                      ? 'border-teal-600 ring-1 ring-teal-600/30'
-                      : 'border-slate-200 hover:border-slate-300'
-                  }`}
+          <div className="sh-hero__grid">
+            <div>
+              <h1 id="showcase-title" className="at-display sh-hero__title">
+                光场塑境 · <em>多维视觉</em>
+                <br />
+                数字公开展厅
+              </h1>
+              <p className="sh-hero__lead">
+                超越单一演示页面，这是一座面向公众与评委开放的<strong>空间视觉主题展览馆</strong>。
+                在这里，您可以零插件实时漫游我们由 NVIDIA H200 与消费级显卡产出的真实 3DGS / 点云藏品，
+                并在交互展馆中亲手剖析 3DGS、保边点云、表面法向、主动 NBV 体素、4D 动态光流与流形网格等前沿视觉形态。
+              </p>
+
+              <div className="sh-hero__actions">
+                <button
+                  type="button"
+                  className="at-btn at-btn--ember at-btn--lg"
+                  onClick={() => selectCurated(CURATED_ASSETS[0], 'splat', true)}
                 >
-                  {/* 16:10 Dark Studio Thumbnail Header */}
-                  <div className="viewport-grid-bg relative aspect-[16/10] overflow-hidden border-b border-slate-800 p-3.5">
-                    <div className="flex items-start justify-between gap-2">
-                      <SourceBadge kind={item.source_kind} variant="dark" />
-                      <div className="flex items-center gap-1 font-mono text-[10px]">
-                        {item.preview_sog_url ? (
-                          <span className="rounded border border-teal-400/30 bg-teal-950/80 px-1.5 py-0.5 text-teal-200">
-                            SOG
-                          </span>
-                        ) : null}
-                        {item.preview_glb_url ? (
-                          <span className="rounded border border-sky-400/30 bg-sky-950/80 px-1.5 py-0.5 text-sky-200">
-                            GLB
-                          </span>
-                        ) : null}
-                        {!item.preview_sog_url && !item.preview_glb_url ? (
-                          <span className="rounded border border-slate-600/60 bg-slate-900/80 px-1.5 py-0.5 text-slate-300">
-                            SIM
-                          </span>
-                        ) : null}
-                      </div>
-                    </div>
-
-                    <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                      <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-white/10 bg-slate-900/60 text-teal-300/80 transition group-hover:scale-105 group-hover:border-teal-400/40 group-hover:text-teal-300">
-                        <Layers className="h-6 w-6" />
-                      </div>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => focusOnStage(item)}
-                      className="absolute right-3 bottom-3 inline-flex items-center gap-1 rounded-lg border border-white/15 bg-slate-950/80 px-2.5 py-1 text-[11px] font-medium text-white opacity-90 backdrop-blur-xs transition hover:bg-teal-700"
-                    >
-                      <Eye className="h-3 w-3" />
-                      {isStageActive ? '主舞台展示中' : '载入主舞台'}
-                    </button>
-                  </div>
-
-                  {/* Distilled Card Body */}
-                  <div className="flex flex-1 flex-col justify-between p-5">
-                    <div>
-                      <div className="flex items-center justify-between gap-2">
-                        <h3 className="truncate text-base font-semibold text-slate-900">
-                          {item.title}
-                        </h3>
-                        <span className="font-mono text-[11px] text-slate-400 tabular-nums">
-                          #{item.sort_order}
-                        </span>
-                      </div>
-                      <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-slate-600">
-                        {item.summary || item.description}
-                      </p>
-                    </div>
-
-                    <div className="mt-4 flex items-center gap-2 border-t border-slate-100 pt-3">
-                      <button
-                        type="button"
-                        onClick={() => setDetailItem(item)}
-                        className="inline-flex items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
-                      >
-                        <Info className="h-3.5 w-3.5" />
-                        详情指标
-                      </button>
-                      <button
-                        type="button"
-                        disabled={cloningId === item.showcase_id}
-                        onClick={() => void handleCloneToStudio(item)}
-                        className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-teal-800 disabled:opacity-50"
-                      >
-                        <CopyCheck className="h-3.5 w-3.5" />
-                        {cloningId === item.showcase_id ? '克隆中…' : '导入工作台'}
-                      </button>
-                    </div>
-                  </div>
-                </article>
-              )
-            })}
-          </div>
-        )}
-      </section>
-
-      {/* Exhibit Detail Drawer */}
-      <SlideOverDrawer
-        open={Boolean(detailItem)}
-        onClose={() => setDetailItem(null)}
-        title={detailItem?.title ?? ''}
-        subtitle={detailItem ? `${detailItem.showcase_id} · ${detailItem.category}` : undefined}
-      >
-        {detailItem ? (
-          <div className="space-y-5 text-xs">
-            <div className="flex flex-wrap items-center gap-2">
-              <SourceBadge kind={detailItem.source_kind} />
-              {detailItem.preview_sog_url ? (
-                <span className="rounded-full border border-teal-200 bg-teal-50 px-2.5 py-0.5 font-mono text-[11px] text-teal-800">
-                  含 SOG 3DGS 资产
-                </span>
-              ) : null}
-              {detailItem.preview_glb_url ? (
-                <span className="rounded-full border border-sky-200 bg-sky-50 px-2.5 py-0.5 font-mono text-[11px] text-sky-800">
-                  含 GLB 点云资产
-                </span>
-              ) : null}
+                  进入主展台 · 3DGS 漫游 <ArrowUpRight />
+                </button>
+                <a href="#pavilion-modalities" className="at-btn at-btn--lg sh-btn-outline">
+                  探索 6 种前沿视觉形态 <Sparkles />
+                </a>
+                <Link to="/lab" className="sh-text-link">
+                  查阅 91 项 H200 科研报表 <ArrowUpRight className="w-4 h-4" />
+                </Link>
+              </div>
             </div>
 
-            <div className="space-y-1.5">
-              <h3 className="font-semibold text-slate-900">场景描述</h3>
-              <p className="leading-relaxed text-slate-600">
-                {detailItem.description || detailItem.summary || '暂无详细说明'}
+            <div className="sh-hero__stats">
+              <div className="sh-stat-tile">
+                <span className="at-mono">H200 ROUND-1 MATRIX</span>
+                <b><CountUp value={91} /><sup>/91</sup></b>
+                <small>正式实验作业 100% 收敛（88.25 GPU·h）</small>
+              </div>
+              <div className="sh-stat-tile">
+                <span className="at-mono">SOG STREAMING RATIO</span>
+                <b><CountUp value={83.7} decimals={1} /><sup>×</sup></b>
+                <small>226.1 MB H200 PLY → 2.7 MB 秒开 SOG</small>
+              </div>
+              <div className="sh-stat-tile">
+                <span className="at-mono">DN-SPLATTER DEPTH</span>
+                <b><CountUp value={4.57} decimals={2} /><sup>cm</sup></b>
+                <small>跨高度深度误差 Z-MAE（降幅 3.68×）</small>
+              </div>
+              <div className="sh-stat-tile">
+                <span className="at-mono">ACTIVE NBV GAIN</span>
+                <b><CountUp value={30.43} decimals={2} /><sup>dB</sup></b>
+                <small>24 视点主动环拍前景 PSNR（+17.19 dB）</small>
+              </div>
+            </div>
+          </div>
+
+          {/* Museum Floorplan Navigation Strip */}
+          <nav className="sh-floorplan" aria-label="展厅动线导览">
+            {FLOORPLAN.map((f) => (
+              <a key={f.href} href={f.href} className="sh-floorplan__item">
+                <span className="at-mono">{f.idx}</span>
+                <strong>{f.label}</strong>
+              </a>
+            ))}
+          </nav>
+        </section>
+
+        {/* ══ PAVILION 01: GRAND ROTUNDA MASTER STAGE ══ */}
+        <section id="pavilion-rotunda" className="sh-section" aria-labelledby="pavilion-rotunda-title">
+          <div className="sh-section__head">
+            <div>
+              <span className="at-kicker"><b>PAVILION 01</b> MASTER ROTUNDA · LIVE 3DGS &amp; POINT CLOUD STAGE</span>
+              <h2 id="pavilion-rotunda-title" className="at-display mt-3">
+                核心藏品<em>主展台</em>
+              </h2>
+            </div>
+            <div className="sh-rotunda-switcher" role="tablist" aria-label="快速切换主展台藏品">
+              {CURATED_ASSETS.map((a) => {
+                const on = !apiExhibit && activeCurated.id === a.id
+                return (
+                  <button
+                    key={a.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={on}
+                    className={`sh-rotunda-pill ${on ? 'on' : ''}`}
+                    onClick={() => selectCurated(a, 'splat', false)}
+                  >
+                    <span className="at-mono">{a.catalogNo}</span>
+                    <strong>{a.shortTitle}</strong>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+
+          <div className="sh-rotunda-grid">
+            {/* Main Interactive Viewport */}
+            <div
+              id="showcase-stage"
+              ref={stageRef}
+              tabIndex={-1}
+              className="sh-stage at-frame"
+              aria-label="主展厅三维交互展台"
+            >
+              <span className="at-corner" aria-hidden="true" />
+
+              {/* Stage Header */}
+              <div className="sh-stage__head">
+                <div className="sh-stage__title">
+                  <span className="sh-stage__mark"><Sparkles className="w-4 h-4" /></span>
+                  <div className="min-w-0">
+                    <strong title={stageTitle}>{stageTitle}</strong>
+                    <span className="at-mono">{stageMeta}</span>
+                  </div>
+                </div>
+
+                <div className="sh-stage__controls">
+                  {apiExhibit && (
+                    <button
+                      type="button"
+                      className="sh-hud-btn"
+                      onClick={() => selectCurated(CURATED_ASSETS[0], 'splat', false)}
+                    >
+                      <ChevronLeft className="w-3.5 h-3.5" /> 返回馆藏主展件
+                    </button>
+                  )}
+
+                  {stageMode === 'splat' && stagePresets.length > 0 && (
+                    <div className="sh-preset-group" role="group" aria-label="切换标定观赏机位">
+                      {stagePresets.map((lbl, idx) => (
+                        <button
+                          key={lbl}
+                          type="button"
+                          className={`sh-hud-btn ${preset === idx ? 'on' : ''}`}
+                          onClick={() => {
+                            setPreset(idx)
+                            setResetTick((t) => t + 1)
+                          }}
+                        >
+                          <Camera className="w-3 h-3" /> {lbl}
+                        </button>
+                      ))}
+                      <button
+                        type="button"
+                        className="sh-hud-btn"
+                        title="重置视角"
+                        onClick={() => setResetTick((t) => t + 1)}
+                      >
+                        <RotateCcw className="w-3 h-3" />
+                      </button>
+                    </div>
+                  )}
+
+                  {document.fullscreenEnabled && (
+                    <button
+                      type="button"
+                      className="sh-hud-btn"
+                      onClick={() => void toggleFullscreen()}
+                      aria-label={fullscreen ? '退出全屏' : '全屏沉浸观赏'}
+                    >
+                      {fullscreen ? <Minimize className="w-3.5 h-3.5" /> : <Maximize className="w-3.5 h-3.5" />}
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Stage Viewport */}
+              <div className="sh-stage__viewport">
+                {stageMode === 'splat' && stageSplatUrl ? (
+                  <SuperSplatFrame
+                    key={`${stageSplatUrl}-${preset}-${resetTick}`}
+                    urls={[stageSplatUrl]}
+                    posterUrl={!apiExhibit ? activeCurated.posterUrl : undefined}
+                    preset={preset}
+                    clean
+                    lightBg={showcaseTheme !== 'gallery'}
+                  />
+                ) : stageMode === 'point_cloud' && stageCloudUrl ? (
+                  <Suspense
+                    fallback={
+                      <div className="sh-stage__fallback at-mono">正在初始化三维点云渲染器…</div>
+                    }
+                  >
+                    <PointCloudViewer
+                      key={`${stageCloudUrl}-${showcaseTheme}`}
+                      url={stageCloudUrl}
+                      defaultLightBg={showcaseTheme !== 'gallery'}
+                    />
+                  </Suspense>
+                ) : stageMode === 'capture' ? (
+                  activeCurated.supportsCapture === 'self' ? (
+                    <SelfCaptureReel />
+                  ) : (
+                    <CaptureSequence />
+                  )
+                ) : stageMode === 'sim' ? (
+                  <div className="relative h-full w-full">
+                    <ViewerStage
+                      mode="sim"
+                      carrier={carrier}
+                      simPose={simPose}
+                      pointCloudUrl={stageCloudUrl}
+                      splatUrls={stageSplatUrl ? [stageSplatUrl] : []}
+                    />
+                    <div className="sh-stage__sim-dock">
+                      <div className="sh-dock-seg" role="group" aria-label="仿真载体">
+                        <button
+                          type="button"
+                          className={carrier === 'snake' ? 'on' : ''}
+                          onClick={() => setCarrier('snake')}
+                        >
+                          仿生蛇形 / 小车
+                        </button>
+                        <button
+                          type="button"
+                          className={carrier === 'arm' ? 'on' : ''}
+                          onClick={() => setCarrier('arm')}
+                        >
+                          6-DOF 机械臂
+                        </button>
+                      </div>
+                      <button
+                        type="button"
+                        className={`sh-hud-btn ${elevated ? 'on' : ''}`}
+                        onClick={() => setElevated((v) => !v)}
+                      >
+                        <Waypoints className="w-3.5 h-3.5" /> {elevated ? '已抬高机位' : '抬高机位'}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="sh-stage__fallback at-mono">当前展件暂不支持该预览模态</div>
+                )}
+              </div>
+
+              {/* Mode Switch Footer */}
+              <div className="sh-stage__modes" role="group" aria-label="切换主展台观察模态">
+                {availableModes.map(({ id, label, icon: Icon }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={stageMode === id}
+                    className={`sh-mode-btn ${stageMode === id ? 'on' : ''}`}
+                    onClick={() => setStageMode(id)}
+                  >
+                    <Icon className="w-3.5 h-3.5" />
+                    <span>{label}</span>
+                  </button>
+                ))}
+                <span className="sh-stage__hint at-mono">
+                  {stageMode === 'splat'
+                    ? '左键环绕 · 右键平移 · 滚轮缩放 · 双击聚焦'
+                    : stageMode === 'point_cloud'
+                      ? '实时 WebGL 点云 · 支持点尺寸与底色切换'
+                      : '交互式序列与具身采集验证'}
+                </span>
+              </div>
+            </div>
+
+            {/* Right Curatorial Telemetry & Provenance Inspector */}
+            <aside className="sh-inspector">
+              {apiExhibit ? (
+                <>
+                  <div className="sh-inspector__head">
+                    <SourceBadge kind={apiExhibit.source_kind} />
+                    <h3 className="at-display text-2xl mt-2">{apiExhibit.title}</h3>
+                    <p className="sh-inspector__desc mt-2">
+                      {apiExhibit.description || apiExhibit.summary}
+                    </p>
+                  </div>
+                  {Object.keys(apiExhibit.metrics_summary).length > 0 && (
+                    <div className="sh-inspector__kpis">
+                      {Object.entries(apiExhibit.metrics_summary).map(([k, v]) => (
+                        <div key={k} className="sh-kpi-box">
+                          <span className="at-mono">{METRIC_LABELS[k] ?? k}</span>
+                          <strong>{metricValue(v)}</strong>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  <div className="mt-auto flex flex-col gap-2.5 pt-4">
+                    <button
+                      type="button"
+                      className="at-btn at-btn--ember justify-center"
+                      onClick={() => void cloneToStudio(apiExhibit)}
+                      disabled={cloningId !== null}
+                    >
+                      {cloningId === apiExhibit.showcase_id ? '导入中…' : '一键导入空间工作台'}
+                      <ArrowRight />
+                    </button>
+                    <button
+                      type="button"
+                      className="at-btn justify-center sh-btn-outline"
+                      onClick={() => selectCurated(CURATED_ASSETS[0], 'splat', false)}
+                    >
+                      返回馆藏主力资产
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="sh-inspector__head">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="sh-badge-gold at-mono">{activeCurated.badge}</span>
+                      <span className="at-mono text-[11px] opacity-65">{activeCurated.catalogNo}</span>
+                    </div>
+                    <h3 className="at-display text-2xl mt-3">{activeCurated.shortTitle}</h3>
+                    <p className="at-mono text-[11px] opacity-70 mt-1">{activeCurated.algorithm}</p>
+                  </div>
+
+                  {/* 4 Key Quantitative Telemetry Tiles */}
+                  <div className="sh-inspector__kpis">
+                    <div className="sh-kpi-box">
+                      <span className="at-mono">留出均值 PSNR</span>
+                      <strong className="accent">
+                        {activeH200 ? `${activeH200.psnr.toFixed(2)} dB` : activeCurated.psnr}
+                      </strong>
+                    </div>
+                    <div className="sh-kpi-box">
+                      <span className="at-mono">结构相似 SSIM</span>
+                      <strong>
+                        {activeH200 ? activeH200.ssim.toFixed(4) : activeCurated.ssim}
+                      </strong>
+                    </div>
+                    <div className="sh-kpi-box">
+                      <span className="at-mono">{activeCurated.geoLabel}</span>
+                      <strong className="ice">
+                        {activeH200 && activeCurated.id === 'coffee-dn'
+                          ? `${activeH200.z_mae_cm.toFixed(2)} cm`
+                          : activeCurated.geoMetric}
+                      </strong>
+                    </div>
+                    <div className="sh-kpi-box">
+                      <span className="at-mono">高斯原语数量</span>
+                      <strong>{activeCurated.gaussians}</strong>
+                    </div>
+                  </div>
+
+                  {/* Asset Compression Provenance Bar */}
+                  <div className="sh-compress-box">
+                    <div className="flex items-center justify-between at-mono text-[10.5px]">
+                      <span>资产轻量化交付（SOG）</span>
+                      <strong className="text-[var(--sh-gold)]">{activeCurated.compressionRatio}</strong>
+                    </div>
+                    <div className="sh-compress-box__flow at-mono">
+                      <span>{activeCurated.plySize} PLY</span>
+                      <i />
+                      <b>{activeCurated.sogSize} SOG</b>
+                    </div>
+                  </div>
+
+                  <p className="sh-inspector__desc">{activeCurated.curatorialNote}</p>
+
+                  <ul className="sh-inspector__list">
+                    {activeCurated.highlights.map((h) => (
+                      <li key={h}>{h}</li>
+                    ))}
+                  </ul>
+
+                  <div className="sh-inspector__foot">
+                    <button
+                      type="button"
+                      className="at-btn at-btn--ember flex-1 justify-center"
+                      onClick={() => setCuratedDetail(activeCurated)}
+                    >
+                      藏品技术档案 <ArrowUpRight />
+                    </button>
+                    <Link to="/platform?station=gallery" className="at-btn sh-btn-outline justify-center">
+                      系统平台
+                    </Link>
+                  </div>
+                </>
+              )}
+            </aside>
+          </div>
+        </section>
+
+        {/* ══ PAVILION 02: TRAINED ASSET VAULT ══ */}
+        <section id="pavilion-vault" className="sh-section" aria-labelledby="pavilion-vault-title">
+          <div className="sh-section__head">
+            <div>
+              <span className="at-kicker"><b>PAVILION 02</b> TRAINED MODEL &amp; 3D ASSET VAULT</span>
+              <h2 id="pavilion-vault-title" className="at-display mt-3">
+                训练产出<em>重要资产珍藏库</em>
+              </h2>
+              <p className="sh-lede mt-3">
+                完整收录来自 NVIDIA H200 第一轮正式实验与本机 RTX 4060 实拍管线抛出的 6 组核心 3DGS / 点云资产。每件藏品均保留原始权重体积、SOG 压缩收益与留出视角实测指标，点击即可调入主展台全息漫游。
               </p>
             </div>
 
-            <div className="space-y-2">
-              <h3 className="font-semibold text-slate-900">定量与资产摘要</h3>
-              {Object.keys(detailItem.metrics_summary).length === 0 ? (
-                <p className="rounded-xl border border-dashed border-slate-200 p-4 text-slate-400">
-                  该公开样例暂未附带结构化指标摘要
-                </p>
-              ) : (
-                <div className="divide-y divide-slate-100 rounded-xl border border-slate-200">
-                  {Object.entries(detailItem.metrics_summary).map(([k, v]) => (
-                    <div key={k} className="flex items-center justify-between px-3.5 py-2.5">
-                      <span className="font-mono text-slate-500">{k}</span>
-                      <span className="font-mono font-semibold text-slate-900 tabular-nums">
-                        {String(v)}
-                      </span>
+            <div className="sh-filter-pills" role="group" aria-label="按算力与来源筛选训练资产">
+              {WING_FILTERS.map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  aria-pressed={wing === f.id}
+                  className={wing === f.id ? 'on' : ''}
+                  onClick={() => setWing(f.id)}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="sh-vault-grid">
+            {visibleVault.map((asset, idx) => {
+              const selected = !apiExhibit && activeCurated.id === asset.id
+              return (
+                <Reveal key={asset.id} delay={idx * 0.05}>
+                  <article className={`sh-vault-card ${selected ? 'is-selected' : ''}`}>
+                    <div className="sh-vault-card__top">
+                      <span className="sh-vault-card__no at-mono">{asset.catalogNo}</span>
+                      <span className="sh-badge-gold at-mono">{asset.badge}</span>
                     </div>
-                  ))}
+
+                    <div className="sh-vault-card__rep at-mono">{asset.representation}</div>
+                    <h3 className="at-display sh-vault-card__title">{asset.title}</h3>
+                    <p className="sh-vault-card__sub">{asset.subtitle}</p>
+
+                    <div className="sh-vault-card__metrics">
+                      <div>
+                        <span className="at-mono">PSNR</span>
+                        <b>{asset.psnr}</b>
+                      </div>
+                      <div>
+                        <span className="at-mono">SSIM</span>
+                        <b>{asset.ssim}</b>
+                      </div>
+                      <div>
+                        <span className="at-mono">SOG 压缩</span>
+                        <b>{asset.sogSize} ({asset.compressionRatio})</b>
+                      </div>
+                    </div>
+
+                    <p className="sh-vault-card__note">{asset.curatorialNote}</p>
+
+                    <div className="sh-vault-card__actions">
+                      <button
+                        type="button"
+                        className="at-btn at-btn--ember"
+                        onClick={() => selectCurated(asset, 'splat', true)}
+                      >
+                        漫游 3DGS <ArrowUpRight />
+                      </button>
+                      {asset.pointCloudUrl && (
+                        <button
+                          type="button"
+                          className="at-btn sh-btn-outline"
+                          onClick={() => selectCurated(asset, 'point_cloud', true)}
+                        >
+                          查看点云
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className="sh-text-link ml-auto"
+                        onClick={() => setCuratedDetail(asset)}
+                      >
+                        技术档案 <ArrowRight className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </article>
+                </Reveal>
+              )
+            })}
+          </div>
+
+          {/* H200 Same-Scene Weight Benchmark Strip */}
+          {coffeeCompare.length > 0 && (
+            <div className="sh-benchmark-strip">
+              <div className="sh-benchmark-strip__head">
+                <div>
+                  <span className="at-kicker"><b>H200 EMPIRICAL BENCHMARK</b> COFFEE ROOM 169 HOLDOUT VIEWS</span>
+                  <h3 className="at-display text-xl mt-1.5">H200 同场景三范式权重横向实测对照</h3>
                 </div>
-              )}
+                <Link to="/lab" className="sh-text-link">
+                  进入完整 91 项实验矩阵 <ArrowUpRight className="w-4 h-4" />
+                </Link>
+              </div>
+              <div className="sh-benchmark-strip__grid">
+                {coffeeCompare.map((row) => (
+                  <div key={row.key} className="sh-bench-cell">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-2 font-semibold text-sm">
+                        <i className="w-2.5 h-2.5 rounded-xs" style={{ background: row.color }} />
+                        {row.label}
+                      </span>
+                      <span className="at-mono text-[10px] opacity-70">{row.badge}</span>
+                    </div>
+                    <div className="sh-bench-cell__nums at-mono">
+                      <div><span>PSNR</span><b>{row.data.psnr.toFixed(2)} dB</b></div>
+                      <div><span>深度 Z-MAE</span><b style={{ color: row.color }}>{row.data.z_mae_cm.toFixed(2)} cm</b></div>
+                      <div><span>5cm 命中</span><b>{row.data.z_hit_5cm}%</b></div>
+                      <div><span>原始 PLY</span><b>{row.data.ply_mb} MB</b></div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </section>
+
+        {/* ══ PAVILION 03: INTERACTIVE 6-MODALITY WEBGL PAVILION ══ */}
+        <Suspense
+          fallback={
+            <section id="pavilion-modalities" className="sh-section">
+              <div className="sh-archive-notice at-mono">正在初始化多模态 WebGL 三维视觉展馆…</div>
+            </section>
+          }
+        >
+          <VisualModalityPavilion isLight={showcaseTheme !== 'gallery'} />
+        </Suspense>
+
+        {/* ══ PAVILION 04: FRONTIER SPATIAL VISION ATLAS & RADAR ══ */}
+        <FrontierAtlasSection isLight={showcaseTheme !== 'gallery'} />
+
+        {/* ══ PAVILION 05: VISUAL ABLATION & CURATORIAL PLATES ══ */}
+        <section id="pavilion-evidence" className="sh-section" aria-labelledby="pavilion-evidence-title">
+          <div className="sh-section__head">
+            <div>
+              <span className="at-kicker"><b>PAVILION 05</b> EMPIRICAL EVIDENCE &amp; CURATORIAL PLATES</span>
+              <h2 id="pavilion-evidence-title" className="at-display mt-3">
+                视角消融对照与<em>实景图鉴</em>
+              </h2>
+              <p className="sh-lede mt-3">
+                眼见为实。滑动中线对比「被动前拍 9 视角」与「主动环拍 24 视角」在背面留出测试机位的重建鸿沟，并放大检视 H200 多场景跨高度算法图版与自建实拍原始影像。
+              </p>
+            </div>
+            <Link to="/benchmarks" className="sh-text-link">
+              打开学术评测台 <ArrowUpRight className="w-4 h-4" />
+            </Link>
+          </div>
+
+          {/* Interactive Split Curtain Card */}
+          <div className="sh-curtain-card">
+            <div className="sh-curtain-stage">
+              <div className="sh-curtain-media">
+                {showRefFrame ? (
+                  <img
+                    src={`${R7.baseUrl}/comparison-reference.webp`}
+                    alt="R7 样件 172.5° 留出机位的原始真值参考渲染"
+                    loading="lazy"
+                  />
+                ) : (
+                  <>
+                    <img
+                      src={`${R7.baseUrl}/comparison-orbit.webp`}
+                      alt="24 帧主动环拍重建的 R7 样件背面"
+                      loading="lazy"
+                    />
+                    <img
+                      className="sh-curtain-front"
+                      style={{ clipPath: `inset(0 ${100 - split}% 0 0)` }}
+                      src={`${R7.baseUrl}/comparison-front.webp`}
+                      alt="9 帧被动前拍重建的同机位画面"
+                      loading="lazy"
+                    />
+                    <div className="sh-curtain-handle" style={{ left: `${split}%` }} aria-hidden="true">
+                      <span><MoveHorizontal className="w-4 h-4" /></span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={100}
+                      value={split}
+                      onChange={(e) => setSplit(e.currentTarget.valueAsNumber)}
+                      aria-label="拖动对比正面采集与主动环拍重建画面"
+                      aria-valuetext={`正面采集占 ${split}%，环拍占 ${100 - split}%`}
+                    />
+                  </>
+                )}
+
+                <span className="sh-curtain-tag sh-curtain-tag--left at-mono">
+                  {showRefFrame ? 'GROUND TRUTH · 172.5° 真值参考帧' : `左：正面采集 ${R7.frontViews} 帧 · 13.24 dB`}
+                </span>
+                {!showRefFrame && (
+                  <span className="sh-curtain-tag sh-curtain-tag--right at-mono">
+                    右：主动环拍 {R7.frameCount} 帧 · 30.43 dB
+                  </span>
+                )}
+              </div>
+
+              <div className="sh-curtain-foot">
+                <span className="at-mono text-xs opacity-75">
+                  R7 仿真标定件 · {R7.holdoutAngle}° 背面留出机位 · 同训练 {formatCount(R7.steps)} 步
+                </span>
+                <button
+                  type="button"
+                  className={`sh-hud-btn ${showRefFrame ? 'on' : ''}`}
+                  onClick={() => setShowRefFrame((v) => !v)}
+                >
+                  <Camera className="w-3.5 h-3.5" />
+                  {showRefFrame ? '返回卷帘对比' : '查看留出真值帧'}
+                </button>
+              </div>
             </div>
 
-            <div className="flex items-center gap-2 border-t border-slate-100 pt-4">
+            <div className="sh-curtain-copy">
+              <span className="at-kicker"><b><ArrowDownUp className="w-3 h-3 inline" /></b> VIEW COVERAGE ABLATION</span>
+              <h3 className="at-display text-2xl mt-2">多看一面，三维重建差在哪？</h3>
+              <div className="sh-curtain-scores">
+                <div>
+                  <span className="at-mono">被动前拍（9 视角）</span>
+                  <b>{R7.frontPsnr.toFixed(2)} <small>dB</small></b>
+                </div>
+                <div className="is-best">
+                  <span className="at-mono">主动环拍（24 视角）</span>
+                  <b>{R7.orbitPsnr.toFixed(2)} <small>dB</small></b>
+                </div>
+              </div>
+              <p className="sh-curtain-desc">
+                当传统采集缺少背面观测时，即使 3DGS 在正面训练充分，转到 172.5° 留出角仍会出现严重空洞与薄边拉丝。
+                引入 Embodied-NBV 双载体主动补拍后，背面标牌文字与轮廓锐利重现，前景 PSNR 净增 <strong>+17.19 dB</strong>。
+              </p>
+              <div className="flex flex-wrap gap-2.5 pt-2">
+                <button
+                  type="button"
+                  className="at-btn at-btn--ember"
+                  onClick={() => selectCurated(CURATED_ASSETS[5], 'sim', true)}
+                >
+                  体验 R7 双载体仿真 <ArrowUpRight />
+                </button>
+                <button
+                  type="button"
+                  className="at-btn sh-btn-outline"
+                  onClick={() => selectCurated(CURATED_ASSETS[5], 'capture', true)}
+                >
+                  重放 24 帧环拍
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* H200 Multi-Method Comparison Plate Wall */}
+          <div className="sh-plates-block">
+            <div className="sh-plates-block__head">
+              <div>
+                <span className="at-kicker"><b>H200 QUALITATIVE PLATES</b> 3DGS · DN-SPLATTER · SPLATFACTO</span>
+                <h3 className="at-display text-2xl mt-1.5">H200 真实室内与双高度仿真多方法对比图版</h3>
+              </div>
+              <div className="sh-filter-pills" role="group" aria-label="按场景类型筛选对比图版">
+                {([
+                  { id: 'all', label: '全部图版 (8)' },
+                  { id: 'indoor', label: '真实室内 MuSHRoom (6)' },
+                  { id: 'sim', label: '双高度仿真 (2)' },
+                ] as const).map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    aria-pressed={plateFilter === f.id}
+                    className={plateFilter === f.id ? 'on' : ''}
+                    onClick={() => setPlateFilter(f.id)}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="sh-plates-grid">
+              {visiblePlates.map((plate) => (
+                <figure key={plate.id} className="sh-plate-card">
+                  <button
+                    type="button"
+                    className="sh-plate-card__media"
+                    onClick={() => setLightbox({ src: plate.img, caption: `${plate.title} — ${plate.note}` })}
+                  >
+                    <img src={plate.img} alt={plate.title} loading="lazy" />
+                    <span className="sh-plate-card__zoom at-mono">
+                      <Eye className="w-3.5 h-3.5" /> 放大检视
+                    </span>
+                  </button>
+                  <figcaption className="sh-plate-card__body">
+                    <div className="flex items-center justify-between gap-2 at-mono text-[10.5px]">
+                      <span className="text-[var(--sh-gold)]">{plate.protocol}</span>
+                      <span className="opacity-70">{plate.metricBadge}</span>
+                    </div>
+                    <h4>{plate.title}</h4>
+                    <p>{plate.note}</p>
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+          </div>
+
+          {/* Self-Capture Raw Contact Sheet */}
+          <div className="sh-contact-block">
+            <div className="flex flex-wrap items-end justify-between gap-3 mb-4">
+              <div>
+                <span className="at-kicker"><b><Images className="w-3 h-3 inline" /></b> SELF-CAPTURE ARCHIVE</span>
+                <h3 className="at-display text-xl mt-1">团队自建实拍原始影像底片廊（26 帧抽样）</h3>
+              </div>
               <button
                 type="button"
-                onClick={() => {
-                  focusOnStage(detailItem)
-                  setDetailItem(null)
-                }}
-                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 font-medium text-slate-800 hover:bg-slate-50"
+                className="sh-text-link"
+                onClick={() => selectCurated(CURATED_ASSETS[4], 'splat', true)}
               >
-                <Sparkles className="h-3.5 w-3.5 text-teal-700" />
-                载入首屏 3D 主舞台
+                在主展台查看自建 3DGS（SSIM 0.9195） <ArrowUpRight className="w-4 h-4" />
               </button>
+            </div>
+            <div className="sh-contact-grid">
+              {SELF_CONTACT_FRAMES.map((num) => {
+                const src = `/self-capture/view-${String(num).padStart(2, '0')}.webp`
+                return (
+                  <button
+                    key={num}
+                    type="button"
+                    className="sh-contact-thumb"
+                    onClick={() => setLightbox({ src, caption: `团队自建实拍原图 · VIEW ${String(num).padStart(2, '0')} / 26` })}
+                  >
+                    <img src={src} alt={`自建实拍第 ${num} 帧`} loading="lazy" />
+                    <span className="at-mono">VIEW {String(num).padStart(2, '0')}</span>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* ══ PAVILION 06: LIVE BACKEND PUBLIC ARCHIVE ══ */}
+        <section id="pavilion-archive" className="sh-section" aria-labelledby="pavilion-archive-title">
+          <div className="sh-section__head">
+            <div>
+              <span className="at-kicker"><b>PAVILION 06</b> LIVE PUBLIC ARCHIVE &amp; STUDIO BRIDGE</span>
+              <h2 id="pavilion-archive-title" className="at-display mt-3">
+                团队公开档案与<em>工作台直连</em>
+              </h2>
+              <p className="sh-lede mt-3">
+                同步对接行视棱境后端公开展品目录（`/api/v1/showcase/scenes`）。经团队审核发布的公开重建场景可在此直接调入主展台浏览，或一键克隆导入「空间工作台」继续二次采集与重建实验。
+              </p>
+            </div>
+            {categories.length > 0 && (
+              <div className="sh-filter-pills" role="group" aria-label="按类别筛选后端公开档案">
+                {['', ...categories].map((key) => (
+                  <button
+                    key={key}
+                    type="button"
+                    aria-pressed={category === key}
+                    className={category === key ? 'on' : ''}
+                    onClick={() => setCategory(key)}
+                  >
+                    {key ? CATEGORY_LABELS[key] ?? key : '全部档案'}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {showcase.isLoading ? (
+            <div className="sh-archive-notice at-mono" role="status">
+              <Database className="w-4 h-4" /> 正在连接后端展品档案服务…
+            </div>
+          ) : showcase.isError && !showcase.data ? (
+            <div className="sh-archive-notice" role="status">
+              <div className="flex items-center gap-3">
+                <Database className="w-4 h-4 text-[var(--sh-gold)] shrink-0" />
+                <span>
+                  当前处于离线策展预览模式（本地后端 API 未启动）。上方 6 组 H200 / 本地实训 3DGS 与点云藏品已全部静态就绪并可完整交互。
+                </span>
+              </div>
+              <button type="button" className="sh-text-link shrink-0" onClick={() => void showcase.refetch()}>
+                重新连接 API <RotateCcw className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          ) : displayedApiItems.length === 0 ? (
+            <div className="sh-archive-notice at-mono">当前类别暂无后端公开发布档案。</div>
+          ) : (
+            <div className="sh-archive-list">
+              {displayedApiItems.map((item) => {
+                const mode = previewModeForApi(item)
+                return (
+                  <article key={item.showcase_id} className="sh-archive-item">
+                    <div className="sh-archive-item__icon">
+                      <Layers3 className="w-5 h-5" />
+                    </div>
+                    <div className="sh-archive-item__info">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <SourceBadge kind={item.source_kind} />
+                        <span className="at-mono text-[10.5px] opacity-60">
+                          {CATEGORY_LABELS[item.category] ?? item.category}
+                        </span>
+                      </div>
+                      <h3>{item.title}</h3>
+                      <p>{item.summary || item.description}</p>
+                    </div>
+                    <div className="sh-archive-item__actions">
+                      {mode && (
+                        <button
+                          type="button"
+                          className="at-btn at-btn--ember"
+                          onClick={() => selectApiExhibit(item, mode)}
+                        >
+                          调入主展台 <ArrowUpRight />
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className="at-btn sh-btn-outline"
+                        onClick={() => setApiDetail(item)}
+                      >
+                        档案详情
+                      </button>
+                      <button
+                        type="button"
+                        className="sh-text-link"
+                        onClick={() => void cloneToStudio(item)}
+                        disabled={cloningId !== null}
+                      >
+                        {cloningId === item.showcase_id ? '导入中…' : '导入工作台'}
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </article>
+                )
+              })}
+            </div>
+          )}
+
+          {/* Closing Museum Portal CTA */}
+          <div className="sh-closing">
+            <div>
+              <span className="at-kicker"><b>CONTINUE EXPLORING</b> 行视棱境 ECOSYSTEM</span>
+              <h3 className="at-display text-3xl mt-2">从公开展厅步入<em>科研与创作现场</em></h3>
+              <p className="mt-2 text-sm opacity-75 max-w-2xl">
+                前往系统平台体验机械臂与平衡小车实时采集、在资产工作台查阅 91 项 H200 量化图表，或进入空间工作台亲手上传您的实拍素材生成专属 3DGS。
+              </p>
+            </div>
+            <div className="sh-closing__actions">
+              <Link to="/platform" className="at-btn at-btn--ember at-btn--lg">
+                进入系统平台 <ArrowUpRight />
+              </Link>
+              <Link to="/studio" className="at-btn at-btn--lg sh-btn-outline">
+                打开空间工作台 <Shapes />
+              </Link>
+              <Link to="/models" className="sh-text-link">
+                模型与算力中心 <Cpu className="w-4 h-4" />
+              </Link>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      {/* ══ DRAWER: CURATED ASSET TECHNICAL DOSSIER ══ */}
+      <SlideOverDrawer
+        open={Boolean(curatedDetail)}
+        onClose={() => setCuratedDetail(null)}
+        title={curatedDetail ? `${curatedDetail.catalogNo} · ${curatedDetail.shortTitle}` : ''}
+      >
+        {curatedDetail && (
+          <div className="space-y-5 text-sm">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-full bg-amber-500/15 px-3 py-1 font-mono text-xs font-semibold text-amber-700">
+                {curatedDetail.badge}
+              </span>
+              <span className="rounded-full border border-slate-200 px-3 py-1 font-mono text-xs text-slate-600">
+                {curatedDetail.computeTag}
+              </span>
+            </div>
+
+            <div>
+              <h4 className="font-semibold text-slate-900 text-base">{curatedDetail.title}</h4>
+              <p className="mt-1.5 leading-relaxed text-slate-600">{curatedDetail.curatorialNote}</p>
+            </div>
+
+            <dl className="divide-y divide-slate-200 rounded-xl border border-slate-200">
+              {[
+                ['算法管线', curatedDetail.algorithm],
+                ['三维表征', curatedDetail.representation],
+                ['高斯数量', curatedDetail.gaussians],
+                ['压缩收益', `${curatedDetail.plySize} PLY → ${curatedDetail.sogSize} SOG (${curatedDetail.compressionRatio})`],
+                ['留出 PSNR / SSIM', `${curatedDetail.psnr} / ${curatedDetail.ssim}`],
+                [curatedDetail.geoLabel, curatedDetail.geoMetric],
+                ['视角规模', curatedDetail.viewsLabel],
+              ].map(([k, v]) => (
+                <div key={k} className="flex flex-wrap justify-between gap-2 px-3.5 py-2.5">
+                  <dt className="text-slate-500">{k}</dt>
+                  <dd className="font-medium text-slate-900 text-right">{v}</dd>
+                </div>
+              ))}
+            </dl>
+
+            {curatedDetail.h200Key && h200Weights[curatedDetail.h200Key]?.train_cmd && (
+              <div className="space-y-2">
+                <div className="flex items-center gap-1.5 font-mono text-xs font-semibold text-slate-700">
+                  <Terminal className="w-3.5 h-3.5" />
+                  H200 实训复现命令（SHA {h200Weights[curatedDetail.h200Key].sha256_short}）
+                </div>
+                <pre className="max-h-40 overflow-auto rounded-xl bg-slate-950 p-3 font-mono text-[11px] leading-relaxed text-slate-200 whitespace-pre-wrap break-all">
+                  {h200Weights[curatedDetail.h200Key].train_cmd}
+                </pre>
+              </div>
+            )}
+
+            <div className="flex flex-wrap gap-3 pt-2">
               <button
                 type="button"
-                disabled={cloningId === detailItem.showcase_id}
-                onClick={() => void handleCloneToStudio(detailItem)}
-                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-teal-700 px-4 py-2 font-medium text-white hover:bg-teal-800 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-5 py-2.5 text-xs font-semibold text-white hover:bg-slate-800 cursor-pointer"
+                onClick={() => selectCurated(curatedDetail, 'splat', true)}
               >
-                <CopyCheck className="h-3.5 w-3.5" />
-                克隆至工作台
+                调入主展台 3DGS 漫游 <ArrowUpRight className="w-3.5 h-3.5" />
+              </button>
+              {curatedDetail.pointCloudUrl && (
+                <button
+                  type="button"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-slate-300 px-5 py-2.5 text-xs font-semibold text-slate-800 hover:bg-slate-100 cursor-pointer"
+                  onClick={() => selectCurated(curatedDetail, 'point_cloud', true)}
+                >
+                  查看真彩点云 <ScanLine className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+      </SlideOverDrawer>
+
+      {/* ══ DRAWER: BACKEND ARCHIVE DETAIL ══ */}
+      <SlideOverDrawer
+        open={Boolean(apiDetail)}
+        onClose={() => setApiDetail(null)}
+        title={apiDetail?.title ?? ''}
+      >
+        {apiDetail && (
+          <div className="space-y-5 text-sm">
+            <SourceBadge kind={apiDetail.source_kind} />
+            <p className="leading-relaxed text-slate-700">{apiDetail.description || apiDetail.summary}</p>
+            {Object.keys(apiDetail.metrics_summary).length > 0 && (
+              <dl className="divide-y divide-slate-200 rounded-xl border border-slate-200">
+                {Object.entries(apiDetail.metrics_summary).map(([key, value]) => (
+                  <div key={key} className="flex flex-wrap justify-between gap-2 px-3 py-2.5">
+                    <dt className="text-slate-600">{METRIC_LABELS[key] ?? key}</dt>
+                    <dd className="max-w-full break-words font-medium tabular-nums text-slate-900">
+                      {metricValue(value)}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+            <div className="flex flex-wrap gap-3">
+              {previewModeForApi(apiDetail) && (
+                <button
+                  type="button"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-slate-300 px-5 py-2.5 text-xs font-semibold text-slate-800 hover:bg-slate-100 cursor-pointer"
+                  onClick={() => selectApiExhibit(apiDetail, previewModeForApi(apiDetail)!)}
+                >
+                  在主展台查看 <ArrowUpRight className="w-3.5 h-3.5" />
+                </button>
+              )}
+              <button
+                type="button"
+                className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-5 py-2.5 text-xs font-semibold text-white hover:bg-slate-800 cursor-pointer"
+                onClick={() => void cloneToStudio(apiDetail)}
+                disabled={cloningId !== null}
+              >
+                {cloningId === apiDetail.showcase_id ? '导入中…' : '导入空间工作台'}
+                <ArrowRight className="w-3.5 h-3.5" />
               </button>
             </div>
           </div>
-        ) : null}
+        )}
       </SlideOverDrawer>
+
+      {/* ══ MUSEUM FULLSCREEN LIGHTBOX ══ */}
+      {lightbox && (
+        <div
+          className="at-lightbox"
+          role="dialog"
+          aria-modal="true"
+          aria-label="放大检视图版"
+          onClick={() => setLightbox(null)}
+        >
+          <figure className="relative max-w-6xl" onClick={(e) => e.stopPropagation()}>
+            <button
+              type="button"
+              onClick={() => setLightbox(null)}
+              aria-label="关闭大图预览"
+              className="absolute -top-10 right-0 inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/60 px-3 py-1 text-xs text-white hover:bg-white/20 cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" /> 关闭 (ESC)
+            </button>
+            <img src={lightbox.src} alt={lightbox.caption} />
+            <figcaption>{lightbox.caption}</figcaption>
+          </figure>
+        </div>
+      )}
     </div>
   )
 }

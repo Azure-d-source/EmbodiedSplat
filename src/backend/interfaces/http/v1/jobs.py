@@ -179,15 +179,18 @@ async def import_prebuilt_artifacts(
 
 
 @artifacts_router.get("/{artifact_id}/download", response_class=FileResponse)
+@artifacts_router.get("/{artifact_id}/download/{filename}", response_class=FileResponse)
 def download_artifact(
     artifact_id: str,
+    filename: str | None = None,
     actor: AuthUserData | None = Depends(get_optional_user),
     service: JobService = Depends(get_job_service),
 ) -> FileResponse:
-    path, media_type, filename = service.get_artifact_download(actor, artifact_id)
+    del filename
+    path, media_type, resolved_filename = service.get_artifact_download(actor, artifact_id)
     return FileResponse(
         path,
         media_type=media_type,
-        filename=filename,
+        filename=resolved_filename,
         headers={"X-Content-Type-Options": "nosniff"},
     )

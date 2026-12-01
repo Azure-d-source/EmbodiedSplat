@@ -92,9 +92,20 @@ function rankTopTwo(values: number[], higherIsBetter: boolean): { best: number; 
 }
 
 function shortenLabel(sceneName: string, methodName: string): string {
-  const s = sceneName.split(/[\s(（]/)[0].slice(0, 10)
-  const m = methodName.replace('Edge-Aware', 'EA').slice(0, 14)
-  return `${s}·${m}`
+  const s = sceneName.includes('MuSHRoom')
+    ? 'MuSHRoom'
+    : sceneName.includes('sim_corner')
+      ? 'sim_corner'
+      : sceneName.split(/[\s(（]/)[0].slice(0, 10)
+  const m = methodName
+    .replace('DN-Splatter + 几何监督', 'DN + 几何')
+    .replace('DN-Splatter (low16)', 'DN (low16)')
+    .replace('DN-Splatter', 'DN')
+    .replace('3DGS Baseline', '3DGS 基线')
+    .replace('Edge-Aware', 'EA')
+    .replace('双高度交替 (mixed16)', '双高度 mixed16')
+    .slice(0, 14)
+  return `${s} · ${m}`
 }
 
 function AcademicTooltip({
@@ -264,7 +275,7 @@ export function BenchmarkLabPage() {
           <div className="max-w-3xl space-y-2.5">
             <div className="inline-flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-widest text-teal-800">
               <FlaskConical className="h-3.5 w-3.5" />
-              EmbodiedSplat Benchmark Lab · 学术评测与消融实验室
+              行视棱境 Benchmark Lab · 学术评测与消融实验室
             </div>
             <h1 className="text-3xl font-bold tracking-tight text-slate-950">
               定量留出评测、系统消融矩阵与论文三线表生成
@@ -352,34 +363,38 @@ export function BenchmarkLabPage() {
               </div>
             </div>
 
-            <div className="h-[310px] w-full">
+            <div className="h-[320px] w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={chartData} margin={{ top: 12, right: 16, left: 4, bottom: 26 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                <BarChart
+                  data={chartData}
+                  layout="vertical"
+                  margin={{ top: 8, right: 20, left: 8, bottom: 8 }}
+                >
+                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" horizontal={false} />
                   <XAxis
-                    dataKey="shortName"
-                    interval={0}
-                    angle={-18}
-                    textAnchor="end"
-                    height={64}
-                    tick={{ fontSize: 10, fill: '#475569' }}
+                    type="number"
+                    tick={{ fontSize: 11, fill: '#475569' }}
                     axisLine={{ stroke: '#cbd5e1' }}
                     tickLine={false}
                   />
                   <YAxis
-                    tick={{ fontSize: 11, fill: '#475569' }}
-                    axisLine={false}
+                    type="category"
+                    dataKey="shortName"
+                    width={176}
+                    interval={0}
+                    tick={{ fontSize: 11, fill: '#334155' }}
+                    axisLine={{ stroke: '#cbd5e1' }}
                     tickLine={false}
                   />
                   <Tooltip content={<AcademicTooltip />} />
-                  <Legend wrapperStyle={{ fontSize: 11, paddingTop: 4 }} />
+                  <Legend wrapperStyle={{ fontSize: 11, paddingTop: 6 }} />
                   {chartMetricMode === 'quality' ? (
                     <>
-                      <Bar dataKey="PSNR" name="PSNR (dB) ↑" fill="#0f766e" radius={[3, 3, 0, 0]} />
-                      <Bar dataKey="SSIMx30" name="SSIM × 30 ↑" fill="#4338ca" radius={[3, 3, 0, 0]} />
+                      <Bar dataKey="PSNR" name="PSNR (dB) ↑" fill="#0f766e" radius={[0, 3, 3, 0]} />
+                      <Bar dataKey="SSIMx30" name="SSIM × 30 ↑" fill="#4338ca" radius={[0, 3, 3, 0]} />
                     </>
                   ) : (
-                    <Bar dataKey="EdgeMAE" name="Edge MAE (m) ↓" fill="#b45309" radius={[3, 3, 0, 0]} />
+                    <Bar dataKey="EdgeMAE" name="Edge MAE (m) ↓" fill="#b45309" radius={[0, 3, 3, 0]} />
                   )}
                 </BarChart>
               </ResponsiveContainer>
@@ -428,13 +443,13 @@ export function BenchmarkLabPage() {
           <table className="academic-table text-xs">
             <thead>
               <tr className="text-slate-700">
-                <th className="px-3 py-2.5 font-semibold">实验场景</th>
-                <th className="px-3 py-2.5 font-semibold">重建方法 / 策略</th>
-                <th className="px-3 py-2.5 font-semibold">采样载体</th>
-                <th className="px-3 py-2.5 text-right font-semibold">PSNR (dB) ↑</th>
-                <th className="px-3 py-2.5 text-right font-semibold">SSIM ↑</th>
-                <th className="px-3 py-2.5 text-right font-semibold">Edge MAE ↓</th>
-                <th className="px-3 py-2.5 font-semibold">关键发现</th>
+                <th className="whitespace-nowrap px-3 py-2.5 font-semibold">实验场景</th>
+                <th className="whitespace-nowrap px-3 py-2.5 font-semibold">重建方法 / 策略</th>
+                <th className="whitespace-nowrap px-3 py-2.5 font-semibold">采样载体</th>
+                <th className="whitespace-nowrap px-3 py-2.5 text-right font-semibold">PSNR (dB) ↑</th>
+                <th className="whitespace-nowrap px-3 py-2.5 text-right font-semibold">SSIM ↑</th>
+                <th className="whitespace-nowrap px-3 py-2.5 text-right font-semibold">Edge MAE ↓</th>
+                <th className="whitespace-nowrap px-3 py-2.5 font-semibold">关键发现</th>
               </tr>
             </thead>
             <tbody>
@@ -541,13 +556,13 @@ export function BenchmarkLabPage() {
               <table className="academic-table text-xs">
                 <thead>
                   <tr className="text-slate-600">
-                    <th className="px-3 py-2">对比</th>
-                    <th className="px-3 py-2">基线</th>
-                    <th className="px-3 py-2">方法 / 配方</th>
-                    <th className="px-3 py-2">版本</th>
-                    <th className="px-3 py-2 text-right">PSNR ↑</th>
-                    <th className="px-3 py-2 text-right">SSIM ↑</th>
-                    <th className="px-3 py-2 text-right">Edge MAE ↓</th>
+                    <th className="whitespace-nowrap px-3 py-2">对比</th>
+                    <th className="whitespace-nowrap px-3 py-2">基线</th>
+                    <th className="whitespace-nowrap px-3 py-2">方法 / 配方</th>
+                    <th className="whitespace-nowrap px-3 py-2">版本</th>
+                    <th className="whitespace-nowrap px-3 py-2 text-right">PSNR ↑</th>
+                    <th className="whitespace-nowrap px-3 py-2 text-right">SSIM ↑</th>
+                    <th className="whitespace-nowrap px-3 py-2 text-right">Edge MAE ↓</th>
                   </tr>
                 </thead>
                 <tbody>

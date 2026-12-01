@@ -17,6 +17,7 @@ class WorkbenchStaticFiles(StaticFiles):
 
     def __init__(self, directory: Path) -> None:
         super().__init__(directory=directory, html=True, check_dir=False)
+        self._root = directory
         self.index = directory / "index.html"
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
@@ -28,12 +29,20 @@ class WorkbenchStaticFiles(StaticFiles):
         await super().__call__(scope, receive, send)
 
     async def get_response(self, path: str, scope: Scope) -> Response:
+        # StaticFiles normalizes URL paths with the host OS separator before this hook.
+        if Path(path).parts[:1] == ("api",):
+            raise HTTPException(status_code=404, detail="API 路径不存在")
         try:
             response = await super().get_response(path, scope)
         except StarletteHTTPException as exc:
+            if (
+                exc.status_code == 404
+                and path == "favicon.ico"
+                and await run_in_threadpool((self._root / "brand-mark.png").is_file)
+            ):
+                return await super().get_response("brand-mark.png", scope)
             is_spa_route = (
                 exc.status_code == 404
-                and not path.startswith("api/")
                 and "." not in Path(path).name
             )
             if is_spa_route and await run_in_threadpool(self.index.is_file):

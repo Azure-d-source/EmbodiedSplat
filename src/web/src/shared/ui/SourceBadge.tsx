@@ -8,7 +8,7 @@ interface SourceMeta {
 
 const SOURCE_MAP: Record<string, SourceMeta> = {
   sim_snake: {
-    label: '仿真 · 仿生蛇形',
+    label: '仿真 · STM32 平衡小车',
     tone: 'border-teal-200 bg-teal-50/90 text-teal-800',
     dot: 'bg-teal-600',
   },

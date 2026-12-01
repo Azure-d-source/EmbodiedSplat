@@ -1,0 +1,63 @@
+name: CI Quality Gate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    name: Frontend (Vitest + TypeScript + Vite Build)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: src/web/package-lock.json
+
+      - name: Install dependencies
+        run: npm --prefix src/web ci
+
+      - name: Run unit tests (Vitest)
+        run: npm --prefix src/web run test
+
+      - name: Type-check, build & verify Three.js lazy chunks
+        run: npm --prefix src/web run build
+
+  backend:
+    name: Backend (Ruff + Mypy + Pytest)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r tests/requirements.txt
+          pip install pydantic-settings email-validator httpx numpy pytest mypy ruff
+
+      - name: Lint with Ruff
+        run: ruff check src/backend src/engines src/worker_agent tests/unit tests/integration tests/e2e
+
+      - name: Static type check with Mypy
+        run: mypy src/backend src/engines src/worker_agent
+
+      - name: Run unit, integration & E2E tests (Pytest)
+        run: pytest -v

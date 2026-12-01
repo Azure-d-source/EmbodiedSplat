@@ -7,16 +7,24 @@ import { useStudioStore } from '../stores/useStudioStore'
 
 export function AuthModal() {
   const open = useStudioStore((s) => s.authModalOpen)
+  const modalTab = useStudioStore((s) => s.authModalTab)
   const setOpen = useStudioStore((s) => s.setAuthModalOpen)
   const { data: health } = useHealthReady()
   const { login, register, demoLogin } = useAuthMutations()
 
-  const [tab, setTab] = useState<'login' | 'register'>('login')
+  const [tab, setTab] = useState<'login' | 'register'>(modalTab)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [displayName, setDisplayName] = useState('')
   const [teamName, setTeamName] = useState('')
   const [errMsg, setErrMsg] = useState('')
+
+  useEffect(() => {
+    if (open) {
+      setTab(modalTab)
+      setErrMsg('')
+    }
+  }, [open, modalTab])
 
   useEffect(() => {
     if (!open) return
@@ -38,7 +46,7 @@ export function AuthModal() {
     try {
       if (tab === 'login') {
         await login.mutateAsync({ email, password })
-        toast.success('已登录 EmbodiedSplat 工作台')
+        toast.success('已登录行视棱境工作台')
       } else {
         await register.mutateAsync({
           email,
@@ -82,7 +90,7 @@ export function AuthModal() {
               Identity &amp; Workspace Access
             </div>
             <h2 className="mt-1 text-lg font-semibold tracking-tight text-slate-900">
-              进入 EmbodiedSplat 工作台
+              进入行视棱境工作台
             </h2>
             <p className="mt-0.5 text-xs text-slate-500">
               解锁素材上传、双载体 NBV 仿真、重建调度与深度消融对比

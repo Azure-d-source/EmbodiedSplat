@@ -32,6 +32,60 @@ const DEFAULT_RIGHT_METRICS: SplitMetric[] = [
   { label: '背面 07 徽章', value: '清晰无拖影', emphasis: 'good' },
 ]
 
+function BaselineVisualSvg() {
+  return (
+    <svg viewBox="0 0 640 240" className="h-full w-full" aria-hidden="true">
+      <defs>
+        <filter id="blur-floater" x="-10%" y="-10%" width="120%" height="120%">
+          <feGaussianBlur stdDeviation="2.6" />
+        </filter>
+      </defs>
+      {/* Calibration floor perspective */}
+      <path d="M90 215 L175 148 L465 148 L550 215 Z" fill="#1e293b" opacity="0.65" />
+      <line x1="120" y1="190" x2="520" y2="190" stroke="#334155" strokeWidth="1" />
+      {/* Blurred geometry & sparse floaters */}
+      <g filter="url(#blur-floater)" opacity="0.88">
+        <rect x="235" y="76" width="170" height="96" rx="8" fill="#9a3412" opacity="0.7" />
+        <rect x="262" y="96" width="116" height="54" rx="4" fill="#a16207" opacity="0.55" />
+        <ellipse cx="320" cy="68" rx="34" ry="12" fill="#0f766e" opacity="0.6" />
+        <circle cx="195" cy="95" r="11" fill="#fb7185" opacity="0.45" />
+        <circle cx="448" cy="112" r="14" fill="#94a3b8" opacity="0.4" />
+        <path d="M210 135 Q250 110 278 140" stroke="#cbd5e1" strokeWidth="5" fill="none" opacity="0.45" />
+        <path d="M380 84 Q425 60 445 96" stroke="#fda4af" strokeWidth="4" fill="none" opacity="0.5" />
+      </g>
+      <text x="24" y="216" fill="#94a3b8" fontSize="11" fontFamily="monospace">
+        SPARSE / UNPURIFIED BASELINE · FLOATER &amp; EDGE BLUR
+      </text>
+    </svg>
+  )
+}
+
+function EdgeAwareVisualSvg() {
+  return (
+    <svg viewBox="0 0 640 240" className="h-full w-full" aria-hidden="true">
+      {/* Calibration floor perspective */}
+      <path d="M90 215 L175 148 L465 148 L550 215 Z" fill="#0f172a" stroke="#1e293b" strokeWidth="1" />
+      <line x1="120" y1="190" x2="520" y2="190" stroke="#1e293b" strokeWidth="1" />
+      {/* Crisp Edge-Aware Reconstruction */}
+      <rect x="228" y="156" width="184" height="22" rx="3" fill="#475569" stroke="#64748b" strokeWidth="1.2" />
+      <rect x="240" y="76" width="160" height="82" rx="4" fill="#c2410c" stroke="#fb923c" strokeWidth="1.5" />
+      {/* Crisp dome */}
+      <path d="M288 76 A32 22 0 0 1 352 76 Z" fill="#0d9488" stroke="#5eead4" strokeWidth="1.5" />
+      {/* Rear 07 / R7 sharp badge */}
+      <rect x="276" y="96" width="88" height="44" rx="2" fill="#eab308" stroke="#0f172a" strokeWidth="2.5" />
+      <text x="320" y="125" textAnchor="middle" fill="#0f172a" fontSize="24" fontWeight="bold" fontFamily="monospace">
+        07
+      </text>
+      {/* Sharp edge contour ticks */}
+      <path d="M236 82 L236 72 L246 72" stroke="#2dd4bf" strokeWidth="2" fill="none" />
+      <path d="M404 82 L404 72 L394 72" stroke="#2dd4bf" strokeWidth="2" fill="none" />
+      <text x="616" y="216" textAnchor="end" fill="#5eead4" fontSize="11" fontFamily="monospace">
+        EDGE-AWARE PRIOR · HIGH-FREQUENCY SHARPNESS
+      </text>
+    </svg>
+  )
+}
+
 export function SplitSliderDiff({
   leftLabel,
   rightLabel,
@@ -131,10 +185,10 @@ export function SplitSliderDiff({
         }}
         onPointerUp={() => setDragging(false)}
         onPointerCancel={() => setDragging(false)}
-        className="relative h-64 cursor-ew-resize overflow-hidden rounded-xl border border-slate-800 bg-[#0b1017] select-none touch-none"
+        className="relative h-56 cursor-ew-resize overflow-hidden rounded-xl border border-slate-800 bg-[#0b1017] select-none touch-none"
       >
         {/* Right Layer (Ours) */}
-        <div className="viewport-grid-bg absolute inset-0 flex items-center justify-center p-5">
+        <div className="viewport-grid-bg absolute inset-0 flex items-center justify-center">
           {resolvedRightImg ? (
             <img
               src={resolvedRightImg}
@@ -143,35 +197,13 @@ export function SplitSliderDiff({
               draggable={false}
             />
           ) : (
-            <div className="relative flex w-full max-w-lg flex-col items-center gap-3">
-              <div className="flex items-center gap-2 font-mono text-[10px] tracking-widest uppercase text-teal-300/90">
-                <span className="h-1.5 w-1.5 rounded-full bg-teal-400" />
-                Edge-Aware Geometric Prior · High-Frequency Sharpness
-              </div>
-              <div className="grid w-full grid-cols-3 gap-2.5 text-center">
-                {rightMetrics.map((m) => (
-                  <div
-                    key={m.label}
-                    className="rounded-lg border border-teal-400/30 bg-slate-950/75 px-3 py-2.5 backdrop-blur-xs"
-                  >
-                    <div className="text-[10px] text-slate-400">{m.label}</div>
-                    <div
-                      className={`mt-1 font-mono text-sm font-semibold tabular-nums ${
-                        m.emphasis === 'good' ? 'text-teal-300' : 'text-white'
-                      }`}
-                    >
-                      {m.value}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
+            <EdgeAwareVisualSvg />
           )}
         </div>
 
         {/* Left Layer (Baseline clipped by splitPct) */}
         <div
-          className="absolute inset-0 flex items-center justify-center bg-[#151b26] p-5"
+          className="absolute inset-0 flex items-center justify-center bg-[#151b26]"
           style={{ clipPath: `inset(0 ${100 - splitPct}% 0 0)` }}
         >
           {resolvedLeftImg ? (
@@ -182,29 +214,7 @@ export function SplitSliderDiff({
               draggable={false}
             />
           ) : (
-            <div className="relative flex w-full max-w-lg flex-col items-center gap-3 opacity-90">
-              <div className="flex items-center gap-2 font-mono text-[10px] tracking-widest uppercase text-slate-400">
-                <span className="h-1.5 w-1.5 rounded-full bg-rose-400" />
-                Sparse / Unpurified Baseline · Floater &amp; Edge Blur
-              </div>
-              <div className="grid w-full grid-cols-3 gap-2.5 text-center">
-                {leftMetrics.map((m) => (
-                  <div
-                    key={m.label}
-                    className="rounded-lg border border-slate-600/50 bg-slate-900/80 px-3 py-2.5"
-                  >
-                    <div className="text-[10px] text-slate-400">{m.label}</div>
-                    <div
-                      className={`mt-1 font-mono text-sm font-semibold tabular-nums ${
-                        m.emphasis === 'bad' ? 'text-rose-300' : 'text-slate-200'
-                      }`}
-                    >
-                      {m.value}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
+            <BaselineVisualSvg />
           )}
         </div>
 
@@ -238,6 +248,49 @@ export function SplitSliderDiff({
           className="h-1.5 flex-1 cursor-pointer accent-teal-700"
         />
         <span className="text-[11px] font-mono text-slate-400">95%</span>
+      </div>
+
+      {/* Unobstructed Before / After Metric Comparison Footer */}
+      <div className="grid grid-cols-1 gap-2.5 pt-1 sm:grid-cols-2">
+        <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-2.5">
+          <div className="mb-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+            Baseline · 基线对照组
+          </div>
+          <div className="grid grid-cols-3 gap-1.5 text-center">
+            {leftMetrics.map((m) => (
+              <div key={m.label} className="rounded border border-slate-200/80 bg-white px-1.5 py-1.5">
+                <div className="text-[10px] leading-tight text-slate-500">{m.label}</div>
+                <div
+                  className={`mt-0.5 font-mono text-xs font-semibold tabular-nums ${
+                    m.emphasis === 'bad' ? 'text-rose-700' : 'text-slate-700'
+                  }`}
+                >
+                  {m.value}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="rounded-lg border border-teal-200 bg-teal-50/40 p-2.5">
+          <div className="mb-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-teal-800">
+            Ours · 具身保边方案
+          </div>
+          <div className="grid grid-cols-3 gap-1.5 text-center">
+            {rightMetrics.map((m) => (
+              <div key={m.label} className="rounded border border-teal-200/80 bg-white px-1.5 py-1.5">
+                <div className="text-[10px] leading-tight text-slate-500">{m.label}</div>
+                <div
+                  className={`mt-0.5 font-mono text-xs font-semibold tabular-nums ${
+                    m.emphasis === 'good' ? 'text-teal-700' : 'text-slate-900'
+                  }`}
+                >
+                  {m.value}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
     </div>
   )

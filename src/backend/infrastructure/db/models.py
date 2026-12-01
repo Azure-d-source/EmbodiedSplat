@@ -469,3 +469,47 @@ class EvaluationReportModel(Base):
     )
     is_public: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     created_at: Mapped[Any] = mapped_column(UTCDateTime(), default=utc_now, nullable=False)
+
+
+class ApplicationPlanModel(Base):
+    """Persisted deployment or virtual-simulation evaluation plan for a team."""
+
+    __tablename__ = "application_plans"
+
+    plan_id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    team_id: Mapped[str] = mapped_column(
+        String(32),
+        ForeignKey("teams.team_id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    creator_id: Mapped[str] = mapped_column(
+        String(32),
+        ForeignKey("users.user_id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    scenario_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    title: Mapped[str] = mapped_column(String(160), nullable=False)
+    carrier_mode: Mapped[str] = mapped_column(String(32), nullable=False)
+    hardware_tier: Mapped[str] = mapped_column(String(32), nullable=False)
+    compute_mode: Mapped[str] = mapped_column(String(32), default="local_4060", nullable=False)
+    area_sqm: Mapped[float] = mapped_column(Float, default=25.0, nullable=False)
+    target_views: Mapped[int] = mapped_column(Integer, default=32, nullable=False)
+    has_panoramic_camera: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    status: Mapped[str] = mapped_column(String(32), default="draft", nullable=False)
+    notes: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    estimate_snapshot_json: Mapped[dict[str, Any]] = mapped_column(
+        JSON, default=dict, nullable=False
+    )
+    launched_scene_id: Mapped[str | None] = mapped_column(
+        String(32),
+        ForeignKey("scenes.scene_id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    created_at: Mapped[Any] = mapped_column(UTCDateTime(), default=utc_now, nullable=False)
+    updated_at: Mapped[Any] = mapped_column(
+        UTCDateTime(),
+        default=utc_now,
+        onupdate=utc_now,
+        nullable=False,
+    )

@@ -6,6 +6,7 @@ import hmac
 
 from fastapi import Depends, Request
 
+from ...application.application_hub_service import ApplicationHubService
 from ...application.auth_service import AuthService
 from ...application.benchmark_service import BenchmarkService
 from ...application.job_service import JobService
@@ -50,6 +51,11 @@ def get_job_service(request: Request) -> JobService:
 
 def get_benchmark_service(request: Request) -> BenchmarkService:
     service: BenchmarkService = request.app.state.benchmark_service
+    return service
+
+
+def get_application_hub_service(request: Request) -> ApplicationHubService:
+    service: ApplicationHubService = request.app.state.application_hub_service
     return service
 
 

@@ -1,6 +1,6 @@
 # 团队工作台与 PostgreSQL 后端
 
-`src.api.platform.app:create_app` 是 **EmbodiedSplat · 具身视界** 的唯一正式工作台入口，提供团队登录、场景管理、照片和视频导入、冻结批次与重建作业。API 和 Worker 在团队部署时使用同一台 GPU 主机和同一运行数据目录。
+`src.api.platform.app:create_app` 是 **行视棱境** 的唯一正式工作台入口，提供团队登录、场景管理、照片和视频导入、冻结批次与重建作业。API 和 Worker 在团队部署时使用同一台 GPU 主机和同一运行数据目录。
 
 ## 启动与数据库迁移
 

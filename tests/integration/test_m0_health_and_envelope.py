@@ -114,3 +114,16 @@ def test_spa_root_and_history_fallback_served(tmp_path: Path) -> None:
         spa_resp = client.get("/studio")
         assert spa_resp.status_code == 200
         assert "EmbodiedSplat" in spa_resp.text
+
+
+def test_missing_api_route_cannot_fall_back_to_spa(tmp_path: Path) -> None:
+    dist = tmp_path / "dist"
+    dist.mkdir()
+    (dist / "index.html").write_text("<html>工作台</html>", encoding="utf-8")
+    app = create_app(Settings(data_dir=tmp_path / "data", web_dist=dist))
+    with TestClient(app) as client:
+        assert client.get("/applications").status_code == 200
+        for route in ("/api", "/api/v1/applications/unknown-endpoint"):
+            response = client.get(route)
+            assert response.status_code == 404
+            assert response.headers["content-type"].startswith("application/json")

@@ -3,6 +3,15 @@ import { createViewer } from './index.js'
 const stage = document.getElementById('viewer')
 const query = new URLSearchParams(location.search)
 const content = new URL(query.get('content') ?? '', location.origin)
+const isR7Exhibit = content.pathname === '/showcase-media/r7/scene.sog'
+const bgMode = query.get('bg')
+const isMistBg = bgMode === 'mist'
+if (isMistBg) {
+  document.documentElement.style.background = '#dceaf8'
+  document.body.style.background = '#dceaf8'
+  if (stage) stage.style.background = '#dceaf8'
+}
+const r7Controls = document.getElementById('r7-controls')
 let viewer
 let disposed = false
 
@@ -19,24 +28,48 @@ function dispose() {
   viewer?.destroy()
 }
 
+r7Controls?.querySelector('button')?.addEventListener('click', () => viewer?.resetCamera())
 addEventListener('pagehide', dispose, { once: true })
 addEventListener('message', (event) => {
   if (
-    event.origin === location.origin &&
-    event.source === window.parent &&
-    event.data?.type === 'orbitforge:dispose-splat'
+    event.origin !== location.origin ||
+    event.source !== window.parent ||
+    !event.data?.type
   )
+    return
+  if (event.data.type === 'orbitforge:dispose-splat') {
     dispose()
+  } else if (event.data.type === 'orbitforge:reset-camera') {
+    viewer?.resetCamera()
+  } else if (event.data.type === 'orbitforge:set-camera' && event.data.camera) {
+    const cam = event.data.camera
+    if (Array.isArray(cam.position) && Array.isArray(cam.target)) {
+      viewer?.setCamera?.(cam.position, cam.target, cam.fov)
+      if (!viewer?.setCamera && viewer?.camera) {
+        viewer.camera.setPose(cam.position, cam.target)
+      }
+    }
+  }
 })
 
 async function readCamera() {
   try {
     const response = await fetch(new URL('manifest.json', content))
     if (!response.ok) return null
-    const { viewer_camera: camera } = await response.json()
+    const data = await response.json()
+    const presetIdx = Number(query.get('preset') ?? '0')
+    const list = Array.isArray(data.camera_presets) ? data.camera_presets : null
+    const camera = list && list[presetIdx] ? list[presetIdx] : data.viewer_camera
+    if (camera?.mode === 'frame') return null
     const validVector = (value) =>
       Array.isArray(value) && value.length === 3 && value.every(Number.isFinite)
-    if (validVector(camera?.position) && validVector(camera.target) && camera.fov === 40)
+    if (
+      validVector(camera?.position) &&
+      validVector(camera.target) &&
+      Number.isFinite(camera?.fov) &&
+      camera.fov >= 20 &&
+      camera.fov <= 100
+    )
       return camera
   } catch {
     // Previously published assets can still be framed from their bounds.
@@ -44,19 +77,31 @@ async function readCamera() {
   return null
 }
 
+const isShowcaseMedia = /^\/(showcase-media|self-capture)\/.+\.(sog|ply)$/.test(content.pathname)
+const isLegacyArtifact = /^\/api\/artifacts\/[\w-]+\/scene\.(sog|ply)$/.test(content.pathname)
+const isV1Artifact = /^\/api\/v1\/artifacts\/[\w-]+\/download(?:\/[^/]+\.(sog|ply))?$/.test(
+  content.pathname,
+)
+
 try {
-  if (
-    content.origin !== location.origin ||
-    !/^\/api\/artifacts\/[\w-]+\/scene\.(sog|ply)$/.test(content.pathname)
-  ) {
+  if (content.origin !== location.origin || (!isShowcaseMedia && !isLegacyArtifact && !isV1Artifact)) {
     throw new Error('Unsupported scene URL')
   }
-  const [response, camera] = await Promise.all([fetch(content), readCamera()])
+  const [response, camera] = await Promise.all([
+    fetch(content, { credentials: 'include' }),
+    isV1Artifact ? Promise.resolve(null) : readCamera(),
+  ])
   if (!response.ok) throw new Error('Could not download scene')
-  const settings = camera
+  const bgOverride = isMistBg
+    ? { background: { color: [0.863, 0.918, 0.973] } }
+    : isR7Exhibit
+      ? { background: { color: [0.06, 0.09, 0.08] } }
+      : {}
+  const settings = camera || isMistBg || isR7Exhibit
     ? fetch('./settings.json').then((response) => response.json()).then((defaults) => ({
         ...defaults,
-        cameras: [{ initial: camera }],
+        ...(camera ? { cameras: [{ initial: camera }] } : {}),
+        ...bgOverride,
       }))
     : './settings.json'
   if (!disposed) {
@@ -67,12 +112,14 @@ try {
       contents: Promise.resolve(response),
       renderer: query.has('webgl') ? 'webgl' : 'webgpu',
       lang: 'zh-CN',
+      ui: !isR7Exhibit && !query.has('clean'),
       noanim: true,
     })
     function showScene() {
       if (disposed) return
       if (camera) viewer.resetCamera()
       else viewer.frameScene()
+      if (isR7Exhibit && r7Controls) r7Controls.hidden = false
       report('ready')
     }
     if (disposed) viewer?.destroy()

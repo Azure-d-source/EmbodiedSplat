@@ -1,7 +1,7 @@
 [project]
 name = "embodiedsplat"
 version = "2.0.0"
-description = "EmbodiedSplat · 具身视界：双载体具身智能主动空间感知与高保真 3DGS 重建平台"
+description = "行视棱境——面向具身智能体的主动视角规划与保边三维高斯重构系统"
 requires-python = ">=3.12"
 
 [tool.pytest.ini_options]

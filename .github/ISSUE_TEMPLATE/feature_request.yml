@@ -1,0 +1,30 @@
+name: "✨ 功能与科研扩展建议（Feature Request）"
+description: 提议新的主动视角策略、3DGS/2DGS/4DGS 算法适配、载体模型或平台交互功能
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: category
+    attributes:
+      label: 建议类别
+      options:
+        - 主动视角规划与具身载体拓展（NBV / URDF / 硬件接口）
+        - 三维表征与重建算法（2DGS / 4DGS / Mip-Splatting / VGGT）
+        - Web 工作台可视化与学术评测工具
+        - 端云算力调度与部署体验
+    validations:
+      required: true
+  - type: textarea
+    id: motivation
+    attributes:
+      label: 研究动机或业务痛点
+      description: 这一改进试图解决什么问题？是否对应特定论文或实际采集场景？
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 预期方案与验收指标
+      description: 描述接口、交互或定量指标（如 PSNR / SSIM / Z-MAE / 首帧耗时）预期。
+    validations:
+      required: true

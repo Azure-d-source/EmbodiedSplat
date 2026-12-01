@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter
 
+from .applications import router as applications_router
 from .auth import router as auth_router
 from .benchmarks import router as benchmarks_router
 from .health import router as health_router
@@ -33,4 +34,5 @@ v1_router.include_router(workers_router)
 v1_router.include_router(jobs_router)
 v1_router.include_router(artifacts_router)
 v1_router.include_router(benchmarks_router)
+v1_router.include_router(applications_router)
 v1_router.include_router(internal_workers_router)

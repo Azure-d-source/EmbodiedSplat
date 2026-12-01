@@ -1,0 +1,1329 @@
+import { useEffect, useRef, useState } from 'react'
+import type { RefObject } from 'react'
+import {
+  ArrowRight,
+  Camera,
+  Check,
+  CheckSquare,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronUp,
+  Compass,
+  Cpu,
+  Download,
+  FileJson,
+  Film,
+  Globe,
+  Layers,
+  Pause,
+  Play,
+  RefreshCw,
+  RotateCcw,
+  SlidersHorizontal,
+  Sparkles,
+  Square,
+  XCircle,
+} from 'lucide-react'
+import { toast } from 'sonner'
+import type {
+  SimLiveTelemetry,
+  VirtualCameraHandle,
+  VoxelCoverageReport,
+} from '../../engine3d/VirtualCameraCanvas'
+import { formatApiError, jobsApi, scenesApi, simApi } from '../../services/api/client'
+import type { AssetItem, JobRunItem, NBVStep, SceneItem } from '../../services/api/client'
+import {
+  useInvalidateScene,
+  useRecipes,
+  useSceneJobs,
+  useSceneRevisions,
+} from '../../services/api/hooks'
+import { useStudioStore, type WorkflowStep } from '../../stores/useStudioStore'
+import { IngestPanel } from './IngestPanel'
+import { PolarOrbitPad } from './PolarOrbitPad'
+import {
+  buildCoverageReportJson,
+  buildNerfstudioTransformsJson,
+  triggerJsonDownload,
+} from './transformsExport'
+
+export function elevationForStep(step: NBVStep): number {
+  const dy = Math.max(0.06, Math.max(0.22, step.chosen_pose.height_m) - 0.16)
+  const r = Math.max(0.35, step.chosen_pose.radius_m)
+  const deg = Math.round((Math.atan2(dy, r) * 180) / Math.PI)
+  return Math.min(55, Math.max(6, deg))
+}
+
+export function postureForStep(step: NBVStep): 'low' | 'mid' | 'overhead' | 'raised' {
+  if (step.chosen_pose.posture === 'overhead') return 'overhead'
+  if (step.chosen_pose.posture === 'raised') return 'raised'
+  if (step.chosen_pose.posture === 'mid') return 'mid'
+  return 'low'
+}
+
+const ARM_TELE_LABELS = ['J1 底座', 'J2 肩俯', 'J3 肘折', 'J4 腕滚', 'J5 腕俯', 'J6 法兰']
+const ROVER_TELE_LABELS = ['HDG 航向', 'PID 倾角', 'MAST 桅高', 'SPD 轮速', 'IMU 横滚', 'FOV 视场']
+
+const EXHIBIT_PRESET_LABELS: Record<string, string> = {
+  calibration: '光学标定仪',
+  cad: '航空涡轮 CAD',
+  r7: 'R7 样件',
+  dl3dv: 'DL3DV 室内',
+  self: '自建实拍',
+}
+
+function jobKindLabel(kind: string): string {
+  if (kind === 'point_cloud') return '点云融合'
+  if (kind === 'da3_purify') return 'DA3 净化融合'
+  if (kind === 'evaluate') return '质量评测'
+  return '3DGS 重建'
+}
+
+function recipeOutputLabel(kind: string): string {
+  if (kind === 'point_cloud') return '3D 稠密点云 (.GLB)'
+  if (kind === 'da3_purify') return '净化点云 + 高斯场 (.GLB / .SOG)'
+  if (kind === 'evaluate') return 'PSNR / SSIM / Edge MAE 报告'
+  return '3DGS 高斯场 + 点云 (.SOG / .GLB)'
+}
+
+function formatMetricChips(job: JobRunItem): string[] {
+  const m = job.metrics ?? {}
+  const chips: string[] = []
+  if (typeof m.psnr_mean === 'number') chips.push(`PSNR ${m.psnr_mean.toFixed(2)} dB`)
+  if (typeof m.ssim_mean === 'number') chips.push(`SSIM ${m.ssim_mean.toFixed(3)}`)
+  if (typeof m.edge_mae_mean === 'number') chips.push(`Edge MAE ${m.edge_mae_mean.toFixed(3)}`)
+  if (typeof m.edge_retention_pct === 'number') chips.push(`保边 ${m.edge_retention_pct.toFixed(1)}%`)
+  if (typeof m.purified_points === 'number') chips.push(`${m.purified_points.toLocaleString()} 点`)
+  else if (typeof m.point_count === 'number') chips.push(`${m.point_count.toLocaleString()} 点`)
+  const mainArt = job.artifacts.find((a) => a.filename.endsWith('.sog') || a.filename.endsWith('.glb'))
+  if (mainArt && mainArt.size_bytes >= 1024) {
+    chips.push(`${(mainArt.size_bytes / 1024).toFixed(0)} KB`)
+  }
+  return chips.slice(0, 3)
+}
+
+interface GuidedWorkflowPanelProps {
+  scene: SceneItem
+  assets: AssetItem[]
+  disabled: boolean
+  isAdmin: boolean
+  cameraRef: RefObject<VirtualCameraHandle | null>
+  telemetry: SimLiveTelemetry | null
+  voxelReport: VoxelCoverageReport | null
+  onShutterFlash: () => void
+  onFreezeRevision: () => Promise<void>
+  onPublishShowcase: () => Promise<void>
+  onDemoPreview: (kind: 'point_cloud' | 'splat') => void
+  inspectedJob: JobRunItem | null
+  onInspectJob: (job: JobRunItem) => void
+}
+
+export function GuidedWorkflowPanel({
+  scene,
+  assets,
+  disabled,
+  isAdmin,
+  cameraRef,
+  telemetry,
+  voxelReport,
+  onShutterFlash,
+  onFreezeRevision,
+  onPublishShowcase,
+  onDemoPreview,
+  inspectedJob,
+  onInspectJob,
+}: GuidedWorkflowPanelProps) {
+  const sceneId = scene.scene_id
+  const invalidate = useInvalidateScene(sceneId)
+  const { data: revisions = [] } = useSceneRevisions(sceneId)
+  const { data: recipes = [] } = useRecipes(true)
+  const { data: jobs = [] } = useSceneJobs(sceneId)
+
+  const workflowStep = useStudioStore((s) => s.workflowStep)
+  const setWorkflowStep = useStudioStore((s) => s.setWorkflowStep)
+  const carrier = useStudioStore((s) => s.carrier)
+  const setCarrier = useStudioStore((s) => s.setCarrier)
+  const simPose = useStudioStore((s) => s.simPose)
+  const updateSimPose = useStudioStore((s) => s.updateSimPose)
+  const nbvPlan = useStudioStore((s) => s.nbvPlan)
+  const setNbvPlan = useStudioStore((s) => s.setNbvPlan)
+  const activeStep = useStudioStore((s) => s.activeNbvStepIndex)
+  const setActiveStep = useStudioStore((s) => s.setActiveNbvStepIndex)
+  const customRobotGlbUrl = useStudioStore((s) => s.customRobotGlbUrl)
+  const setCustomRobotGlbUrl = useStudioStore((s) => s.setCustomRobotGlbUrl)
+  const selectedAssetIds = useStudioStore((s) => s.selectedAssetIds)
+  const setSelectedAssetIds = useStudioStore((s) => s.setSelectedAssetIds)
+  const activeRevisionId = useStudioStore((s) => s.activeRevisionId)
+  const setActiveRevisionId = useStudioStore((s) => s.setActiveRevisionId)
+  const selectedRunByKind = useStudioStore((s) => s.selectedRunByKind)
+  const viewportMode = useStudioStore((s) => s.viewportMode)
+  const setViewportMode = useStudioStore((s) => s.setViewportMode)
+  const flythroughPlaying = useStudioStore((s) => s.flythroughPlaying)
+  const setFlythroughPlaying = useStudioStore((s) => s.setFlythroughPlaying)
+  const cameraFov = useStudioStore((s) => s.cameraFov)
+  const occlusionMode = useStudioStore((s) => s.occlusionMode)
+  const simExhibitPreset = useStudioStore((s) => s.simExhibitPreset)
+  const currentPresetLabel = EXHIBIT_PRESET_LABELS[simExhibitPreset] ?? simExhibitPreset
+
+  const [step1Source, setStep1Source] = useState<'sim' | 'ingest'>('sim')
+  const [advancedOpen, setAdvancedOpen] = useState(false)
+  const [budget, setBudget] = useState(6)
+  const [planning, setPlanning] = useState(false)
+  const [capturing, setCapturing] = useState(false)
+  const [playing, setPlaying] = useState(false)
+  const [autoProgress, setAutoProgress] = useState<{ current: number; total: number } | null>(null)
+  const cancelAutoRef = useRef(false)
+
+  const [selectedRecipeId, setSelectedRecipeId] = useState('mock-point-cloud-v1')
+  const [jobBusy, setJobBusy] = useState(false)
+
+  const currentRevId = activeRevisionId || revisions[0]?.revision_id || ''
+  const selectableRecipes = recipes.filter((r) => r.engine_key !== 'prebuilt_import')
+  const hasQueuedJobs = jobs.some((j) => j.status === 'queued')
+  const hasSucceededJobs = jobs.some((j) => j.status === 'succeeded')
+  const activeNbvStep = nbvPlan?.steps[activeStep]
+  const overlapPct = activeNbvStep ? Math.round(activeNbvStep.sfm_overlap_ratio * 100) : null
+
+  function jumpToStep(idx: number) {
+    if (!nbvPlan || nbvPlan.steps.length === 0) return
+    const bounded = ((idx % nbvPlan.steps.length) + nbvPlan.steps.length) % nbvPlan.steps.length
+    const st = nbvPlan.steps[bounded]
+    setActiveStep(bounded)
+    updateSimPose({
+      azimuthDeg: st.chosen_pose.azimuth_deg,
+      distanceM: st.chosen_pose.radius_m,
+      elevationDeg: elevationForStep(st),
+      posture: postureForStep(st),
+    })
+  }
+
+  useEffect(() => {
+    if (!playing || !nbvPlan || nbvPlan.steps.length <= 1) return
+    const timer = window.setInterval(() => {
+      const nextIdx = (activeStep + 1) % nbvPlan.steps.length
+      const st = nbvPlan.steps[nextIdx]
+      setActiveStep(nextIdx)
+      updateSimPose({
+        azimuthDeg: st.chosen_pose.azimuth_deg,
+        distanceM: st.chosen_pose.radius_m,
+        elevationDeg: elevationForStep(st),
+        posture: postureForStep(st),
+      })
+    }, 1250)
+    return () => window.clearInterval(timer)
+  }, [playing, nbvPlan, activeStep, setActiveStep, updateSimPose])
+
+  useEffect(() => {
+    return () => {
+      cancelAutoRef.current = true
+    }
+  }, [])
+
+  async function handlePlanNbv() {
+    setPlanning(true)
+    setPlaying(false)
+    try {
+      const plan = await simApi.planNbv({
+        carrier,
+        total_budget: budget,
+        plan_stride: 4,
+      })
+      setNbvPlan(plan)
+      if (plan.steps.length > 0) {
+        const first = plan.steps[0]
+        updateSimPose({
+          azimuthDeg: first.chosen_pose.azimuth_deg,
+          distanceM: first.chosen_pose.radius_m,
+          elevationDeg: elevationForStep(first),
+          posture: postureForStep(first),
+        })
+      }
+      toast.success(
+        `Embodied-NBV 已规划 ${plan.selected_poses.length} 站 · 预期覆盖 ${(plan.final_surface_recall * 100).toFixed(1)}%`,
+      )
+    } catch (err) {
+      toast.error(formatApiError(err))
+    } finally {
+      setPlanning(false)
+    }
+  }
+
+  async function captureCurrentPose(poseOverride?: {
+    azimuthDeg: number
+    elevationDeg: number
+    distanceM: number
+    posture: 'low' | 'mid' | 'overhead' | 'raised'
+  }) {
+    const pose = poseOverride ? { ...simPose, ...poseOverride } : simPose
+    onShutterFlash()
+    const blob = await cameraRef.current?.capturePng()
+    if (!blob) throw new Error('虚拟相机画布尚未就绪')
+    const carrierTag = carrier === 'arm' ? 'arm' : 'rover'
+    const viewLabel = `${pose.layoutKey}:${carrierTag}_${pose.posture}_az${Math.round(pose.azimuthDeg)}`
+    const form = new FormData()
+    form.append(
+      'image',
+      new File([blob], `${carrierTag}_az${Math.round(pose.azimuthDeg)}.png`, { type: 'image/png' }),
+    )
+    form.append('view_label', viewLabel)
+    form.append('origin_kind', carrier === 'arm' ? 'sim_arm' : 'sim_snake')
+    form.append('layout_key', pose.layoutKey)
+    form.append('sim_pose_json', JSON.stringify({ carrier, exhibitPreset: simExhibitPreset, ...pose }))
+    await scenesApi.uploadAsset(sceneId, form)
+    invalidate()
+    return viewLabel
+  }
+
+  async function handleSnapSingle() {
+    if (disabled || capturing) return
+    setCapturing(true)
+    try {
+      const label = await captureCurrentPose()
+      toast.success(`快门已采集入库：${label}`)
+    } catch (err) {
+      toast.error(formatApiError(err))
+    } finally {
+      setCapturing(false)
+    }
+  }
+
+  async function handleAutoCaptureSequence() {
+    if (disabled || !nbvPlan || nbvPlan.steps.length === 0 || autoProgress) return
+    setPlaying(false)
+    cancelAutoRef.current = false
+    const total = nbvPlan.steps.length
+    setAutoProgress({ current: 0, total })
+
+    let capturedCount = 0
+    try {
+      for (let i = 0; i < total; i++) {
+        if (cancelAutoRef.current) break
+        const st = nbvPlan.steps[i]
+        const nextPose = {
+          azimuthDeg: st.chosen_pose.azimuth_deg,
+          distanceM: st.chosen_pose.radius_m,
+          elevationDeg: elevationForStep(st),
+          posture: postureForStep(st),
+        }
+        setActiveStep(i)
+        updateSimPose(nextPose)
+        setAutoProgress({ current: i + 1, total })
+        await new Promise((r) => window.setTimeout(r, 680))
+        if (cancelAutoRef.current) break
+        await captureCurrentPose(nextPose)
+        capturedCount++
+      }
+      if (cancelAutoRef.current) {
+        toast.info(`已中止巡检连拍，共完成 ${capturedCount}/${total} 帧`)
+      } else {
+        toast.success(`巡检连拍完成：${capturedCount} 帧已入库，可前往「② 冻结」创建批次`)
+      }
+    } catch (err) {
+      toast.error(formatApiError(err))
+    } finally {
+      setAutoProgress(null)
+    }
+  }
+
+  async function handleSubmitJob(e: React.FormEvent) {
+    e.preventDefault()
+    if (!currentRevId || disabled) return
+    setJobBusy(true)
+    try {
+      const job = await jobsApi.submit({
+        scene_id: sceneId,
+        revision_id: currentRevId,
+        recipe_id: selectedRecipeId,
+        params_override: { exhibit_preset: simExhibitPreset },
+      })
+      invalidate()
+      toast.success(`已提交「${currentPresetLabel}」计算作业 #${job.run_number} (${job.recipe_id})`)
+    } catch (err) {
+      toast.error(formatApiError(err))
+    } finally {
+      setJobBusy(false)
+    }
+  }
+
+  async function handleRerun(jobId: string) {
+    setJobBusy(true)
+    try {
+      const next = await jobsApi.rerun(jobId, crypto.randomUUID(), {
+        exhibit_preset: simExhibitPreset,
+      })
+      invalidate()
+      toast.success(`已按当前样件「${currentPresetLabel}」创建重跑 #${next.run_number}`)
+    } catch (err) {
+      toast.error(formatApiError(err))
+    } finally {
+      setJobBusy(false)
+    }
+  }
+
+  async function handleCancel(jobId: string) {
+    setJobBusy(true)
+    try {
+      await jobsApi.cancel(jobId)
+      invalidate()
+      toast.info('已取消排队作业')
+    } catch (err) {
+      toast.error(formatApiError(err))
+    } finally {
+      setJobBusy(false)
+    }
+  }
+
+  const steps: { id: WorkflowStep; num: string; label: string; done: boolean; badge: string }[] = [
+    { id: 1, num: '01', label: '采集', done: assets.length > 0, badge: `${assets.length}帧` },
+    { id: 2, num: '02', label: '冻结', done: revisions.length > 0, badge: `v${revisions.length}` },
+    { id: 3, num: '03', label: '重建', done: hasSucceededJobs, badge: `${jobs.length}次` },
+    { id: 4, num: '04', label: '验收', done: false, badge: '导出' },
+  ]
+
+  const teleLabels = carrier === 'arm' ? ARM_TELE_LABELS : ROVER_TELE_LABELS
+  const teleValues = telemetry?.joints ?? [0, 0, 0, 0, 0, 0]
+
+  return (
+    <div className="flex h-full min-h-0 flex-col">
+      {/* ── Top 4-Step Connected Guided Pipeline Stepper ── */}
+      <div className="border-b border-[var(--st-line)] px-2.5 py-2.5">
+        <div className="grid grid-cols-4 gap-1 rounded-xl bg-[var(--st-input)] p-1">
+          {steps.map((st) => {
+            const active = workflowStep === st.id
+            return (
+              <button
+                key={st.id}
+                type="button"
+                onClick={() => setWorkflowStep(st.id)}
+                className={`flex flex-col items-center justify-center gap-1 rounded-lg px-1 py-1.5 text-center leading-none transition ${
+                  active
+                    ? 'st-pill-active shadow-xs'
+                    : 'text-[var(--st-sub)] hover:bg-[var(--st-card-hover)] hover:text-[var(--st-ink)]'
+                }`}
+              >
+                <div className="flex items-center gap-1 font-mono text-[9.5px] leading-none">
+                  {st.done && !active ? (
+                    <Check className="h-2.5 w-2.5 text-[var(--st-lime)]" />
+                  ) : (
+                    <span className="opacity-75">{st.num}</span>
+                  )}
+                  <span className="font-sans text-[11px] font-semibold">{st.label}</span>
+                </div>
+                <span className={`font-mono text-[9px] leading-none tabular-nums ${active ? 'opacity-90' : 'opacity-65'}`}>
+                  {st.badge}
+                </span>
+              </button>
+            )
+          })}
+        </div>
+      </div>
+
+      {/* ── Main Scrollable Step Content ── */}
+      <div className="st-scroll flex-1 space-y-3 overflow-y-auto p-3.5 text-xs text-[var(--st-ink)]">
+        {/* ════════════ STEP 1: CAPTURE / INGEST ════════════ */}
+        {workflowStep === 1 && (
+          <>
+            {/* Clear 2-mode switch */}
+            <div className="grid grid-cols-2 gap-1 rounded-xl border border-[var(--st-line)] bg-[var(--st-input)] p-1 text-[11px] font-medium">
+              <button
+                type="button"
+                onClick={() => setStep1Source('sim')}
+                className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-1.5 transition ${
+                  step1Source === 'sim'
+                    ? 'bg-[var(--st-card-hover)] text-[var(--st-ink)] shadow-xs'
+                    : 'text-[var(--st-sub)] hover:text-[var(--st-ink)]'
+                }`}
+              >
+                <Compass className="h-3.5 w-3.5 text-[var(--st-accent)]" />
+                双载体主动采集
+              </button>
+              <button
+                type="button"
+                onClick={() => setStep1Source('ingest')}
+                className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-1.5 transition ${
+                  step1Source === 'ingest'
+                    ? 'bg-[var(--st-card-hover)] text-[var(--st-ink)] shadow-xs'
+                    : 'text-[var(--st-sub)] hover:text-[var(--st-ink)]'
+                }`}
+              >
+                <Layers className="h-3.5 w-3.5 text-[var(--st-ice)]" />
+                实拍 / MP4 导入
+              </button>
+            </div>
+
+            {step1Source === 'sim' ? (
+              <>
+                {/* Dual Carrier Switcher: STM32 Rover vs 6-DoF Arm */}
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPlaying(false)
+                      setCarrier('snake')
+                    }}
+                    className={`rounded-xl border px-3 py-2 text-left transition ${
+                      carrier === 'snake'
+                        ? 'border-[var(--st-ice)] bg-[var(--st-ice-soft)] text-[var(--st-ink)]'
+                        : 'border-[var(--st-line)] bg-[var(--st-card)] text-[var(--st-sub)] hover:bg-[var(--st-card-hover)]'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="font-semibold">STM32 平衡小车</span>
+                      <span className={`h-1.5 w-1.5 rounded-full ${carrier === 'snake' ? 'bg-[var(--st-ice)]' : 'bg-[var(--st-mute)]'}`} />
+                    </div>
+                    <div className="mt-0.5 font-mono text-[9.5px] opacity-80">自平衡底盘 · 升降桅杆</div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPlaying(false)
+                      setCarrier('arm')
+                    }}
+                    className={`rounded-xl border px-3 py-2 text-left transition ${
+                      carrier === 'arm'
+                        ? 'border-[var(--st-accent)] bg-[var(--st-accent-soft)] text-[var(--st-ink)]'
+                        : 'border-[var(--st-line)] bg-[var(--st-card)] text-[var(--st-sub)] hover:bg-[var(--st-card-hover)]'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="font-semibold">6-DoF 机械臂</span>
+                      <span className={`h-1.5 w-1.5 rounded-full ${carrier === 'arm' ? 'bg-[var(--st-accent)]' : 'bg-[var(--st-mute)]'}`} />
+                    </div>
+                    <div className="mt-0.5 font-mono text-[9.5px] opacity-80">解析逆解 · 全向包络</div>
+                  </button>
+                </div>
+
+                {/* 2D Polar Orbit Radar + Vertical Telescopic Height Vernier */}
+                <PolarOrbitPad
+                  azimuthDeg={simPose.azimuthDeg}
+                  elevationDeg={simPose.elevationDeg}
+                  distanceM={simPose.distanceM}
+                  exhibitYawDeg={simPose.exhibitYawDeg}
+                  carrier={carrier}
+                  nbvSteps={nbvPlan?.steps}
+                  activeStepIndex={activeStep}
+                  onChangePose={(az, el) =>
+                    updateSimPose({
+                      azimuthDeg: az,
+                      elevationDeg: el,
+                      posture:
+                        carrier === 'snake'
+                          ? el >= 24
+                            ? 'raised'
+                            : 'low'
+                          : el >= 35
+                            ? 'overhead'
+                            : el >= 20
+                              ? 'mid'
+                              : 'low',
+                    })
+                  }
+                  onSelectStep={(idx) => {
+                    setPlaying(false)
+                    jumpToStep(idx)
+                  }}
+                />
+
+                {/* Core Action Bar: Single Shutter + NBV Plan */}
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    disabled={disabled || capturing || Boolean(autoProgress)}
+                    onClick={() => void handleSnapSingle()}
+                    className="st-btn-primary flex items-center justify-center gap-1.5 py-2 text-[11px]"
+                  >
+                    <Camera className="h-3.5 w-3.5" />
+                    {capturing ? '拍摄中…' : '快门拍 1 帧'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={planning || Boolean(autoProgress)}
+                    onClick={() => void handlePlanNbv()}
+                    className="st-btn-ghost flex items-center justify-center gap-1.5 py-2 text-[11px] font-semibold"
+                  >
+                    <Sparkles className="h-3.5 w-3.5 text-[var(--st-accent)]" />
+                    {planning ? '计算中…' : 'NBV 轨迹规划'}
+                  </button>
+                </div>
+
+                {/* Embodied-NBV Plan Summary & Auto-Capture */}
+                <div className="st-card space-y-2.5 p-3">
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--st-accent-ink)]">
+                      EMBODIED-NBV 自动规划
+                    </span>
+                    <label className="flex items-center gap-1.5 font-mono text-[10px] text-[var(--st-sub)]">
+                      视点数
+                      <input
+                        type="number"
+                        min={2}
+                        max={24}
+                        value={budget}
+                        onChange={(e) => setBudget(Number(e.target.value))}
+                        className="st-input w-12 px-1 py-0.5 text-center font-mono text-[10.5px]"
+                      />
+                    </label>
+                  </div>
+
+                  {nbvPlan ? (
+                    <div className="space-y-2">
+                      <div className="grid grid-cols-3 gap-1.5 text-center font-mono text-[10.5px] tabular-nums">
+                        <div className="rounded-lg border border-[var(--st-line)] bg-[var(--st-input)] p-1.5">
+                          <div className="text-[9px] text-[var(--st-sub)]">预期覆盖</div>
+                          <div className="font-bold text-[var(--st-lime)]">
+                            {(nbvPlan.final_surface_recall * 100).toFixed(1)}%
+                          </div>
+                        </div>
+                        <div className="rounded-lg border border-[var(--st-line)] bg-[var(--st-input)] p-1.5">
+                          <div className="text-[9px] text-[var(--st-sub)]">背面 07 靶</div>
+                          <div className="font-bold text-[var(--st-accent-ink)]">
+                            {(nbvPlan.final_badge_recall * 100).toFixed(1)}%
+                          </div>
+                        </div>
+                        <div className="rounded-lg border border-[var(--st-line)] bg-[var(--st-input)] p-1.5">
+                          <div className="text-[9px] text-[var(--st-sub)]">运动代价</div>
+                          <div className="font-bold text-[var(--st-ice)]">
+                            {nbvPlan.total_motion_cost.toFixed(2)}
+                          </div>
+                        </div>
+                      </div>
+
+                      {autoProgress ? (
+                        <div className="space-y-1.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              cancelAutoRef.current = true
+                            }}
+                            className="st-btn-danger flex w-full items-center justify-center gap-1.5 py-2 font-mono text-[11px] font-semibold"
+                          >
+                            <Square className="h-3 w-3 fill-current" />
+                            中止巡检连拍 ({autoProgress.current}/{autoProgress.total})
+                          </button>
+                          <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--st-line)]">
+                            <div
+                              className="h-full rounded-full bg-[var(--st-lime)] transition-all duration-300"
+                              style={{ width: `${(autoProgress.current / autoProgress.total) * 100}%` }}
+                            />
+                          </div>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={disabled}
+                          onClick={() => void handleAutoCaptureSequence()}
+                          className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-[var(--st-lime)]/45 bg-[var(--st-lime-soft)] py-2 text-[11px] font-semibold text-[var(--st-lime)] transition hover:brightness-110 disabled:opacity-40"
+                        >
+                          <Camera className="h-3.5 w-3.5" />
+                          沿轨迹一键自动巡检连拍 ({nbvPlan.steps.length} 帧)
+                        </button>
+                      )}
+
+                      {overlapPct !== null && (
+                        <div className="flex items-center justify-between rounded-lg border border-[var(--st-line)] bg-[var(--st-input)] px-2.5 py-1.5 font-mono text-[10px]">
+                          <span className="text-[var(--st-sub)]">当前站 SfM 共视重叠</span>
+                          <span
+                            className={`font-semibold tabular-nums ${
+                              overlapPct >= 30 && overlapPct <= 60
+                                ? 'text-[var(--st-lime)]'
+                                : overlapPct < 30
+                                  ? 'text-[var(--st-danger)]'
+                                  : 'text-[var(--st-accent-ink)]'
+                            }`}
+                          >
+                            {overlapPct}% ({overlapPct >= 30 && overlapPct <= 60 ? '安全窗内' : overlapPct < 30 ? '偏低' : '冗余'})
+                          </span>
+                        </div>
+                      )}
+
+                      <div className="flex items-center justify-between gap-1 rounded-lg border border-[var(--st-line)] bg-[var(--st-input)] p-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPlaying(false)
+                            jumpToStep(activeStep - 1)
+                          }}
+                          className="inline-flex items-center gap-0.5 rounded-md px-2 py-1 text-[10.5px] text-[var(--st-sub)] hover:text-[var(--st-ink)]"
+                        >
+                          <ChevronLeft className="h-3.5 w-3.5" />
+                          上一步
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setPlaying((p) => !p)}
+                          className="inline-flex items-center gap-1 rounded-md bg-[var(--st-card-hover)] px-2.5 py-1 text-[10.5px] font-medium text-[var(--st-ink)]"
+                        >
+                          {playing ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
+                          {playing ? '暂停' : '轨迹巡航'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPlaying(false)
+                            jumpToStep(activeStep + 1)
+                          }}
+                          className="inline-flex items-center gap-0.5 rounded-md px-2 py-1 text-[10.5px] text-[var(--st-sub)] hover:text-[var(--st-ink)]"
+                        >
+                          下一步
+                          <ChevronRight className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="text-[11px] leading-relaxed text-[var(--st-sub)]">
+                      点击上方「NBV 轨迹规划」自动计算最优多视角路径，再一键自动连拍即可完成全向无盲区采集。
+                    </p>
+                  )}
+                </div>
+
+                {/* Collapsible Advanced Kinematics & Hardware Telemetry */}
+                <div className="st-card overflow-hidden">
+                  <button
+                    type="button"
+                    onClick={() => setAdvancedOpen((v) => !v)}
+                    className="flex w-full items-center justify-between px-3 py-2 text-[11px] font-medium text-[var(--st-sub)] hover:text-[var(--st-ink)]"
+                  >
+                    <span className="inline-flex items-center gap-1.5">
+                      <SlidersHorizontal className="h-3.5 w-3.5 text-[var(--st-ice)]" />
+                      高级运动学微调 &amp; 硬件遥测
+                    </span>
+                    {advancedOpen ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+                  </button>
+
+                  {advancedOpen && (
+                    <div className="space-y-2.5 border-t border-[var(--st-line)] p-3">
+                      <div className="flex justify-end">
+                        <button
+                          type="button"
+                          onClick={() => cameraRef.current?.resetCamera()}
+                          className="inline-flex items-center gap-1 font-mono text-[10px] text-[var(--st-sub)] hover:text-[var(--st-ink)]"
+                        >
+                          <RotateCcw className="h-3 w-3" />
+                          重置观察视角 (R)
+                        </button>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2.5">
+                        <label className="block space-y-1">
+                          <div className="flex justify-between text-[10.5px] text-[var(--st-sub)]">
+                            <span>工作距 R</span>
+                            <span className="font-mono text-[var(--st-ink)] tabular-nums">{simPose.distanceM.toFixed(2)}m</span>
+                          </div>
+                          <input
+                            type="range"
+                            min={0.55}
+                            max={1.35}
+                            step={0.02}
+                            value={simPose.distanceM}
+                            onChange={(e) => updateSimPose({ distanceM: Number(e.target.value) })}
+                            className="st-slider"
+                          />
+                        </label>
+                        <label className="block space-y-1">
+                          <div className="flex justify-between text-[10.5px] text-[var(--st-sub)]">
+                            <span>展品旋转</span>
+                            <span className="font-mono text-[var(--st-ink)] tabular-nums">{simPose.exhibitYawDeg}°</span>
+                          </div>
+                          <input
+                            type="range"
+                            min={-180}
+                            max={180}
+                            step={5}
+                            value={simPose.exhibitYawDeg}
+                            onChange={(e) => updateSimPose({ exhibitYawDeg: Number(e.target.value) })}
+                            className="st-slider"
+                          />
+                        </label>
+                      </div>
+
+                      <div className="grid grid-cols-3 gap-1.5">
+                        {teleLabels.map((lbl, idx) => {
+                          const val = teleValues[idx] ?? 0
+                          const pct = Math.min(100, Math.max(8, ((val + 180) / 360) * 100))
+                          return (
+                            <div key={lbl} className="rounded-lg border border-[var(--st-line)] bg-[var(--st-input)] px-2 py-1">
+                              <div className="flex items-center justify-between font-mono text-[8.5px] text-[var(--st-sub)]">
+                                <span>{lbl.split(' ')[0]}</span>
+                                <span className="text-[var(--st-ink)] tabular-nums">{val.toFixed(0)}</span>
+                              </div>
+                              <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-[var(--st-line)]">
+                                <div
+                                  className="h-full rounded-full"
+                                  style={{
+                                    width: `${pct}%`,
+                                    background: carrier === 'arm' ? 'var(--st-accent)' : 'var(--st-ice)',
+                                  }}
+                                />
+                              </div>
+                            </div>
+                          )
+                        })}
+                      </div>
+
+                      <label className="block">
+                        <span className="font-mono text-[9.5px] text-[var(--st-sub)]">外挂自定义 GLB 载体 URL（可选）</span>
+                        <input
+                          type="text"
+                          value={customRobotGlbUrl ?? ''}
+                          onChange={(e) => setCustomRobotGlbUrl(e.target.value.trim() || null)}
+                          placeholder="留空使用内置 STM32 小车 / 6-DoF 机械臂"
+                          className="st-input mt-1 w-full px-2.5 py-1 font-mono text-[10px]"
+                        />
+                      </label>
+                    </div>
+                  )}
+                </div>
+              </>
+            ) : (
+              <IngestPanel sceneId={sceneId} disabled={disabled} />
+            )}
+          </>
+        )}
+
+        {/* ════════════ STEP 2: QC & FREEZE REVISION ════════════ */}
+        {workflowStep === 2 && (
+          <>
+            <div className="st-card space-y-3 p-3.5">
+              <div className="flex items-center justify-between">
+                <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--st-ice)]">
+                  STEP 02 · 视角质检与批次冻结
+                </span>
+                <span className="font-mono text-[10px] text-[var(--st-sub)] tabular-nums">
+                  {selectedAssetIds.length}/{assets.length} 已选
+                </span>
+              </div>
+              <p className="text-[11px] leading-relaxed text-[var(--st-sub)]">
+                将当前已采集的图像冻结为不可变数据版本（Revision），确保后续点云融合与 3DGS 训练实验完全可复现。
+              </p>
+
+              <div className="grid grid-cols-2 gap-2 font-mono text-[10.5px] tabular-nums">
+                <div className="rounded-lg border border-[var(--st-line)] bg-[var(--st-input)] p-2">
+                  <div className="text-[9.5px] text-[var(--st-sub)]">素材帧充足度</div>
+                  <div className={`mt-0.5 font-bold ${assets.length >= 6 ? 'text-[var(--st-lime)]' : 'text-[var(--st-accent-ink)]'}`}>
+                    {assets.length} 帧 · {assets.length >= 6 ? '满足重建' : '建议 ≥ 6 帧'}
+                  </div>
+                </div>
+                <div className="rounded-lg border border-[var(--st-line)] bg-[var(--st-input)] p-2">
+                  <div className="text-[9.5px] text-[var(--st-sub)]">体素空间覆盖</div>
+                  <div className="mt-0.5 font-bold text-[var(--st-ice)]">
+                    {voxelReport ? `${voxelReport.coveragePct.toFixed(0)}%` : '待扫描'}
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  disabled={assets.length === 0}
+                  onClick={() => setSelectedAssetIds(assets.map((a) => a.asset_id))}
+                  className="st-btn-ghost flex-1 py-2 text-[11px] font-medium"
+                >
+                  全选全部 ({assets.length})
+                </button>
+                <button
+                  type="button"
+                  disabled={selectedAssetIds.length === 0}
+                  onClick={() => setSelectedAssetIds([])}
+                  className="st-btn-ghost px-3 py-2 text-[11px]"
+                >
+                  清空
+                </button>
+              </div>
+
+              <button
+                type="button"
+                disabled={disabled || selectedAssetIds.length === 0}
+                onClick={async () => {
+                  await onFreezeRevision()
+                  setWorkflowStep(3)
+                }}
+                className="st-btn-primary flex w-full items-center justify-center gap-1.5 py-2.5 text-xs"
+              >
+                <CheckSquare className="h-3.5 w-3.5" />
+                冻结 {selectedAssetIds.length} 帧为新批次 v{revisions.length + 1} 并前往重建
+              </button>
+            </div>
+
+            {/* Existing Frozen Revisions */}
+            <div className="st-card space-y-2 p-3">
+              <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--st-sub)]">
+                <span>历史冻结批次 ({revisions.length})</span>
+              </div>
+              {revisions.length === 0 ? (
+                <p className="py-3 text-center text-[11px] text-[var(--st-mute)]">
+                  尚未冻结批次。点击上方按钮即可一键创建 v1。
+                </p>
+              ) : (
+                <div className="space-y-1.5">
+                  {revisions.map((rev) => {
+                    const isRev = rev.revision_id === currentRevId
+                    return (
+                      <div
+                        key={rev.revision_id}
+                        className={`flex items-center justify-between rounded-xl border px-3 py-2 transition ${
+                          isRev
+                            ? 'border-[var(--st-accent)] bg-[var(--st-accent-soft)]'
+                            : 'border-[var(--st-line)] bg-[var(--st-input)]'
+                        }`}
+                      >
+                        <div>
+                          <div className="font-mono text-xs font-semibold">v{rev.version}</div>
+                          <div className="font-mono text-[10px] text-[var(--st-sub)]">
+                            {rev.asset_ids.length} 帧 · {rev.layout_key || '默认布局'}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setActiveRevisionId(rev.revision_id)
+                            setWorkflowStep(3)
+                          }}
+                          className="st-btn-ghost inline-flex items-center gap-1 px-2.5 py-1 text-[10.5px] font-medium"
+                        >
+                          去重建 <ArrowRight className="h-3 w-3" />
+                        </button>
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
+            </div>
+          </>
+        )}
+
+        {/* ════════════ STEP 3: RECONSTRUCTION DISPATCH ════════════ */}
+        {workflowStep === 3 && (
+          <>
+            <form onSubmit={(e) => void handleSubmitJob(e)} className="st-card space-y-2.5 p-3">
+              <div className="flex items-center justify-between">
+                <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--st-accent-ink)]">
+                  STEP 03 · 3D 重建引擎调度
+                </span>
+                <Cpu className="h-3.5 w-3.5 text-[var(--st-ice)]" />
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <label className="block text-[10.5px] text-[var(--st-sub)]">数据批次版本</label>
+                  <span className="rounded-md border border-[var(--st-accent)]/35 bg-[var(--st-accent-soft)] px-1.5 py-0.5 font-mono text-[9.5px] text-[var(--st-accent-ink)]">
+                    目标样件：{currentPresetLabel}
+                  </span>
+                </div>
+                <select
+                  value={currentRevId}
+                  onChange={(e) => setActiveRevisionId(e.target.value)}
+                  className="st-input mt-1 w-full px-2.5 py-1.5 text-[11px]"
+                >
+                  {revisions.length === 0 ? (
+                    <option value="">请先在「② 冻结」创建批次</option>
+                  ) : (
+                    revisions.map((r) => (
+                      <option key={r.revision_id} value={r.revision_id}>
+                        v{r.version} · {r.asset_ids.length} 帧 · {r.layout_key || '默认布局'}
+                      </option>
+                    ))
+                  )}
+                </select>
+              </div>
+
+              {/* Clean Visual Recipe Cards */}
+              <div className="space-y-1.5">
+                <label className="block text-[10.5px] text-[var(--st-sub)]">选择重建引擎配方</label>
+                <div className="space-y-1.5">
+                  {selectableRecipes.slice(0, 4).map((r) => {
+                    const active = selectedRecipeId === r.recipe_id
+                    const tier =
+                      r.min_vram_gb === 0
+                        ? 'CPU / 极速'
+                        : r.min_vram_gb <= 8
+                          ? `${r.min_vram_gb}GB · 本地 4060`
+                          : `${r.min_vram_gb}GB+ · 云端 H200`
+                    return (
+                      <button
+                        key={r.recipe_id}
+                        type="button"
+                        onClick={() => setSelectedRecipeId(r.recipe_id)}
+                        className={`flex w-full items-center justify-between rounded-xl border px-2.5 py-2 text-left transition ${
+                          active
+                            ? 'border-[var(--st-accent)] bg-[var(--st-accent-soft)]'
+                            : 'border-[var(--st-line)] bg-[var(--st-input)] hover:border-[var(--st-line-strong)]'
+                        }`}
+                      >
+                        <div className="min-w-0 pr-2">
+                          <div className="truncate text-[11px] font-semibold">{r.name}</div>
+                          <div className="font-mono text-[9.5px] text-[var(--st-sub)]">
+                            输出：{recipeOutputLabel(r.job_kind)}
+                          </div>
+                        </div>
+                        <span className="shrink-0 rounded-md border border-[var(--st-line)] bg-[var(--st-card)] px-1.5 py-0.5 font-mono text-[9.5px] text-[var(--st-ice)]">
+                          {tier}
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={disabled || jobBusy || !currentRevId}
+                className="st-btn-primary flex w-full items-center justify-center gap-1.5 py-2 text-xs"
+              >
+                <Play className="h-3.5 w-3.5" />
+                提交至算力调度队列
+              </button>
+            </form>
+
+            {/* Friendly Demo Fallback when jobs are queued without a local GPU worker */}
+            <div className="st-card space-y-2 p-3">
+              <div className="flex items-center justify-between font-mono text-[10px] text-[var(--st-lime)]">
+                <span>⚡ 现场答辩 / 无 GPU 实时演练</span>
+                {hasQueuedJobs && <span className="text-[var(--st-accent-ink)]">检测到排队作业</span>}
+              </div>
+              <p className="text-[10.5px] leading-relaxed text-[var(--st-sub)]">
+                本地演示模式若未挂起后台 GPU Worker，可直接一键装载内置高精度标定成果进入「④ 成果验收」：
+              </p>
+              <div className="grid grid-cols-2 gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => onDemoPreview('point_cloud')}
+                  className="st-btn-ghost py-1.5 text-[10.5px] font-medium"
+                >
+                  演练装载点云 .GLB
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onDemoPreview('splat')}
+                  className="st-btn-ghost py-1.5 text-[10.5px] font-medium text-[var(--st-accent-ink)]"
+                >
+                  演练装载 3DGS .SOG
+                </button>
+              </div>
+            </div>
+
+            {/* Job Queue List (with crisp high-contrast cancel & badges) */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--st-sub)]">
+                <span>调度队列与产物</span>
+                <span>{jobs.length} runs</span>
+              </div>
+              {jobs.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-[var(--st-line)] p-4 text-center font-mono text-[10.5px] text-[var(--st-mute)]">
+                  尚无作业记录
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {jobs.map((job) => {
+                    const isSelected = selectedRunByKind[job.job_kind] === job.job_id
+                    const statusStyle =
+                      job.status === 'succeeded'
+                        ? 'border-[var(--st-lime)]/45 bg-[var(--st-lime-soft)] text-[var(--st-lime)]'
+                        : job.status === 'failed'
+                          ? 'border-[var(--st-danger-border)] bg-[var(--st-danger-soft)] text-[var(--st-danger)]'
+                          : job.status === 'running'
+                            ? 'border-[var(--st-ice)]/45 bg-[var(--st-ice-soft)] text-[var(--st-ice)]'
+                            : 'border-[var(--st-line-strong)] bg-[var(--st-card)] text-[var(--st-sub)]'
+                    return (
+                      <div
+                        key={job.job_id}
+                        className={`rounded-xl border p-2.5 ${
+                          isSelected
+                            ? 'border-[var(--st-accent)] bg-[var(--st-accent-soft)]'
+                            : 'border-[var(--st-line)] bg-[var(--st-card)]'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-mono text-[11px] font-semibold">
+                            #{job.run_number} · {jobKindLabel(job.job_kind)}
+                          </span>
+                          <span className={`rounded-full border px-2 py-0.5 font-mono text-[9.5px] font-medium ${statusStyle}`}>
+                            {job.status === 'succeeded'
+                              ? '已完成'
+                              : job.status === 'queued'
+                                ? '等待 Worker'
+                                : job.status === 'running'
+                                  ? `计算中 ${job.progress_pct}%`
+                                  : job.status}
+                          </span>
+                        </div>
+                        <div className="mt-1 flex items-center justify-between gap-2 font-mono text-[10px] text-[var(--st-sub)]">
+                          <span className="truncate">{job.recipe_id}</span>
+                          {typeof job.metrics?.exhibit_label === 'string' && (
+                            <span className="shrink-0 rounded border border-[var(--st-line)] bg-[var(--st-input)] px-1.5 py-0.2 text-[9px] text-[var(--st-ice)]">
+                              {job.metrics.exhibit_label}
+                            </span>
+                          )}
+                        </div>
+
+                        {job.status === 'succeeded' && formatMetricChips(job).length > 0 && (
+                          <div className="mt-1.5 flex flex-wrap gap-1">
+                            {formatMetricChips(job).map((chip) => (
+                              <span
+                                key={chip}
+                                className="rounded-md border border-[var(--st-lime)]/30 bg-[var(--st-lime-soft)] px-1.5 py-0.5 font-mono text-[9.5px] text-[var(--st-lime)] tabular-nums"
+                              >
+                                {chip}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+
+                        {job.artifacts.length > 0 && (
+                          <div className="mt-2 flex flex-wrap gap-1.5">
+                            {job.artifacts.map((art) => (
+                              <a
+                                key={art.artifact_id}
+                                href={art.download_url}
+                                className="inline-flex items-center gap-1 rounded-md border border-[var(--st-line)] bg-[var(--st-input)] px-2 py-0.5 font-mono text-[10px] text-[var(--st-sub)] hover:text-[var(--st-ink)]"
+                              >
+                                <Download className="h-2.5 w-2.5" />
+                                {art.filename}
+                              </a>
+                            ))}
+                          </div>
+                        )}
+
+                        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                          {job.status === 'succeeded' && (
+                            <button
+                              type="button"
+                              onClick={() => onInspectJob(job)}
+                              className="st-btn-primary px-2.5 py-1 text-[10px]"
+                            >
+                              {isSelected ? '正在检视' : '装载并验收'}
+                            </button>
+                          )}
+                          {(job.status === 'succeeded' || job.status === 'failed') && !disabled && (
+                            <button
+                              type="button"
+                              onClick={() => void handleRerun(job.job_id)}
+                              className="st-btn-ghost inline-flex items-center gap-1 px-2 py-1 text-[10px]"
+                            >
+                              <RefreshCw className="h-2.5 w-2.5" />
+                              重跑
+                            </button>
+                          )}
+                          {job.status === 'queued' && !disabled && (
+                            <button
+                              type="button"
+                              onClick={() => void handleCancel(job.job_id)}
+                              className="st-btn-danger inline-flex items-center gap-1 px-2.5 py-1 text-[10px] font-medium"
+                            >
+                              <XCircle className="h-3 w-3" />
+                              取消排队
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
+            </div>
+          </>
+        )}
+
+        {/* ════════════ STEP 4: INSPECTION, FLYTHROUGH & ACADEMIC EXPORT ════════════ */}
+        {workflowStep === 4 && (
+          <>
+            {inspectedJob && (
+              <div className="st-card space-y-2.5 p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--st-accent-ink)]">
+                    ACTIVE RESULT · #{inspectedJob.run_number} {jobKindLabel(inspectedJob.job_kind)}
+                  </span>
+                  <span className="rounded-full border border-[var(--st-lime)]/40 bg-[var(--st-lime-soft)] px-2 py-0.5 font-mono text-[9px] text-[var(--st-lime)]">
+                    已验收就绪
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-2 font-mono text-[10.5px] text-[var(--st-sub)]">
+                  <span className="truncate">配方：{inspectedJob.recipe_id}</span>
+                  {typeof inspectedJob.metrics?.exhibit_label === 'string' && (
+                    <span className="shrink-0 rounded-md border border-[var(--st-accent)]/35 bg-[var(--st-accent-soft)] px-1.5 py-0.5 text-[9.5px] text-[var(--st-accent-ink)]">
+                      {inspectedJob.metrics.exhibit_label}
+                    </span>
+                  )}
+                </div>
+                {formatMetricChips(inspectedJob).length > 0 && (
+                  <div className="grid grid-cols-3 gap-1.5 text-center font-mono tabular-nums">
+                    {formatMetricChips(inspectedJob).map((chip) => (
+                      <div
+                        key={chip}
+                        className="rounded-lg border border-[var(--st-line)] bg-[var(--st-input)] px-1.5 py-1.5 text-[10px] font-semibold text-[var(--st-ink)]"
+                      >
+                        {chip}
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {inspectedJob.artifacts.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {inspectedJob.artifacts.map((art) => (
+                      <a
+                        key={art.artifact_id}
+                        href={art.download_url}
+                        className="inline-flex items-center gap-1 rounded-md border border-[var(--st-line)] bg-[var(--st-input)] px-2 py-0.5 font-mono text-[9.5px] text-[var(--st-sub)] hover:text-[var(--st-ink)]"
+                      >
+                        <Download className="h-2.5 w-2.5" />
+                        {art.filename}
+                      </a>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="st-card space-y-2.5 p-3">
+              <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--st-lime)]">
+                STEP 04 · 多模态视口检视
+              </div>
+              <div className="grid grid-cols-3 gap-1.5">
+                {(
+                  [
+                    ['sim', '双载体台'],
+                    ['point_cloud', '点云 GLB'],
+                    ['splat', '3DGS 漫游'],
+                  ] as const
+                ).map(([m, label]) => (
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() => setViewportMode(m)}
+                    className={`rounded-xl border py-2 text-[11px] font-semibold transition ${
+                      viewportMode === m
+                        ? 'st-pill-active border-transparent'
+                        : 'border-[var(--st-line)] bg-[var(--st-input)] text-[var(--st-sub)] hover:text-[var(--st-ink)]'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Nerfstudio / SuperSplat Style Camera Flythrough */}
+            <div className="st-card space-y-2.5 p-3">
+              <div className="flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--st-ice)]">
+                  <Film className="h-3.5 w-3.5" />
+                  CAMERA PATH FLYTHROUGH
+                </span>
+                <span className="font-mono text-[9.5px] text-[var(--st-mute)]">SPLINE ORBIT</span>
+              </div>
+              <p className="text-[11px] leading-relaxed text-[var(--st-sub)]">
+                一键启动电影级样条相机漫游，自动双高度环绕展示三维几何与体素覆盖结构（仅在仿真视口生效）。
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  if (viewportMode !== 'sim') setViewportMode('sim')
+                  setFlythroughPlaying(!flythroughPlaying)
+                }}
+                className={`flex w-full items-center justify-center gap-1.5 py-2 text-xs font-semibold ${
+                  flythroughPlaying ? 'st-btn-danger' : 'st-btn-primary'
+                }`}
+              >
+                {flythroughPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+                {flythroughPlaying ? '停止相机轨迹漫游' : '启动电影级轨迹漫游'}
+              </button>
+            </div>
+
+            {/* Academic Data Export (Nerfstudio transforms.json + Voxel Report) */}
+            <div className="st-card space-y-2.5 p-3">
+              <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--st-accent-ink)]">
+                <FileJson className="h-3.5 w-3.5" />
+                学术标准协议导出
+              </div>
+              <p className="text-[11px] leading-relaxed text-[var(--st-sub)]">
+                实时解算当前采样机位的 4×4 相机外参矩阵与针孔内参，直接对接 Nerfstudio / COLMAP / 3DGS 官方训练管线。
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  const data = buildNerfstudioTransformsJson({
+                    sceneTitle: scene.title,
+                    fovDeg: cameraFov,
+                    assets,
+                    nbvPlan,
+                  })
+                  triggerJsonDownload('transforms.json', data)
+                  toast.success(`已导出标准 transforms.json（${data.frames.length} 组相机外参矩阵）`)
+                }}
+                className="st-btn-ghost flex w-full items-center justify-center gap-1.5 py-2 text-[11px] font-semibold"
+              >
+                <Download className="h-3.5 w-3.5 text-[var(--st-ice)]" />
+                导出 Nerfstudio / COLMAP transforms.json
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  const rep = buildCoverageReportJson({
+                    sceneTitle: scene.title,
+                    carrier,
+                    occlusionMode,
+                    voxelReport,
+                    nbvPlan,
+                  })
+                  triggerJsonDownload('xingshi-lingjing-spatial-report.json', rep)
+                  toast.success('已导出体素覆盖率与 NBV 空间评估报告')
+                }}
+                className="st-btn-ghost flex w-full items-center justify-center gap-1.5 py-2 text-[11px] font-medium"
+              >
+                <Download className="h-3.5 w-3.5 text-[var(--st-lime)]" />
+                导出体素覆盖与遮挡压测报告 (.json)
+              </button>
+            </div>
+
+            {isAdmin && !disabled && (
+              <button
+                type="button"
+                onClick={() => void onPublishShowcase()}
+                className="st-btn-primary flex w-full items-center justify-center gap-1.5 py-2.5 text-xs"
+              >
+                <Globe className="h-3.5 w-3.5" />
+                发布至免登录公开展厅
+              </button>
+            )}
+          </>
+        )}
+      </div>
+
+      {/* ── Smart Guided Next-Step Footer Bar ── */}
+      {workflowStep === 1 && (
+        <div className="border-t border-[var(--st-line)] bg-[var(--st-card)] px-3.5 py-2.5">
+          {assets.length > 0 ? (
+            <button
+              type="button"
+              onClick={() => {
+                if (selectedAssetIds.length === 0) {
+                  setSelectedAssetIds(assets.map((a) => a.asset_id))
+                }
+                setWorkflowStep(2)
+              }}
+              className="st-btn-primary flex w-full items-center justify-between px-3 py-2 text-[11px]"
+            >
+              <span>已入库 {assets.length} 帧素材</span>
+              <span className="inline-flex items-center gap-1 font-semibold">
+                下一步：质检冻结 <ArrowRight className="h-3.5 w-3.5" />
+              </span>
+            </button>
+          ) : (
+            <div className="flex items-center justify-between font-mono text-[10px] text-[var(--st-sub)]">
+              <span>① 先快门拍几帧或一键 NBV 连拍</span>
+              <button
+                type="button"
+                onClick={() => setWorkflowStep(3)}
+                className="text-[var(--st-ice)] hover:underline"
+              >
+                已有批次？跳过 →
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}

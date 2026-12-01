@@ -34,4 +34,34 @@ describe('useStudioStore', () => {
     useStudioStore.getState().setCarrier('snake')
     expect(useStudioStore.getState().simPose.posture).toBe('low')
   })
+
+  it('manages studio visual controls and clears hovered pose on scene switch', () => {
+    const store = useStudioStore.getState()
+    expect(store.studioTheme).toBe('obsidian')
+
+    store.setStudioTheme('ceramic')
+    store.setSimExhibitPreset('cad')
+    store.setSimLightingPreset('gallery')
+    store.setSimCameraView('eye')
+    store.setHoveredAssetPose({ azimuthDeg: 90, elevationDeg: 25, distanceM: 0.9, label: 'frame-1' })
+
+    const updated = useStudioStore.getState()
+    expect(updated.studioTheme).toBe('ceramic')
+    expect(updated.simExhibitPreset).toBe('cad')
+    expect(updated.simLightingPreset).toBe('gallery')
+    expect(updated.simCameraView).toBe('eye')
+    expect(updated.hoveredAssetPose?.label).toBe('frame-1')
+
+    store.setActiveSceneId('scene_next')
+    expect(useStudioStore.getState().hoveredAssetPose).toBeNull()
+  })
+
+  it('defaults applicationsTheme to mist blue and supports white/black switching', () => {
+    const store = useStudioStore.getState()
+    expect(store.applicationsTheme).toBe('mist')
+    store.setApplicationsTheme('ceramic')
+    expect(useStudioStore.getState().applicationsTheme).toBe('ceramic')
+    store.setApplicationsTheme('obsidian')
+    expect(useStudioStore.getState().applicationsTheme).toBe('obsidian')
+  })
 })

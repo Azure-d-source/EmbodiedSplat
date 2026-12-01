@@ -1,0 +1,50 @@
+{
+  "statusNote": "本地 RTX 4060 与 CPU 已验证实测（第二轮云端 H200 全量作业待回传）",
+  "cheese25": {
+    "title": "自建实拍 25 帧 · DA3 保边初始化消融 (Brush 400 steps)",
+    "source": "evidence/cheese25-brush-400/summary.csv",
+    "step": 400,
+    "arms": [
+      {
+        "arm": "a0-colmap",
+        "label": "A0 · 纯 COLMAP 稀疏初始化",
+        "psnr_db": 19.73,
+        "ssim": 0.8904,
+        "strong_edge_mae": 0.0434,
+        "views_with_strong_edges": 3
+      },
+      {
+        "arm": "a1-da3",
+        "label": "A1 · DA3-BASE 稠密几何注入",
+        "psnr_db": 23.43,
+        "ssim": 0.9207,
+        "strong_edge_mae": 0.0355,
+        "views_with_strong_edges": 3
+      },
+      {
+        "arm": "a2-da3-filtered",
+        "label": "A2 · DA3 保边滤波净化",
+        "psnr_db": 22.23,
+        "ssim": 0.9146,
+        "strong_edge_mae": 0.0372,
+        "views_with_strong_edges": 3
+      }
+    ]
+  },
+  "nbv16": {
+    "title": "双载体 Embodied-NBV 16 视点主动规划对比 (CPU 验证)",
+    "source": "evidence/idea2/nbv16-cpu.csv",
+    "rows": [
+      { "layout": "sim_corner", "policy": "arm_fixed16", "carrier": "arm", "label": "机械臂 · 等距 16", "recall": 0.9295, "badge": 0.9433, "top": 0.8233, "cost": 10.0377 },
+      { "layout": "sim_corner", "policy": "arm_nbv16", "carrier": "arm", "label": "机械臂 · NBV 16", "recall": 0.9621, "badge": 0.9981, "top": 0.9337, "cost": 9.0075 },
+      { "layout": "sim_corner", "policy": "snake_low16", "carrier": "snake", "label": "小车 · 纯低姿 16", "recall": 0.7066, "badge": 0.9036, "top": 0.1483, "cost": 12.1737 },
+      { "layout": "sim_corner", "policy": "snake_mixed16", "carrier": "snake", "label": "小车 · 双高度 16", "recall": 0.8081, "badge": 0.9244, "top": 0.4388, "cost": 10.6567 },
+      { "layout": "sim_corner", "policy": "snake_nbv16", "carrier": "snake", "label": "小车 · NBV 16", "recall": 0.8217, "badge": 0.9414, "top": 0.4891, "cost": 10.5721 },
+      { "layout": "sim_r7", "policy": "arm_fixed16", "carrier": "arm", "label": "机械臂 · 等距 16", "recall": 0.9297, "badge": 0.9433, "top": 0.8242, "cost": 10.0377 },
+      { "layout": "sim_r7", "policy": "arm_nbv16", "carrier": "arm", "label": "机械臂 · NBV 16", "recall": 0.9577, "badge": 0.9830, "top": 0.9177, "cost": 8.7719 },
+      { "layout": "sim_r7", "policy": "snake_low16", "carrier": "snake", "label": "小车 · 纯低姿 16", "recall": 0.7080, "badge": 0.9036, "top": 0.1502, "cost": 12.1737 },
+      { "layout": "sim_r7", "policy": "snake_mixed16", "carrier": "snake", "label": "小车 · 双高度 16", "recall": 0.8147, "badge": 0.9244, "top": 0.4568, "cost": 10.6567 },
+      { "layout": "sim_r7", "policy": "snake_nbv16", "carrier": "snake", "label": "小车 · NBV 16", "recall": 0.8200, "badge": 0.9452, "top": 0.4952, "cost": 9.6067 }
+    ]
+  }
+}

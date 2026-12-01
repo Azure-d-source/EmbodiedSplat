@@ -1,0 +1,47 @@
+name: "🐛 缺陷反馈（Bug Report）"
+description: 反馈算法异常、重建质量退化、前端交互或后端 API 缺陷
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢帮助完善 **行视棱境（EmbodiedSplat）**！请尽量提供最小可复现信息与运行环境。
+  - type: dropdown
+    id: module
+    attributes:
+      label: 所属模块
+      options:
+        - Embodied-NBV 视角规划 (src/workers/embodied_nbv.py)
+        - DA3 保边净化与 Sim3 注入 (src/workers/da3_to_colmap_init.py)
+        - 3DGS 重建与 SOG 压缩 (Brush / DN-Splatter / SplatTransform)
+        - 统一 v2 后端与算力代理 (src/backend / src/engines / src/worker_agent)
+        - Web 空间视觉工作台与公开展厅 (src/web)
+        - 实体小车硬件或仿真模型
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: 现象描述
+      description: 清晰描述实际现象与预期结果。
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: 复现步骤与输入配置
+      description: 请附上执行命令、数据集/批次规模（如 16/32 帧）、模型配方或截图。
+      placeholder: |
+        1. 启动命令 / 页面路由：
+        2. 输入素材与参数：
+        3. 错误日志或渲染截图：
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: 运行环境
+      description: OS、Python/Node 版本、GPU 型号与显存（例如 Windows 11 / RTX 4060 8GB / H200）
+    validations:
+      required: true

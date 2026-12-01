@@ -1,4 +1,4 @@
-# EmbodiedSplat · 具身视界 视觉精细化训练与验收
+# 行视棱境 视觉精细化训练与验收
 
 **状态**　执行中（H200 Round 1 已完成 → 推进 Round 2 升级）　　**基线环境**　RTX 4060 Laptop 8 GB / 云端 H200、DA3-BASE、PyCOLMAP 4.2.1、Brush v0.3.0 / Splatfacto / Edge-Aware DN
 
