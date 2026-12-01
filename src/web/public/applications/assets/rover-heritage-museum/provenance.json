@@ -1,0 +1,29 @@
+{
+  "scenario_id": "rover-heritage-museum",
+  "dataset_name": "ETH3D Relief（历史建筑石刻浮雕立面）",
+  "paper_citation": "Schöps et al., ETH3D Multi-View Stereo Benchmark (CVPR 2017)",
+  "dataset_url": "https://huggingface.co/datasets/alexmkwizu/colmap-testing-dataset/tree/main/relief",
+  "input_views": 11,
+  "registered_views": 8,
+  "sparse_points": 1263,
+  "da3_views": 10,
+  "da3_points": 150000,
+  "da3_seconds": 4.565,
+  "glb_bytes": 2401220,
+  "brush_steps": 4500,
+  "gaussians": 7528,
+  "ply_bytes": 1778157,
+  "sog_bytes": 144004,
+  "compression_ratio": 12.35,
+  "seconds_by_stage": {
+    "prepare_images": 4.293,
+    "colmap": 3.102,
+    "brush_and_export": 102.827,
+    "sog": 2.634
+  },
+  "thumbs": [
+    "thumb-01.jpg",
+    "thumb-02.jpg",
+    "thumb-03.jpg"
+  ]
+}

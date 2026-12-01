@@ -368,6 +368,39 @@ class JobService:
             db.commit()
             return _to_job_data(job, repo.list_artifacts_for_job(job.job_id))
 
+    def delete_job(self, actor: AuthUserData, job_id: str) -> dict[str, Any]:
+        with self._session_factory() as db:
+            repo = PipelineRepository(db)
+            pair = repo.get_job_with_scene(job_id)
+            if pair is None or pair[1].team_id != actor.team_id:
+                raise DomainError(ErrorCode.JOB_NOT_FOUND, "未找到该作业。", http_status=404)
+            job, scene = pair
+            if scene.status == "archived":
+                raise DomainError(
+                    ErrorCode.SCENE_ARCHIVED,
+                    "已归档场景不可删除作业。",
+                    http_status=409,
+                )
+            if (
+                actor.role != "admin"
+                and scene.creator_id != actor.user_id
+                and job.submitter_id != actor.user_id
+            ):
+                raise DomainError(
+                    ErrorCode.PERM_FORBIDDEN,
+                    "仅作业提交者、场景创建者或管理员可删除重建记录。",
+                    http_status=403,
+                )
+            if job.status == "running":
+                raise DomainError(
+                    ErrorCode.JOB_NOT_RERUNNABLE,
+                    "运行中的作业暂不可直接删除，请等待完成或取消。",
+                    http_status=409,
+                )
+            repo.delete_job(job)
+            db.commit()
+            return {"deleted": True, "job_id": job_id}
+
     def get_job(self, actor: AuthUserData, job_id: str) -> JobRunData:
         with self._session_factory() as db:
             repo = PipelineRepository(db)

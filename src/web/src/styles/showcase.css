@@ -1896,12 +1896,174 @@
   color: var(--sh-gold);
 }
 
+/* Academic Paradigm Architecture Figure (Pavilion 04 Wings) */
+.sh-paradigm-fig {
+  margin: 0;
+  padding: 18px 20px;
+  border-radius: 18px;
+  border: 1px solid var(--sh-line);
+  background: var(--sh-card);
+  backdrop-filter: blur(18px);
+  box-shadow: var(--sh-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.sh-paradigm-fig__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+}
+.sh-paradigm-fig__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  color: var(--sh-gold);
+  font-weight: 700;
+}
+.sh-paradigm-fig__eyebrow i {
+  font-style: normal;
+  opacity: 0.5;
+}
+.sh-paradigm-fig__title {
+  margin: 4px 0 0;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--sh-ink);
+  line-height: 1.3;
+}
+.sh-paradigm-fig__sub {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  color: var(--sh-sub);
+  line-height: 1.5;
+}
+.sh-paradigm-fig__legend {
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--sh-line);
+  background: var(--sh-surface-2);
+  font-size: 10.5px;
+  color: var(--sh-sub);
+}
+.sh-paradigm-fig__canvas {
+  width: 100%;
+  overflow-x: auto;
+  border-radius: 12px;
+  border: 1px solid var(--sh-line);
+}
+.sh-paradigm-svg {
+  display: block;
+  width: 100%;
+  min-width: 760px;
+  height: auto;
+}
+.sh-fig-node rect {
+  transition: stroke 0.2s ease, fill 0.2s ease, stroke-width 0.2s ease;
+}
+.sh-frontier-card.is-linked {
+  border-color: var(--sh-gold) !important;
+  box-shadow: 0 14px 32px -18px color-mix(in srgb, var(--sh-gold) 70%, transparent);
+  transform: translateY(-2px);
+}
+
+/* 4× H200 Cluster Workload Bar + Multi-Scene Curtain Tabs */
+.sh-cluster-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.sh-cluster-cell {
+  padding: 13px 15px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--sh-gold) 28%, var(--sh-line));
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--sh-gold) 10%, var(--sh-surface-2)),
+    var(--sh-surface-2)
+  );
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.sh-cluster-cell span {
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  color: var(--sh-gold);
+}
+.sh-cluster-cell b {
+  font-family: var(--serif);
+  font-size: 19px;
+  line-height: 1.15;
+  color: var(--sh-ink);
+}
+.sh-cluster-cell small {
+  font-size: 11px;
+  color: var(--sh-sub);
+}
+
+.sh-curtain-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.sh-curtain-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 12px 15px;
+  border-radius: 14px;
+  border: 1px solid var(--sh-line);
+  background: var(--sh-card);
+  color: var(--sh-sub);
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.25s var(--ease-out);
+}
+.sh-curtain-tab:hover {
+  border-color: var(--sh-gold);
+  color: var(--sh-ink);
+  transform: translateY(-1px);
+}
+.sh-curtain-tab.on {
+  border-color: var(--sh-gold);
+  background: var(--sh-gold-soft);
+  color: var(--sh-ink);
+  box-shadow: 0 10px 24px -16px color-mix(in srgb, var(--sh-gold) 65%, transparent);
+}
+.sh-curtain-tab strong {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--sh-ink);
+}
+.sh-curtain-tab span {
+  font-size: 10px;
+  color: var(--sh-mute);
+}
+.sh-curtain-tab.on span {
+  color: var(--sh-gold);
+}
+.sh-curtain-sub {
+  display: block;
+  margin-top: 6px;
+  font-size: 10.5px;
+  color: var(--sh-sub);
+}
+
 /* ══ RESPONSIVE ═════════════════════════════════════════════════ */
 @media (max-width: 1240px) {
   .sh-vault-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .sh-modality-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .sh-plates-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .sh-contact-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .sh-cluster-strip,
+  .sh-curtain-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 1020px) {

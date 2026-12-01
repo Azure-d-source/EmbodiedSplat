@@ -3,6 +3,7 @@ import {
   ArrowUpRight,
   BarChart3,
   Box,
+  Cpu,
   Download,
   Eye,
   LayoutGrid,
@@ -172,7 +173,7 @@ export function LabPage() {
     { ext: '.GLB', count: '3 套点云骨架', color: '#0284c7', cabin: 'vault' as LabCabinId },
     { ext: '.PLY', count: '154–1001 MB 源权重', color: '#7c3aed', cabin: 'vault' as LabCabinId },
     { ext: '.MP4 + .WEBP', count: '环拍原片 + 50 采集帧', color: '#0d9488', cabin: 'vault' as LabCabinId },
-    { ext: 'H200 JSON', count: `${kpis.jobs} 作业 · ${kpis.slices} 切片`, color: '#ea580c', cabin: 'analytics' as LabCabinId },
+    { ext: '4× H200', count: `${kpis.jobs} 作业 · ${kpis.slices} 切片`, color: '#ea580c', cabin: 'analytics' as LabCabinId },
     { ext: 'DELTAS', count: `${deltas.length} 组配对消融`, color: '#d97706', cabin: 'analytics' as LabCabinId },
     { ext: 'PLATES', count: `${comparisons.length + 2} 张实测对比板`, color: '#e11d48', cabin: 'darkroom' as LabCabinId },
     { ext: '.SH + SHA', count: '可复现指令与校验码', color: '#0f766e', cabin: 'vault' as LabCabinId },
@@ -194,12 +195,12 @@ export function LabPage() {
         <header className="lb-masthead">
           <div className="lb-masthead__grid">
             <div>
-              <span className="lb-kicker">行视棱境 ASSET VAULT · EMPIRICAL RESEARCH WORKBENCH</span>
+              <span className="lb-kicker">行视棱境 ASSET VAULT · 4× NVIDIA H200 SXM (564 GB HBM3e) CLUSTER WORKBENCH</span>
               <h1 className="mt-3">
                 科研资产工作台 · <em>全格式实证金库</em>
               </h1>
               <p className="lb-masthead__desc">
-                统一承载第一轮 H200 集群 <b>{kpis.jobs} 项正式作业（{kpis.gpuHours.toFixed(1)} GPU·h）</b>、6 套真实可交互 3DGS（.SOG）/ 点云（.GLB）资产、团队自建实拍视频与多视角序列，以及已验证的 DA3 保边初始化与双载体 NBV 实测数据。
+                依托 <b>4× NVIDIA H200 SXM（4×141 GB = 564 GB HBM3e）四卡并行集群</b>完成第一轮 <b>{kpis.jobs} 项正式实验作业（{kpis.gpuHours.toFixed(1)} GPU·h，四卡满载约 {(kpis.gpuHours / 4).toFixed(1)}h）</b>，统一承载 6 套真实可交互 3DGS（.SOG）/ 点云（.GLB）资产、{comparisons.length + 2} 张多方法留出对比图版与团队自建实拍全链路实测数据。
               </p>
             </div>
 
@@ -251,6 +252,52 @@ export function LabPage() {
                 <b>{b.count}</b>
               </button>
             ))}
+          </div>
+
+          {/* 4× NVIDIA H200 SXM Cluster Compute Workload Strip */}
+          <div className="lb-cluster-banner" aria-label="4卡 NVIDIA H200 集群训练工作量总览">
+            <div className="lb-cluster-banner__head">
+              <div className="lb-cluster-banner__title">
+                <span className="lb-cluster-icon">
+                  <Cpu className="w-4 h-4" />
+                </span>
+                <div>
+                  <span className="at-mono lb-cluster-eyebrow">COMPUTE CLUSTER · 4× NVIDIA H200 SXM5</span>
+                  <strong>四卡 H200 并行实训算力与实验工作量实证</strong>
+                </div>
+              </div>
+              <div className="lb-cluster-gpus" aria-label="4 张 H200 GPU 并行拓扑">
+                {['GPU 0', 'GPU 1', 'GPU 2', 'GPU 3'].map((gpu) => (
+                  <span key={gpu} className="lb-gpu-chip at-mono">
+                    <i />
+                    {gpu} · 141G
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            <div className="lb-cluster-grid">
+              <div className="lb-cluster-stat">
+                <span className="at-mono">HBM3e 显存池</span>
+                <b>564 GB</b>
+                <small>4 × 141 GB H200 四卡并行调度</small>
+              </div>
+              <div className="lb-cluster-stat">
+                <span className="at-mono">累计有效算力</span>
+                <b>{kpis.gpuHours.toFixed(2)} GPU·h</b>
+                <small>四卡满载约 {(kpis.gpuHours / 4).toFixed(1)} 小时连续攻坚</small>
+              </div>
+              <div className="lb-cluster-stat">
+                <span className="at-mono">实验矩阵规模</span>
+                <b>{kpis.jobs} 作业 / {kpis.slices} 切片</b>
+                <small>{kpis.scenes || 12} 场景 × 6 算法范式 × 9 视角协议</small>
+              </div>
+              <div className="lb-cluster-stat">
+                <span className="at-mono">交付物与压缩</span>
+                <b>{comparisons.length + 2} 图版 · 83.7×</b>
+                <small>154–1001 MB 源 PLY → MB 级秒开 SOG</small>
+              </div>
+            </div>
           </div>
         </header>
 

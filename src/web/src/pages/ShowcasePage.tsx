@@ -21,9 +21,11 @@ import {
   Shapes,
   Sparkles,
   Terminal,
+  Trash2,
   Waypoints,
   X,
 } from 'lucide-react'
+import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { CountUp, Reveal } from '../atelier/AtelierLayout'
 import SuperSplatFrame from '../engine3d/SuperSplatFrame'
@@ -34,11 +36,13 @@ import { SelfCaptureReel } from '../features/showcase/SelfCaptureReel'
 import {
   ABLATION_PLATES,
   CURATED_ASSETS,
+  CURTAIN_SCENES,
   type AssetWing,
   type CuratedAsset,
+  type CurtainAblationScene,
 } from '../features/showcase/catalog'
-import { R7, formatCount } from '../features/showcase/media'
-import { formatApiError, scenesApi, type ShowcaseItem } from '../services/api/client'
+import { formatCount } from '../features/showcase/media'
+import { formatApiError, scenesApi, showcaseApi, type ShowcaseItem } from '../services/api/client'
 import { useCurrentUser, useShowcaseScenes } from '../services/api/hooks'
 import { SlideOverDrawer } from '../shared/ui/SlideOverDrawer'
 import { SourceBadge, formatSourceLabel } from '../shared/ui/SourceBadge'
@@ -91,7 +95,7 @@ const FLOORPLAN = [
 
 const WING_FILTERS: { id: AssetWing; label: string }[] = [
   { id: 'all', label: '全部藏品 (6)' },
-  { id: 'h200', label: 'H200 实训权重 (3)' },
+  { id: 'h200', label: '4× H200 实训权重 (3)' },
   { id: 'local', label: '4060 & 自建实拍 (2)' },
   { id: 'embodied', label: '具身主动环拍 (1)' },
 ]
@@ -99,6 +103,15 @@ const WING_FILTERS: { id: AssetWing; label: string }[] = [
 const CATEGORY_LABELS: Record<string, string> = {
   public_exhibit: '公开样例',
   indoor: '室内空间',
+  sim_rover: 'STM32 平衡小车',
+  sim_arm: '6-DoF 机械臂',
+  sim_dual: '双载体协同',
+  user_photo: '用户实拍',
+  video_frame: 'MP4 抽帧',
+  public_dataset: '公开数据集',
+  multi_source: '多源融合',
+  cloud_h200: '云端 H200',
+  sim_snake: 'STM32 平衡小车',
 }
 
 const METRIC_LABELS: Record<string, string> = {
@@ -143,6 +156,7 @@ function scrollStageIntoView() {
 
 export function ShowcasePage() {
   const navigate = useNavigate()
+  const qc = useQueryClient()
   const stageRef = useRef<HTMLDivElement>(null)
   const { data: user } = useCurrentUser()
   const showcase = useShowcaseScenes()
@@ -166,15 +180,22 @@ export function ShowcasePage() {
   const [plateFilter, setPlateFilter] = useState<'all' | 'indoor' | 'sim'>('all')
   const [category, setCategory] = useState('')
 
-  // Split curtain state
+  // Split curtain state (defaults to real 4x H200 MuSHRoom Computer Lab, switchable across 4 scenes)
+  const [curtainId, setCurtainId] = useState<CurtainAblationScene['id']>('computer')
   const [split, setSplit] = useState(50)
   const [showRefFrame, setShowRefFrame] = useState(false)
+  const activeCurtain = useMemo(
+    () => CURTAIN_SCENES.find((s) => s.id === curtainId) ?? CURTAIN_SCENES[0],
+    [curtainId],
+  )
 
   // Drawers, lightbox, H200 metrics
   const [h200Weights, setH200Weights] = useState<Record<string, H200WeightMetric>>({})
   const [curatedDetail, setCuratedDetail] = useState<CuratedAsset | null>(null)
   const [apiDetail, setApiDetail] = useState<ShowcaseItem | null>(null)
   const [cloningId, setCloningId] = useState<string | null>(null)
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
+  const [deletingId, setDeletingId] = useState<string | null>(null)
   const [lightbox, setLightbox] = useState<{ src: string; caption: string } | null>(null)
 
   useEffect(() => {
@@ -308,6 +329,30 @@ export function ShowcasePage() {
     }
   }
 
+  async function deletePublicArchive(item: ShowcaseItem) {
+    if (!user || deletingId) return
+    setDeletingId(item.showcase_id)
+    try {
+      await showcaseApi.deleteScene(item.showcase_id)
+      if (apiExhibit?.showcase_id === item.showcase_id) {
+        setApiExhibit(null)
+        setActiveCuratedId(CURATED_ASSETS[0].id)
+        setStageMode('splat')
+      }
+      if (apiDetail?.showcase_id === item.showcase_id) {
+        setApiDetail(null)
+      }
+      setConfirmDeleteId(null)
+      void qc.invalidateQueries({ queryKey: ['showcase'] })
+      void qc.invalidateQueries({ queryKey: ['scenes'] })
+      toast.success(`已从团队公开档案删除「${item.title}」`)
+    } catch (error) {
+      toast.error(formatApiError(error))
+    } finally {
+      setDeletingId(null)
+    }
+  }
+
   return (
     <div className={`sh sh--${showcaseTheme}`}>
       {/* Ambient architectural spotlights */}
@@ -319,7 +364,7 @@ export function ShowcasePage() {
           <div className="sh-hero__top">
             <div className="sh-hero__eyebrow">
               <span className="sh-live-dot" />
-              <span className="at-mono">行视棱境 · 公开展厅 · EXHIBITION NO. 2026-01</span>
+              <span className="at-mono">行视棱境 · 公开展厅 · 4× NVIDIA H200 SXM (564 GB HBM3e) 集群实训成果展</span>
             </div>
 
             <div className="sh-theme-switch" role="group" aria-label="切换展厅灯光氛围">
@@ -346,7 +391,7 @@ export function ShowcasePage() {
               </h1>
               <p className="sh-hero__lead">
                 超越单一演示页面，这是一座面向公众与评委开放的<strong>空间视觉主题展览馆</strong>。
-                在这里，您可以零插件实时漫游我们由 NVIDIA H200 与消费级显卡产出的真实 3DGS / 点云藏品，
+                在这里，您可以零插件实时漫游我们由 <strong>4× NVIDIA H200 SXM（564 GB HBM3e）四卡并行集群</strong>与消费级 RTX 4060 产出的多场景真实 3DGS / 点云藏品，
                 并在交互展馆中亲手剖析 3DGS、保边点云、表面法向、主动 NBV 体素、4D 动态光流与流形网格等前沿视觉形态。
               </p>
 
@@ -362,21 +407,21 @@ export function ShowcasePage() {
                   探索 6 种前沿视觉形态 <Sparkles />
                 </a>
                 <Link to="/lab" className="sh-text-link">
-                  查阅 91 项 H200 科研报表 <ArrowUpRight className="w-4 h-4" />
+                  查阅 4× H200 全量 91 项报表 <ArrowUpRight className="w-4 h-4" />
                 </Link>
               </div>
             </div>
 
             <div className="sh-hero__stats">
               <div className="sh-stat-tile">
-                <span className="at-mono">H200 ROUND-1 MATRIX</span>
+                <span className="at-mono">4× NVIDIA H200 · 564 GB HBM3e</span>
                 <b><CountUp value={91} /><sup>/91</sup></b>
-                <small>正式实验作业 100% 收敛（88.25 GPU·h）</small>
+                <small>四卡并行 88.25 GPU·h（12 场景 × 6 范式 · 295 切片）</small>
               </div>
               <div className="sh-stat-tile">
                 <span className="at-mono">SOG STREAMING RATIO</span>
                 <b><CountUp value={83.7} decimals={1} /><sup>×</sup></b>
-                <small>226.1 MB H200 PLY → 2.7 MB 秒开 SOG</small>
+                <small>226.1 MB 4× H200 PLY → 2.7 MB 秒开 SOG</small>
               </div>
               <div className="sh-stat-tile">
                 <span className="at-mono">DN-SPLATTER DEPTH</span>
@@ -384,9 +429,9 @@ export function ShowcasePage() {
                 <small>跨高度深度误差 Z-MAE（降幅 3.68×）</small>
               </div>
               <div className="sh-stat-tile">
-                <span className="at-mono">ACTIVE NBV GAIN</span>
-                <b><CountUp value={30.43} decimals={2} /><sup>dB</sup></b>
-                <small>24 视点主动环拍前景 PSNR（+17.19 dB）</small>
+                <span className="at-mono">MULTI-SCENE REAL GAIN</span>
+                <b>+<CountUp value={12.15} decimals={2} /><sup>dB</sup></b>
+                <small>真实室内跨高度覆盖峰值 PSNR 跃升（最高 7.03× 降误）</small>
               </div>
             </div>
           </div>
@@ -804,18 +849,42 @@ export function ShowcasePage() {
             })}
           </div>
 
-          {/* H200 Same-Scene Weight Benchmark Strip */}
+          {/* 4× NVIDIA H200 SXM Cluster Benchmark Strip */}
           {coffeeCompare.length > 0 && (
             <div className="sh-benchmark-strip">
               <div className="sh-benchmark-strip__head">
                 <div>
-                  <span className="at-kicker"><b>H200 EMPIRICAL BENCHMARK</b> COFFEE ROOM 169 HOLDOUT VIEWS</span>
-                  <h3 className="at-display text-xl mt-1.5">H200 同场景三范式权重横向实测对照</h3>
+                  <span className="at-kicker"><b>4× NVIDIA H200 SXM CLUSTER</b> 564 GB HBM3e · 91 JOBS · 88.25 GPU·h</span>
+                  <h3 className="at-display text-xl mt-1.5">4 卡 H200 集群实训工作量 &amp; 同场景三范式权重对照</h3>
                 </div>
                 <Link to="/lab" className="sh-text-link">
                   进入完整 91 项实验矩阵 <ArrowUpRight className="w-4 h-4" />
                 </Link>
               </div>
+
+              <div className="sh-cluster-strip">
+                <div className="sh-cluster-cell">
+                  <span className="at-mono">COMPUTE CLUSTER</span>
+                  <b>4× NVIDIA H200 SXM</b>
+                  <small>4 × 141 GB = 564 GB HBM3e 四卡并行</small>
+                </div>
+                <div className="sh-cluster-cell">
+                  <span className="at-mono">EFFECTIVE COMPUTE</span>
+                  <b>88.25 GPU·h</b>
+                  <small>四卡并发约 22.1 小时连续满载攻坚</small>
+                </div>
+                <div className="sh-cluster-cell">
+                  <span className="at-mono">BENCHMARK MATRIX</span>
+                  <b>91 作业 · 295 切片</b>
+                  <small>12 场景 × 6 重建范式 × 9 视角分布协议</small>
+                </div>
+                <div className="sh-cluster-cell">
+                  <span className="at-mono">CURATED DELIVERABLES</span>
+                  <b>54 图版 · 6 实景 SOG</b>
+                  <small>原始 154–1001 MB PLY 无损感知压制</small>
+                </div>
+              </div>
+
               <div className="sh-benchmark-strip__grid">
                 {coffeeCompare.map((row) => (
                   <div key={row.key} className="sh-bench-cell">
@@ -857,17 +926,42 @@ export function ShowcasePage() {
         <section id="pavilion-evidence" className="sh-section" aria-labelledby="pavilion-evidence-title">
           <div className="sh-section__head">
             <div>
-              <span className="at-kicker"><b>PAVILION 05</b> EMPIRICAL EVIDENCE &amp; CURATORIAL PLATES</span>
+              <span className="at-kicker"><b>PAVILION 05</b> 4× H200 MULTI-SCENE ABLATION &amp; CURATORIAL PLATES</span>
               <h2 id="pavilion-evidence-title" className="at-display mt-3">
-                视角消融对照与<em>实景图鉴</em>
+                多场景视角消融与<em>实景图鉴</em>
               </h2>
               <p className="sh-lede mt-3">
-                眼见为实。滑动中线对比「被动前拍 9 视角」与「主动环拍 24 视角」在背面留出测试机位的重建鸿沟，并放大检视 H200 多场景跨高度算法图版与自建实拍原始影像。
+                眼见为实。直接切换 <strong>3 个 4× NVIDIA H200 实训真实室内大场景（Computer 机房 / Koivu 会议室 / Kokko 廊道）</strong>与仿真标定件，
+                滑动中线逐像素对比「局域稀疏采集」与「跨高度全局覆盖」的重建鸿沟，并放大检视多方法算法图版与自建实拍原片。
               </p>
             </div>
             <Link to="/benchmarks" className="sh-text-link">
               打开学术评测台 <ArrowUpRight className="w-4 h-4" />
             </Link>
+          </div>
+
+          {/* 4-Scene Ablation Selector Bar (Defaults to real H200 Computer Lab instead of repetitive R7) */}
+          <div className="sh-curtain-tabs" role="tablist" aria-label="切换视角消融实测场景">
+            {CURTAIN_SCENES.map((sc) => {
+              const active = sc.id === activeCurtain.id
+              return (
+                <button
+                  key={sc.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  className={`sh-curtain-tab ${active ? 'on' : ''}`}
+                  onClick={() => {
+                    setCurtainId(sc.id)
+                    setShowRefFrame(false)
+                    setSplit(50)
+                  }}
+                >
+                  <strong>{sc.tabLabel}</strong>
+                  <span className="at-mono">{sc.sceneBadge}</span>
+                </button>
+              )
+            })}
           </div>
 
           {/* Interactive Split Curtain Card */}
@@ -876,22 +970,27 @@ export function ShowcasePage() {
               <div className="sh-curtain-media">
                 {showRefFrame ? (
                   <img
-                    src={`${R7.baseUrl}/comparison-reference.webp`}
-                    alt="R7 样件 172.5° 留出机位的原始真值参考渲染"
+                    src={activeCurtain.refImg}
+                    alt={`${activeCurtain.tabLabel} 真值参考渲染`}
+                    style={{ objectPosition: activeCurtain.objectPosition }}
                     loading="lazy"
                   />
                 ) : (
                   <>
                     <img
-                      src={`${R7.baseUrl}/comparison-orbit.webp`}
-                      alt="24 帧主动环拍重建的 R7 样件背面"
+                      src={activeCurtain.rightImg}
+                      alt={`${activeCurtain.tabLabel} 全局跨高度重建画面`}
+                      style={{ objectPosition: activeCurtain.objectPosition }}
                       loading="lazy"
                     />
                     <img
                       className="sh-curtain-front"
-                      style={{ clipPath: `inset(0 ${100 - split}% 0 0)` }}
-                      src={`${R7.baseUrl}/comparison-front.webp`}
-                      alt="9 帧被动前拍重建的同机位画面"
+                      style={{
+                        clipPath: `inset(0 ${100 - split}% 0 0)`,
+                        objectPosition: activeCurtain.objectPosition,
+                      }}
+                      src={activeCurtain.leftImg}
+                      alt={`${activeCurtain.tabLabel} 局域稀疏采集重建画面`}
                       loading="lazy"
                     />
                     <div className="sh-curtain-handle" style={{ left: `${split}%` }} aria-hidden="true">
@@ -903,26 +1002,24 @@ export function ShowcasePage() {
                       max={100}
                       value={split}
                       onChange={(e) => setSplit(e.currentTarget.valueAsNumber)}
-                      aria-label="拖动对比正面采集与主动环拍重建画面"
-                      aria-valuetext={`正面采集占 ${split}%，环拍占 ${100 - split}%`}
+                      aria-label={`拖动对比${activeCurtain.tabLabel}局域采集与全局覆盖重建画面`}
+                      aria-valuetext={`左侧占 ${split}%，右侧占 ${100 - split}%`}
                     />
                   </>
                 )}
 
                 <span className="sh-curtain-tag sh-curtain-tag--left at-mono">
-                  {showRefFrame ? 'GROUND TRUTH · 172.5° 真值参考帧' : `左：正面采集 ${R7.frontViews} 帧 · 13.24 dB`}
+                  {showRefFrame ? activeCurtain.refTag : activeCurtain.leftTag}
                 </span>
                 {!showRefFrame && (
                   <span className="sh-curtain-tag sh-curtain-tag--right at-mono">
-                    右：主动环拍 {R7.frameCount} 帧 · 30.43 dB
+                    {activeCurtain.rightTag}
                   </span>
                 )}
               </div>
 
               <div className="sh-curtain-foot">
-                <span className="at-mono text-xs opacity-75">
-                  R7 仿真标定件 · {R7.holdoutAngle}° 背面留出机位 · 同训练 {formatCount(R7.steps)} 步
-                </span>
+                <span className="at-mono text-xs opacity-75">{activeCurtain.footNote}</span>
                 <button
                   type="button"
                   className={`sh-hud-btn ${showRefFrame ? 'on' : ''}`}
@@ -935,47 +1032,58 @@ export function ShowcasePage() {
             </div>
 
             <div className="sh-curtain-copy">
-              <span className="at-kicker"><b><ArrowDownUp className="w-3 h-3 inline" /></b> VIEW COVERAGE ABLATION</span>
-              <h3 className="at-display text-2xl mt-2">多看一面，三维重建差在哪？</h3>
+              <span className="at-kicker"><b><ArrowDownUp className="w-3 h-3 inline" /></b> {activeCurtain.kicker}</span>
+              <h3 className="at-display text-2xl mt-2">{activeCurtain.headline}</h3>
               <div className="sh-curtain-scores">
                 <div>
-                  <span className="at-mono">被动前拍（9 视角）</span>
-                  <b>{R7.frontPsnr.toFixed(2)} <small>dB</small></b>
+                  <span className="at-mono">{activeCurtain.leftScoreLabel}</span>
+                  <b>{activeCurtain.leftScoreVal} <small>dB</small></b>
+                  <small className="sh-curtain-sub at-mono">{activeCurtain.leftScoreSub}</small>
                 </div>
                 <div className="is-best">
-                  <span className="at-mono">主动环拍（24 视角）</span>
-                  <b>{R7.orbitPsnr.toFixed(2)} <small>dB</small></b>
+                  <span className="at-mono">{activeCurtain.rightScoreLabel}</span>
+                  <b>{activeCurtain.rightScoreVal} <small>dB</small></b>
+                  <small className="sh-curtain-sub at-mono">{activeCurtain.rightScoreSub}</small>
                 </div>
               </div>
               <p className="sh-curtain-desc">
-                当传统采集缺少背面观测时，即使 3DGS 在正面训练充分，转到 172.5° 留出角仍会出现严重空洞与薄边拉丝。
-                引入 Embodied-NBV 双载体主动补拍后，背面标牌文字与轮廓锐利重现，前景 PSNR 净增 <strong>+17.19 dB</strong>。
+                {activeCurtain.description} <strong>{activeCurtain.gainHighlight}</strong>。
               </p>
               <div className="flex flex-wrap gap-2.5 pt-2">
                 <button
                   type="button"
                   className="at-btn at-btn--ember"
-                  onClick={() => selectCurated(CURATED_ASSETS[5], 'sim', true)}
+                  onClick={() => {
+                    const targetAsset =
+                      CURATED_ASSETS.find((a) => a.id === activeCurtain.primaryAssetId) ?? CURATED_ASSETS[0]
+                    selectCurated(targetAsset, activeCurtain.primaryMode, true)
+                  }}
                 >
-                  体验 R7 双载体仿真 <ArrowUpRight />
+                  {activeCurtain.primaryCtaLabel} <ArrowUpRight />
                 </button>
-                <button
-                  type="button"
-                  className="at-btn sh-btn-outline"
-                  onClick={() => selectCurated(CURATED_ASSETS[5], 'capture', true)}
-                >
-                  重放 24 帧环拍
-                </button>
+                {activeCurtain.secondaryTo === 'capture-r7' ? (
+                  <button
+                    type="button"
+                    className="at-btn sh-btn-outline"
+                    onClick={() => selectCurated(CURATED_ASSETS[5], 'capture', true)}
+                  >
+                    {activeCurtain.secondaryCtaLabel}
+                  </button>
+                ) : (
+                  <Link to={activeCurtain.secondaryTo} className="at-btn sh-btn-outline">
+                    {activeCurtain.secondaryCtaLabel} <ArrowUpRight className="w-4 h-4" />
+                  </Link>
+                )}
               </div>
             </div>
           </div>
 
-          {/* H200 Multi-Method Comparison Plate Wall */}
+          {/* 4× H200 Multi-Method Comparison Plate Wall */}
           <div className="sh-plates-block">
             <div className="sh-plates-block__head">
               <div>
-                <span className="at-kicker"><b>H200 QUALITATIVE PLATES</b> 3DGS · DN-SPLATTER · SPLATFACTO</span>
-                <h3 className="at-display text-2xl mt-1.5">H200 真实室内与双高度仿真多方法对比图版</h3>
+                <span className="at-kicker"><b>4× H200 QUALITATIVE PLATES</b> 3DGS · DN-SPLATTER · SPLATFACTO</span>
+                <h3 className="at-display text-2xl mt-1.5">4 卡 H200 真实室内与双高度仿真多方法对比图版</h3>
               </div>
               <div className="sh-filter-pills" role="group" aria-label="按场景类型筛选对比图版">
                 {([
@@ -1118,6 +1226,16 @@ export function ShowcasePage() {
                         <span className="at-mono text-[10.5px] opacity-60">
                           {CATEGORY_LABELS[item.category] ?? item.category}
                         </span>
+                        {item.creator_name && (
+                          <span className="at-mono text-[10.5px] opacity-65">
+                            · 上传者：{item.creator_name}
+                          </span>
+                        )}
+                        {user && item.creator_id === user.user_id && (
+                          <span className="rounded-full border border-emerald-500/35 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-medium text-emerald-700">
+                            我的公开档案
+                          </span>
+                        )}
                       </div>
                       <h3>{item.title}</h3>
                       <p>{item.summary || item.description}</p>
@@ -1148,6 +1266,42 @@ export function ShowcasePage() {
                         {cloningId === item.showcase_id ? '导入中…' : '导入工作台'}
                         <ArrowRight className="w-3.5 h-3.5" />
                       </button>
+                      {item.can_delete && (
+                        confirmDeleteId === item.showcase_id ? (
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              disabled={deletingId !== null}
+                              onClick={() => void deletePublicArchive(item)}
+                              className="rounded-full bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-rose-700 disabled:opacity-50 cursor-pointer"
+                            >
+                              {deletingId === item.showcase_id ? '删除中…' : '确认删除'}
+                            </button>
+                            <button
+                              type="button"
+                              disabled={deletingId !== null}
+                              onClick={() => setConfirmDeleteId(null)}
+                              className="rounded-full border border-slate-300 px-2.5 py-1.5 text-xs text-slate-600 transition hover:bg-slate-100 cursor-pointer"
+                            >
+                              取消
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(item.showcase_id)}
+                            className="inline-flex items-center gap-1 rounded-full border border-rose-300/70 px-3 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-50 cursor-pointer"
+                            title={
+                              user?.role === 'admin' && item.creator_id !== user.user_id
+                                ? '管理员删除该用户上传的公开档案'
+                                : '删除自己上传的公开档案'
+                            }
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            删除公开档案
+                          </button>
+                        )
+                      )}
                     </div>
                   </article>
                 )
@@ -1293,6 +1447,17 @@ export function ShowcasePage() {
                 {cloningId === apiDetail.showcase_id ? '导入中…' : '导入空间工作台'}
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
+              {apiDetail.can_delete && (
+                <button
+                  type="button"
+                  disabled={deletingId !== null}
+                  onClick={() => void deletePublicArchive(apiDetail)}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-rose-300 bg-rose-50 px-5 py-2.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-50 cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  {deletingId === apiDetail.showcase_id ? '删除中…' : '删除公开档案'}
+                </button>
+              )}
             </div>
           </div>
         )}

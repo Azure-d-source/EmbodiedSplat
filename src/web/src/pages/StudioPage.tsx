@@ -9,6 +9,7 @@ import {
   CheckSquare,
   ChevronDown,
   ChevronUp,
+  Crosshair,
   Eye,
   EyeOff,
   Film,
@@ -24,12 +25,14 @@ import {
   PanelRightClose,
   PanelRightOpen,
   PictureInPicture2,
+  RefreshCw,
   RotateCcw,
   Route,
   Ruler,
   Scan,
   SunMedium,
   Trash2,
+  Upload,
   Video,
   X,
 } from 'lucide-react'
@@ -49,7 +52,7 @@ import {
   postureForStep,
 } from '../features/studio/GuidedWorkflowPanel'
 import { SpatialLabLeftPanel } from '../features/studio/SpatialLabLeftPanel'
-import { formatApiError, scenesApi, showcaseApi, simApi } from '../services/api/client'
+import { formatApiError, jobsApi, scenesApi, showcaseApi, simApi } from '../services/api/client'
 import type { ArtifactItem, AssetItem, JobRunItem } from '../services/api/client'
 import {
   useCurrentUser,
@@ -112,6 +115,8 @@ export function StudioPage() {
   const [searchParams] = useSearchParams()
   const cameraRef = useRef<VirtualCameraHandle | null>(null)
   const pipCanvasRef = useRef<HTMLCanvasElement | null>(null)
+  const replaceFileInputRef = useRef<HTMLInputElement | null>(null)
+  const replaceTargetRef = useRef<AssetItem | null>(null)
 
   const { data: user } = useCurrentUser()
   const openAuth = useStudioStore((s) => s.openAuth)
@@ -217,6 +222,8 @@ export function StudioPage() {
   const [zenMode, setZenMode] = useState(false)
   const [showShortcuts, setShowShortcuts] = useState(false)
   const [inspectAsset, setInspectAsset] = useState<AssetItem | null>(null)
+  const [assetActionBusyId, setAssetActionBusyId] = useState<string | null>(null)
+  const [batchDeleting, setBatchDeleting] = useState(false)
   const [shutterKey, setShutterKey] = useState(0)
   const [quickCapturing, setQuickCapturing] = useState(false)
   const [telemetry, setTelemetry] = useState<SimLiveTelemetry | null>(null)
@@ -590,8 +597,180 @@ export function StudioPage() {
     }
   }
 
+  async function handleDeleteAsset(asset: AssetItem) {
+    if (!currentId || archived || assetActionBusyId) return
+    setAssetActionBusyId(asset.asset_id)
+    try {
+      await scenesApi.withdrawAsset(currentId, asset.asset_id, true)
+      setSelectedAssetIds(selectedAssetIds.filter((id) => id !== asset.asset_id))
+      if (inspectAsset?.asset_id === asset.asset_id) {
+        setInspectAsset(null)
+      }
+      invalidate()
+      toast.success(
+        asset.in_revision
+          ? `已移出照片「${asset.view_label}」（历史冻结记录已安全保留）`
+          : `已删除照片「${asset.view_label}」`,
+      )
+    } catch (err) {
+      toast.error(formatApiError(err))
+    } finally {
+      setAssetActionBusyId(null)
+    }
+  }
+
+  async function handleBatchDeleteAssets() {
+    if (!currentId || archived || batchDeleting || selectedAssetIds.length === 0) return
+    setBatchDeleting(true)
+    const idsToDelete = [...selectedAssetIds]
+    try {
+      let ok = 0
+      for (const id of idsToDelete) {
+        await scenesApi.withdrawAsset(currentId, id, true)
+        ok++
+      }
+      setSelectedAssetIds([])
+      if (inspectAsset && idsToDelete.includes(inspectAsset.asset_id)) {
+        setInspectAsset(null)
+      }
+      invalidate()
+      toast.success(`已批量删除 ${ok} 张照片`)
+    } catch (err) {
+      toast.error(formatApiError(err))
+      invalidate()
+    } finally {
+      setBatchDeleting(false)
+    }
+  }
+
+  async function handleRetakeReplaceAsset(asset: AssetItem) {
+    if (!currentId || archived || assetActionBusyId) return
+    if (viewportMode !== 'sim') {
+      replaceTargetRef.current = asset
+      replaceFileInputRef.current?.click()
+      return
+    }
+    setAssetActionBusyId(asset.asset_id)
+    triggerShutterFlash()
+    try {
+      const blob = await cameraRef.current?.capturePng()
+      if (!blob) throw new Error('虚拟相机画布尚未就绪')
+      const carrierTag = carrier === 'arm' ? 'arm' : 'rover'
+      const viewLabel = `${simPose.layoutKey}:${carrierTag}_${simPose.posture}_az${Math.round(simPose.azimuthDeg)}`
+      const form = new FormData()
+      form.append(
+        'image',
+        new File([blob], `${carrierTag}_retake_az${Math.round(simPose.azimuthDeg)}.png`, {
+          type: 'image/png',
+        }),
+      )
+      form.append('view_label', viewLabel)
+      form.append('origin_kind', carrier === 'arm' ? 'sim_arm' : 'sim_rover')
+      form.append('layout_key', simPose.layoutKey)
+      form.append(
+        'sim_pose_json',
+        JSON.stringify({ carrier, exhibitPreset: simExhibitPreset, ...simPose }),
+      )
+      const replaced = await scenesApi.replaceAsset(currentId, asset.asset_id, form)
+      setSelectedAssetIds(
+        selectedAssetIds.map((id) => (id === asset.asset_id ? replaced.asset_id : id)),
+      )
+      if (inspectAsset?.asset_id === asset.asset_id) {
+        setInspectAsset(replaced)
+      }
+      invalidate()
+      toast.success(`已用当前机位重拍替换「${replaced.view_label}」`)
+    } catch (err) {
+      toast.error(formatApiError(err))
+    } finally {
+      setAssetActionBusyId(null)
+    }
+  }
+
+  function triggerFileReplaceAsset(asset: AssetItem) {
+    if (!currentId || archived || assetActionBusyId) return
+    replaceTargetRef.current = asset
+    replaceFileInputRef.current?.click()
+  }
+
+  async function handleFileReplaceChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    const target = replaceTargetRef.current
+    replaceTargetRef.current = null
+    if (!file || !target || !currentId || archived) return
+    setAssetActionBusyId(target.asset_id)
+    try {
+      const form = new FormData()
+      form.append('image', file)
+      form.append('view_label', target.view_label)
+      form.append('origin_kind', 'user_photo')
+      if (target.layout_key) form.append('layout_key', target.layout_key)
+      const replaced = await scenesApi.replaceAsset(currentId, target.asset_id, form)
+      setSelectedAssetIds(
+        selectedAssetIds.map((id) => (id === target.asset_id ? replaced.asset_id : id)),
+      )
+      if (inspectAsset?.asset_id === target.asset_id) {
+        setInspectAsset(replaced)
+      }
+      invalidate()
+      toast.success(`已用本地图片替换「${replaced.view_label}」`)
+    } catch (err) {
+      toast.error(formatApiError(err))
+    } finally {
+      setAssetActionBusyId(null)
+    }
+  }
+
+  function handleJumpToAssetPose(asset: AssetItem) {
+    const pose = parseAssetPose(asset)
+    if (!pose) return
+    const raw = asset.sim_pose as Record<string, unknown> | null
+    const savedCarrier = raw?.carrier
+    if (savedCarrier === 'arm' || savedCarrier === 'rover') {
+      setCarrier(savedCarrier)
+    } else if (savedCarrier === 'snake') {
+      setCarrier('rover')
+    }
+    const savedPosture = raw?.posture
+    updateSimPose({
+      azimuthDeg: pose.azimuthDeg,
+      elevationDeg: pose.elevationDeg,
+      distanceM: pose.distanceM,
+      ...(savedPosture === 'low' ||
+      savedPosture === 'mid' ||
+      savedPosture === 'overhead' ||
+      savedPosture === 'raised'
+        ? { posture: savedPosture }
+        : {}),
+    })
+    setViewportMode('sim')
+    setInspectAsset(null)
+    toast.info(`已飞跃回原拍摄机位：AZ ${Math.round(pose.azimuthDeg)}° · EL ${Math.round(pose.elevationDeg)}°`)
+  }
+
+  async function handleDeleteJob(job: JobRunItem) {
+    if (archived) return
+    try {
+      await jobsApi.remove(job.job_id)
+      if (inspectedJobId === job.job_id) {
+        setInspectedJobId(null)
+      }
+      setDemoPreviewPcUrl(null)
+      setDemoPreviewSplatUrl(null)
+      invalidate()
+      toast.success(`已删除重建记录 #${job.run_number}`)
+    } catch (err) {
+      toast.error(formatApiError(err))
+    }
+  }
+
   async function handlePublishShowcase() {
     if (!currentScene) return
+    const latestMetrics =
+      (inspectedJob?.metrics && Object.keys(inspectedJob.metrics).length > 0
+        ? inspectedJob.metrics
+        : splatJob?.metrics ?? pcJob?.metrics) ?? {}
     try {
       await showcaseApi.publish({
         scene_id: currentScene.scene_id,
@@ -599,9 +778,21 @@ export function StudioPage() {
         summary: currentScene.description || currentScene.title,
         preview_glb_url: effectivePointCloudUrl,
         preview_sog_url: effectiveSplatUrls[0] ?? null,
+        metrics_summary: latestMetrics,
       })
       invalidate()
-      toast.success('已将该场景发布至免登录公开展厅')
+      toast.success('已上传至团队公开档案与公开展厅')
+    } catch (err) {
+      toast.error(formatApiError(err))
+    }
+  }
+
+  async function handleUnpublishShowcase() {
+    if (!currentScene) return
+    try {
+      await showcaseApi.unpublish(currentScene.scene_id)
+      invalidate()
+      toast.success('已从公开展厅撤回该场景')
     } catch (err) {
       toast.error(formatApiError(err))
     }
@@ -1019,15 +1210,20 @@ export function StudioPage() {
               assets={assets}
               disabled={Boolean(archived)}
               isAdmin={user.role === 'admin'}
+              currentUserId={user.user_id}
               cameraRef={cameraRef}
               telemetry={telemetry}
               voxelReport={voxelReport}
               onShutterFlash={triggerShutterFlash}
               onFreezeRevision={handleFreezeRevision}
               onPublishShowcase={handlePublishShowcase}
+              onUnpublishShowcase={handleUnpublishShowcase}
               onDemoPreview={handleDemoPreview}
               inspectedJob={inspectedJob}
               onInspectJob={handleInspectJob}
+              onBatchDeleteAssets={handleBatchDeleteAssets}
+              onDeleteJob={handleDeleteJob}
+              batchDeleting={batchDeleting}
             />
           ) : (
             <p className="p-8 text-center font-mono text-[11px] text-[var(--st-mute)]">
@@ -1306,8 +1502,22 @@ export function StudioPage() {
                   >
                     清空
                   </button>
+                  {!archived && selectedAssetIds.length > 0 && (
+                    <>
+                      <span className="opacity-30">|</span>
+                      <button
+                        type="button"
+                        disabled={batchDeleting}
+                        onClick={() => void handleBatchDeleteAssets()}
+                        className="st-btn-danger inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-medium disabled:opacity-50"
+                      >
+                        <Trash2 className="h-2.5 w-2.5" />
+                        删除选中 ({selectedAssetIds.length})
+                      </button>
+                    </>
+                  )}
                   <span className="hidden text-[10px] text-[var(--st-mute)] xl:inline">
-                    · 悬停仿真帧高亮 3D 拍摄机位
+                    · 悬停可精查 / 重拍替换 / 删除
                   </span>
                 </div>
               )}
@@ -1380,38 +1590,71 @@ export function StudioPage() {
                             #{String(idx + 1).padStart(2, '0')}
                           </span>
 
-                          <button
-                            type="button"
-                            onClick={() => setInspectAsset(asset)}
-                            className="absolute right-1 bottom-1 inline-flex items-center gap-0.5 rounded bg-black/75 px-1.5 py-0.5 font-mono text-[8.5px] text-white opacity-0 transition group-hover:opacity-100"
-                          >
-                            <Eye className="h-2.5 w-2.5" />
-                            精查
-                          </button>
+                          <div className="absolute inset-x-1 bottom-1 flex items-center justify-end gap-1 opacity-0 transition group-hover:opacity-100">
+                            <button
+                              type="button"
+                              onClick={() => setInspectAsset(asset)}
+                              className="inline-flex items-center gap-0.5 rounded bg-black/80 px-1.5 py-0.5 font-mono text-[8.5px] text-white hover:bg-black"
+                              title="大图精查 / 替换 / 删除"
+                            >
+                              <Eye className="h-2.5 w-2.5" />
+                              精查
+                            </button>
+                            {!archived && (
+                              <>
+                                <button
+                                  type="button"
+                                  disabled={assetActionBusyId === asset.asset_id}
+                                  onClick={() => void handleRetakeReplaceAsset(asset)}
+                                  className="inline-flex items-center justify-center rounded bg-black/80 p-1 text-[#8fd3ff] hover:bg-black disabled:opacity-40"
+                                  title={viewportMode === 'sim' ? '用当前机位重拍替换此帧' : '上传本地图片替换此帧'}
+                                  aria-label={`替换 ${asset.view_label}`}
+                                >
+                                  <RefreshCw className="h-2.5 w-2.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={assetActionBusyId === asset.asset_id}
+                                  onClick={() => void handleDeleteAsset(asset)}
+                                  className="inline-flex items-center justify-center rounded bg-black/80 p-1 text-rose-400 hover:bg-rose-950/90 disabled:opacity-40"
+                                  title="删除此照片"
+                                  aria-label={`删除 ${asset.view_label}`}
+                                >
+                                  <Trash2 className="h-2.5 w-2.5" />
+                                </button>
+                              </>
+                            )}
+                          </div>
                         </div>
 
                         <div className="truncate px-1.5 pt-1 font-medium text-[var(--st-ink)]">
                           {asset.view_label}
                         </div>
-                        <div className="flex items-center justify-between px-1.5 pb-1 font-mono text-[9px] text-[var(--st-mute)]">
-                          <span className="truncate">{asset.origin_kind === 'sim_rover' ? 'sim_rover' : asset.origin_kind}</span>
-                          {!asset.in_revision && !archived && (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                void scenesApi
-                                  .withdrawAsset(currentScene.scene_id, asset.asset_id)
-                                  .then(() => {
-                                    invalidate()
-                                    toast.success(`已撤回「${asset.view_label}」`)
-                                  })
-                                  .catch((e) => toast.error(formatApiError(e)))
-                              }
-                              className="text-[var(--st-danger)] hover:brightness-110"
-                              title="撤下未冻结照片"
-                            >
-                              <Trash2 className="h-3 w-3" />
-                            </button>
+                        <div className="flex items-center justify-between gap-1 px-1.5 pb-1 font-mono text-[9px] text-[var(--st-mute)]">
+                          <span className="truncate">
+                            {asset.in_revision ? '已入批次' : asset.origin_kind}
+                          </span>
+                          {!archived && (
+                            <div className="flex shrink-0 items-center gap-1">
+                              <button
+                                type="button"
+                                disabled={assetActionBusyId === asset.asset_id}
+                                onClick={() => void handleRetakeReplaceAsset(asset)}
+                                className="text-[var(--st-ice)] opacity-75 transition hover:opacity-100 disabled:opacity-30"
+                                title={viewportMode === 'sim' ? '重拍替换此帧' : '换图替换此帧'}
+                              >
+                                <RefreshCw className="h-2.5 w-2.5" />
+                              </button>
+                              <button
+                                type="button"
+                                disabled={assetActionBusyId === asset.asset_id}
+                                onClick={() => void handleDeleteAsset(asset)}
+                                className="text-[var(--st-danger)] opacity-80 transition hover:opacity-100 disabled:opacity-30"
+                                title="删除此照片"
+                              >
+                                <Trash2 className="h-2.5 w-2.5" />
+                              </button>
+                            </div>
                           )}
                         </div>
                       </div>
@@ -1492,16 +1735,72 @@ export function StudioPage() {
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <div className="flex max-h-[76vh] items-center justify-center bg-black/80 p-4">
+            <div className="flex max-h-[68vh] items-center justify-center bg-black/80 p-4">
               <img
                 src={inspectAsset.file_url}
                 alt={inspectAsset.view_label}
-                className="max-h-[70vh] max-w-full rounded-lg object-contain shadow-2xl"
+                className="max-h-[62vh] max-w-full rounded-lg object-contain shadow-2xl"
               />
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--st-line)] px-4 py-2.5 text-xs">
+              <div className="flex items-center gap-2">
+                {parseAssetPose(inspectAsset) && (
+                  <button
+                    type="button"
+                    onClick={() => handleJumpToAssetPose(inspectAsset)}
+                    className="st-btn-ghost inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px]"
+                  >
+                    <Crosshair className="h-3.5 w-3.5 text-[var(--st-ice)]" />
+                    飞跃回原机位微调
+                  </button>
+                )}
+              </div>
+              {!archived && (
+                <div className="flex flex-wrap items-center gap-2">
+                  {viewportMode === 'sim' && (
+                    <button
+                      type="button"
+                      disabled={assetActionBusyId === inspectAsset.asset_id}
+                      onClick={() => void handleRetakeReplaceAsset(inspectAsset)}
+                      className="st-btn-primary inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] disabled:opacity-50"
+                    >
+                      <RefreshCw className="h-3.5 w-3.5" />
+                      用当前机位重拍替换
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    disabled={assetActionBusyId === inspectAsset.asset_id}
+                    onClick={() => triggerFileReplaceAsset(inspectAsset)}
+                    className="st-btn-ghost inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] disabled:opacity-50"
+                  >
+                    <Upload className="h-3.5 w-3.5 text-[var(--st-ice)]" />
+                    本地换图替换
+                  </button>
+                  <button
+                    type="button"
+                    disabled={assetActionBusyId === inspectAsset.asset_id}
+                    onClick={() => void handleDeleteAsset(inspectAsset)}
+                    className="st-btn-danger inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-medium disabled:opacity-50"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    删除此照片
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         </div>
       )}
+
+      {/* Hidden file input for atomic photo replacement */}
+      <input
+        ref={replaceFileInputRef}
+        type="file"
+        accept="image/png,image/jpeg,image/webp"
+        className="hidden"
+        onChange={(e) => void handleFileReplaceChange(e)}
+      />
     </div>
   )
 }

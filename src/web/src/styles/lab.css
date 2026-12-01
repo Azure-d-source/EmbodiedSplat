@@ -308,6 +308,121 @@
   font-weight: 600;
 }
 
+/* ── 4× NVIDIA H200 SXM CLUSTER WORKLOAD BANNER ── */
+.lb-cluster-banner {
+  margin-top: 18px;
+  padding: 16px 18px;
+  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--lb-accent) 26%, var(--lb-line));
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--lb-accent) 9%, var(--lb-surface)),
+    var(--lb-surface-soft)
+  );
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.lb-cluster-banner__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.lb-cluster-banner__title {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+.lb-cluster-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--lb-accent) 16%, transparent);
+  color: var(--lb-accent);
+  border: 1px solid color-mix(in srgb, var(--lb-accent) 32%, transparent);
+  flex-shrink: 0;
+}
+.lb-cluster-eyebrow {
+  display: block;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  color: var(--lb-accent);
+  font-weight: 600;
+}
+.lb-cluster-banner__title strong {
+  display: block;
+  font-size: 14px;
+  color: var(--lb-ink);
+  margin-top: 2px;
+}
+.lb-cluster-gpus {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.lb-gpu-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--lb-line);
+  background: var(--lb-surface);
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--lb-ink);
+}
+.lb-gpu-chip i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #10b981;
+  box-shadow: 0 0 8px rgba(16, 185, 129, 0.7);
+}
+.lb-cluster-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.lb-cluster-stat {
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--lb-line);
+  background: var(--lb-surface);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.lb-cluster-stat span {
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: var(--lb-mute);
+}
+.lb-cluster-stat b {
+  font-size: 18px;
+  line-height: 1.15;
+  color: var(--lb-ink);
+  font-variant-numeric: tabular-nums;
+}
+.lb-cluster-stat small {
+  font-size: 11px;
+  color: var(--lb-sub);
+}
+@media (max-width: 960px) {
+  .lb-cluster-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 560px) {
+  .lb-cluster-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* ── EXECUTIVE FINDINGS (4 INTERACTIVE IMPACT CARDS) ── */
 .lb-findings {
   display: grid;

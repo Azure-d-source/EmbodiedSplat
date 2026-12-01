@@ -177,11 +177,53 @@ def get_asset_uploads(
 def withdraw_asset(
     scene_id: str,
     asset_id: str,
+    force: bool = Query(default=False),
     actor: AuthUserData = Depends(get_current_user),
     service: SceneService = Depends(get_scene_service),
 ) -> ApiResponse[dict[str, bool]]:
-    service.withdraw_asset(actor, scene_id, asset_id)
+    service.withdraw_asset(actor, scene_id, asset_id, force=force)
     return build_success_response({"withdrawn": True}, message="照片已撤下")
+
+
+@router.put("/{scene_id}/assets/{asset_id}/replace", response_model=ApiResponse[AssetData])
+async def replace_asset(
+    scene_id: str,
+    asset_id: str,
+    image: UploadFile = File(...),
+    view_label: str | None = Form(default=None, max_length=120),
+    origin_kind: OriginKind | None = Form(default=None),
+    layout_key: str | None = Form(default=None, max_length=64),
+    sim_pose_json: str | None = Form(default=None, max_length=4000),
+    actor: AuthUserData = Depends(get_current_user),
+    service: SceneService = Depends(get_scene_service),
+) -> ApiResponse[AssetData]:
+    raw_bytes = await image.read(MAX_IMAGE_BYTES + 1)
+    parsed_pose: dict[str, Any] | None = None
+    if sim_pose_json:
+        try:
+            loaded = json.loads(sim_pose_json)
+            if not isinstance(loaded, dict):
+                raise ValueError("sim_pose_json must be a JSON object")
+            parsed_pose = loaded
+        except ValueError as exc:
+            raise DomainError(
+                ErrorCode.INVALID_REQUEST,
+                f"sim_pose_json 格式无效：{exc}",
+                http_status=422,
+            ) from exc
+
+    replaced = service.replace_asset(
+        actor,
+        scene_id=scene_id,
+        asset_id=asset_id,
+        raw_bytes=raw_bytes,
+        filename=image.filename or "photo.png",
+        view_label=view_label,
+        origin_kind=origin_kind,
+        layout_key=layout_key,
+        sim_pose=parsed_pose,
+    )
+    return build_success_response(replaced, message="照片已更新替换")
 
 
 @router.post("/{scene_id}/videos", status_code=201, response_model=ApiResponse[VideoImportData])

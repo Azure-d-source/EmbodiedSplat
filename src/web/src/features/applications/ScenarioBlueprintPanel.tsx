@@ -122,13 +122,18 @@ export function ScenarioBlueprintPanel({
         ))}
       </div>
 
-      {/* Embedded Live 3DGS / Point Cloud Mini Viewer */}
+      {/* Embedded Live 3DGS / Point Cloud Mini Viewer (1:1 Matched per Scenario) */}
       <div className="py-5 border-b" style={{ borderColor: 'var(--ap-line)' }}>
         <ScenarioMiniViewer
           scenarioId={scenario.scenario_id}
           scenarioTitle={scenario.title}
           sogUrl={scenario.preview_sog_url}
           glbUrl={scenario.preview_glb_url}
+          sourceImages={scenario.preview_source_images}
+          datasetName={scenario.source_dataset_name}
+          datasetPaper={scenario.source_dataset_paper}
+          datasetUrl={scenario.source_dataset_url}
+          reconstructionSummary={scenario.reconstruction_summary}
         />
       </div>
 

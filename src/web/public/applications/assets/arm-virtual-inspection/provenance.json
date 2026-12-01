@@ -1,0 +1,29 @@
+{
+  "scenario_id": "arm-virtual-inspection",
+  "dataset_name": "Nerfstudio Dozer（近景工程机械精细部件）",
+  "paper_citation": "Tancik et al., Nerfstudio (SIGGRAPH 2023)",
+  "dataset_url": "https://huggingface.co/datasets/nerfstudioteam/datasets/tree/main/dozer",
+  "input_views": 24,
+  "registered_views": 3,
+  "sparse_points": 91,
+  "da3_views": 12,
+  "da3_points": 150000,
+  "da3_seconds": 2.961,
+  "glb_bytes": 2401192,
+  "brush_steps": 4500,
+  "gaussians": 554,
+  "ply_bytes": 132292,
+  "sog_bytes": 33371,
+  "compression_ratio": 3.96,
+  "seconds_by_stage": {
+    "prepare_images": 1.288,
+    "colmap": 31.685,
+    "brush_and_export": 103.291,
+    "sog": 2.193
+  },
+  "thumbs": [
+    "thumb-01.jpg",
+    "thumb-02.jpg",
+    "thumb-03.jpg"
+  ]
+}

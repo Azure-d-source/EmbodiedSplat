@@ -15,6 +15,7 @@ import {
   PARADIGM_SCORES,
   type FrontierTrackId,
 } from './catalog'
+import { WingParadigmDiagram } from './WingParadigmDiagram'
 
 const RADAR_DIMS: { key: keyof typeof PARADIGM_SCORES[number]; label: string }[] = [
   { key: 'fps', label: '实时帧率' },
@@ -72,6 +73,7 @@ function TrackGlyph({ id }: { id: string }) {
 
 export function FrontierAtlasSection({ isLight = true }: { isLight?: boolean }) {
   const [track, setTrack] = useState<FrontierTrackId>('radiance')
+  const [activeExhibitId, setActiveExhibitId] = useState<string | null>(null)
   const [selectedParadigms, setSelectedParadigms] = useState<string[]>([
     'dn-splatter',
     '3dgs',
@@ -139,7 +141,10 @@ export function FrontierAtlasSection({ isLight = true }: { isLight?: boolean }) 
             role="tab"
             aria-selected={track === t.id}
             className={`sh-wing-tab ${track === t.id ? 'on' : ''}`}
-            onClick={() => setTrack(t.id)}
+            onClick={() => {
+              setTrack(t.id)
+              setActiveExhibitId(null)
+            }}
           >
             <span className="at-mono">{t.code}</span>
             <strong>{t.label}</strong>
@@ -149,10 +154,23 @@ export function FrontierAtlasSection({ isLight = true }: { isLight?: boolean }) 
 
       <p className="sh-wing-desc">{activeTrack.desc}</p>
 
+      {/* Academic Paradigm Summary Diagram (interactive bidirectional link with cards below) */}
+      <WingParadigmDiagram
+        track={track}
+        isLight={isLight}
+        activeExhibitId={activeExhibitId}
+        onHoverExhibit={setActiveExhibitId}
+      />
+
       {/* Curatorial Wall Cards */}
       <div className="sh-frontier-grid">
         {visibleExhibits.map((item) => (
-          <article key={item.id} className={`sh-frontier-card sh-frontier-card--${item.accent}`}>
+          <article
+            key={item.id}
+            onMouseEnter={() => setActiveExhibitId(item.id)}
+            onMouseLeave={() => setActiveExhibitId(null)}
+            className={`sh-frontier-card sh-frontier-card--${item.accent} ${activeExhibitId === item.id ? 'is-linked' : ''}`}
+          >
             <div className="sh-frontier-card__top">
               <div className="sh-frontier-card__meta at-mono">
                 <span>{item.year}</span>

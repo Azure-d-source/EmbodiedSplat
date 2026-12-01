@@ -417,7 +417,14 @@ class SceneService:
                 ]
             )
 
-    def withdraw_asset(self, actor: AuthUserData, scene_id: str, asset_id: str) -> None:
+    def withdraw_asset(
+        self,
+        actor: AuthUserData,
+        scene_id: str,
+        asset_id: str,
+        *,
+        force: bool = False,
+    ) -> None:
         with self._session_factory() as db:
             repo = SceneRepository(db)
             scene = self._require_team_scene(repo, scene_id, actor, require_active=True)
@@ -436,7 +443,7 @@ class SceneService:
                     "仅首次上传者、场景创建者或管理员可撤下照片。",
                     http_status=403,
                 )
-            if repo.is_asset_in_revision(asset.asset_id):
+            if not force and repo.is_asset_in_revision(asset.asset_id):
                 raise DomainError(
                     ErrorCode.ASSET_IN_USE,
                     "该照片已被冻结批次引用，无法撤下。",
@@ -445,6 +452,92 @@ class SceneService:
             asset.withdrawn_at = utc_now()
             asset.withdrawn_by_id = actor.user_id
             db.commit()
+
+    def replace_asset(
+        self,
+        actor: AuthUserData,
+        *,
+        scene_id: str,
+        asset_id: str,
+        raw_bytes: bytes,
+        filename: str,
+        view_label: str | None = None,
+        origin_kind: str | None = None,
+        layout_key: str | None = None,
+        sim_pose: dict[str, Any] | None = None,
+    ) -> AssetData:
+        """Atomically replace an unsatisfactory photo with a newly captured or uploaded image."""
+        validated = validate_and_decode_image(raw_bytes)
+        storage_key = f"photos/{validated.sha256}{validated.extension}"
+        safe_name = PureWindowsPath(filename or "").name[:255] or "photo.png"
+
+        with self._session_factory() as db:
+            repo = SceneRepository(db)
+            scene = self._require_team_scene(repo, scene_id, actor, require_active=True)
+            old_asset = repo.get_asset_in_scene(scene_id, asset_id)
+            if old_asset is None or old_asset.withdrawn_at is not None:
+                raise DomainError(
+                    ErrorCode.SCENE_NOT_FOUND,
+                    "未找到待替换的照片。",
+                    http_status=404,
+                )
+            if (
+                actor.role != "admin"
+                and scene.creator_id != actor.user_id
+                and old_asset.uploader_id != actor.user_id
+            ):
+                raise DomainError(
+                    ErrorCode.PERM_FORBIDDEN,
+                    "仅首次上传者、场景创建者或管理员可替换照片。",
+                    http_status=403,
+                )
+
+            resolved_view = (
+                view_label.strip()
+                if view_label and view_label.strip()
+                else old_asset.view_label
+            )
+            resolved_origin = origin_kind or old_asset.origin_kind
+            resolved_layout = (
+                layout_key.strip()
+                if layout_key is not None and layout_key.strip()
+                else old_asset.layout_key
+            )
+            resolved_pose = sim_pose if sim_pose is not None else old_asset.sim_pose_json
+
+            if not self._storage.exists(storage_key):
+                self._storage.write_bytes(storage_key, validated.data)
+
+            # Soft-withdraw old asset first so historical frozen revisions preserve audit integrity
+            old_asset.withdrawn_at = utc_now()
+            old_asset.withdrawn_by_id = actor.user_id
+
+            capture_id = uuid4().hex
+            new_asset = repo.create_asset(
+                scene_id=scene_id,
+                uploader_id=actor.user_id,
+                capture_id=capture_id,
+                filename=safe_name,
+                origin_kind=resolved_origin,
+                layout_key=resolved_layout,
+                view_label=resolved_view,
+                sha256=validated.sha256,
+                storage_key=storage_key,
+                media_type=validated.media_type,
+                size_bytes=validated.size_bytes,
+                width=validated.width,
+                height=validated.height,
+                sim_pose_json=resolved_pose,
+            )
+            repo.create_asset_upload(
+                scene_id=scene_id,
+                asset_id=new_asset.asset_id,
+                uploader_id=actor.user_id,
+                capture_id=capture_id,
+                view_label=resolved_view,
+            )
+            db.commit()
+            return _to_asset_data(new_asset, in_revision=False)
 
     def get_asset_file(
         self,

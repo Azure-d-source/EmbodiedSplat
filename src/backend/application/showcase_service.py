@@ -18,10 +18,22 @@ from ..schemas.showcase import (
 )
 
 
-def _to_showcase_item(entry: ShowcaseEntryModel, scene: SceneModel) -> ShowcaseItemData:
+def _to_showcase_item(
+    entry: ShowcaseEntryModel,
+    scene: SceneModel,
+    *,
+    creator_name: str = "",
+    actor: AuthUserData | None = None,
+) -> ShowcaseItemData:
+    can_delete = bool(
+        actor is not None and (actor.role == "admin" or scene.creator_id == actor.user_id)
+    )
     return ShowcaseItemData(
         showcase_id=entry.showcase_id,
         scene_id=scene.scene_id,
+        creator_id=scene.creator_id,
+        creator_name=creator_name,
+        can_delete=can_delete,
         title=scene.title,
         description=scene.description,
         source_kind=scene.source_kind,
@@ -36,7 +48,7 @@ def _to_showcase_item(entry: ShowcaseEntryModel, scene: SceneModel) -> ShowcaseI
 
 
 class ShowcaseService:
-    """Orchestrates public showcase browsing and admin publish/unpublish actions."""
+    """Orchestrates public showcase browsing, member publishing, and RBAC deletion."""
 
     def __init__(self, session_factory: sessionmaker[Session]) -> None:
         self._session_factory = session_factory
@@ -47,6 +59,7 @@ class ShowcaseService:
         page: int = 1,
         page_size: int = 20,
         category: str | None = None,
+        actor: AuthUserData | None = None,
     ) -> tuple[ShowcaseListData, PaginationMeta]:
         offset = (page - 1) * page_size
         with self._session_factory() as db:
@@ -56,7 +69,16 @@ class ShowcaseService:
                 limit=page_size,
                 category=category,
             )
-            items = [_to_showcase_item(entry, scene) for entry, scene in rows]
+            names = repo.get_user_display_names({scene.creator_id for _, scene in rows})
+            items = [
+                _to_showcase_item(
+                    entry,
+                    scene,
+                    creator_name=names.get(scene.creator_id, ""),
+                    actor=actor,
+                )
+                for entry, scene in rows
+            ]
             pagination = PaginationMeta(
                 page=page,
                 page_size=page_size,
@@ -65,7 +87,12 @@ class ShowcaseService:
             )
             return ShowcaseListData(items=items), pagination
 
-    def get_public_scene(self, showcase_id: str) -> ShowcaseItemData:
+    def get_public_scene(
+        self,
+        showcase_id: str,
+        *,
+        actor: AuthUserData | None = None,
+    ) -> ShowcaseItemData:
         with self._session_factory() as db:
             repo = ShowcaseRepository(db)
             pair = repo.get_published_entry(showcase_id)
@@ -75,7 +102,14 @@ class ShowcaseService:
                     "未找到该公开展示场景。",
                     http_status=404,
                 )
-            return _to_showcase_item(pair[0], pair[1])
+            entry, scene = pair
+            names = repo.get_user_display_names({scene.creator_id})
+            return _to_showcase_item(
+                entry,
+                scene,
+                creator_name=names.get(scene.creator_id, ""),
+                actor=actor,
+            )
 
     def list_public_benchmarks(self) -> PublicBenchmarkListData:
         with self._session_factory() as db:
@@ -103,12 +137,6 @@ class ShowcaseService:
         actor: AuthUserData,
         payload: PublishShowcaseRequest,
     ) -> ShowcaseItemData:
-        if actor.role != "admin":
-            raise DomainError(
-                ErrorCode.PERM_FORBIDDEN,
-                "仅团队管理员可将场景发布到公开展厅。",
-                http_status=403,
-            )
         with self._session_factory() as db:
             repo = ShowcaseRepository(db)
             scene = repo.get_scene_for_team(payload.scene_id, actor.team_id)
@@ -117,6 +145,12 @@ class ShowcaseService:
                     ErrorCode.SCENE_NOT_FOUND,
                     "未找到该场景或无访问权限。",
                     http_status=404,
+                )
+            if actor.role != "admin" and scene.creator_id != actor.user_id:
+                raise DomainError(
+                    ErrorCode.PERM_FORBIDDEN,
+                    "普通成员仅可将自己创建的场景发布到公开展厅。",
+                    http_status=403,
                 )
             if scene.status == "archived":
                 raise DomainError(
@@ -134,23 +168,56 @@ class ShowcaseService:
                 sort_order=payload.sort_order,
             )
             db.commit()
-            return _to_showcase_item(entry, scene)
+            return _to_showcase_item(
+                entry,
+                scene,
+                creator_name=actor.display_name,
+                actor=actor,
+            )
+
+    def delete_public_entry(self, actor: AuthUserData, showcase_id: str) -> dict[str, str]:
+        with self._session_factory() as db:
+            repo = ShowcaseRepository(db)
+            pair = repo.get_entry_with_scene_by_showcase_id(showcase_id)
+            if pair is None or not pair[0].is_published or pair[1].visibility != "public":
+                raise DomainError(
+                    ErrorCode.SCENE_NOT_FOUND,
+                    "未找到该公开展示场景。",
+                    http_status=404,
+                )
+            entry, scene = pair
+            if actor.role != "admin" and scene.creator_id != actor.user_id:
+                raise DomainError(
+                    ErrorCode.PERM_FORBIDDEN,
+                    "仅管理员或上传者本人可删除该团队公开档案。",
+                    http_status=403,
+                )
+            repo.unpublish_scene(scene)
+            db.commit()
+            return {
+                "showcase_id": entry.showcase_id,
+                "scene_id": scene.scene_id,
+                "visibility": scene.visibility,
+            }
 
     def unpublish_scene(self, actor: AuthUserData, scene_id: str) -> dict[str, str]:
-        if actor.role != "admin":
-            raise DomainError(
-                ErrorCode.PERM_FORBIDDEN,
-                "仅团队管理员可下架公开展示场景。",
-                http_status=403,
-            )
         with self._session_factory() as db:
             repo = ShowcaseRepository(db)
             scene = repo.get_scene_for_team(scene_id, actor.team_id)
+            if scene is None and actor.role == "admin":
+                published = repo.get_published_entry_by_scene_id(scene_id)
+                scene = published[1] if published is not None else None
             if scene is None:
                 raise DomainError(
                     ErrorCode.SCENE_NOT_FOUND,
                     "未找到该场景或无访问权限。",
                     http_status=404,
+                )
+            if actor.role != "admin" and scene.creator_id != actor.user_id:
+                raise DomainError(
+                    ErrorCode.PERM_FORBIDDEN,
+                    "仅管理员或上传者本人可从公开展厅撤回该场景。",
+                    http_status=403,
                 )
             repo.unpublish_scene(scene)
             db.commit()

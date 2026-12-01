@@ -449,3 +449,18 @@ class PipelineRepository:
             stmt = stmt.where(EvaluationReportModel.scene_id == scene_id)
         stmt = stmt.order_by(EvaluationReportModel.created_at.desc())
         return list(self._db.scalars(stmt).all())
+
+    def delete_job(self, job: JobRunModel) -> list[str]:
+        """Delete a job run along with its child artifacts and evaluation report."""
+        artifacts = self.list_artifacts_for_job(job.job_id)
+        storage_keys = [art.storage_key for art in artifacts]
+        for art in artifacts:
+            self._db.delete(art)
+        eval_row = self._db.scalar(
+            select(EvaluationReportModel).where(EvaluationReportModel.job_id == job.job_id)
+        )
+        if eval_row is not None:
+            self._db.delete(eval_row)
+        self._db.delete(job)
+        self._db.flush()
+        return storage_keys

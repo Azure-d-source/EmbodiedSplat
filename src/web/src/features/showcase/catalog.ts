@@ -41,9 +41,9 @@ export const CURATED_ASSETS: CuratedAsset[] = [
     h200Key: 'coffee-dn',
     title: 'MuSHRoom · Coffee Room（DN-Splatter 深度法向版）',
     shortTitle: 'Coffee · DN-Splatter',
-    subtitle: 'H200 第一轮实训 · 几何深度冠军藏品',
-    badge: 'H200 几何最优 · 216K',
-    computeTag: 'NVIDIA H200 · 30K Steps',
+    subtitle: '4× NVIDIA H200 集群实训 · 几何深度冠军藏品',
+    badge: '4× H200 几何最优 · 216K',
+    computeTag: '4× NVIDIA H200 SXM · 30K Steps',
     algorithm: 'DN-Splatter（深度 + 法向 + TV 联合约束）',
     representation: '3DGS + Depth/Normal Supervision → SOG',
     splatUrl: '/showcase-media/coffee-room-dn/scene.sog',
@@ -73,9 +73,9 @@ export const CURATED_ASSETS: CuratedAsset[] = [
     h200Key: 'coffee-splatfacto',
     title: 'MuSHRoom · Coffee Room（Splatfacto 纹理锐度版）',
     shortTitle: 'Coffee · Splatfacto',
-    subtitle: 'H200 第一轮实训 · 同场景横向对照藏品',
-    badge: 'H200 纹理最优 · 156K',
-    computeTag: 'NVIDIA H200 · 30K Steps',
+    subtitle: '4× NVIDIA H200 集群实训 · 同场景横向对照藏品',
+    badge: '4× H200 纹理最优 · 156K',
+    computeTag: '4× NVIDIA H200 SXM · 30K Steps',
     algorithm: 'Nerfstudio Splatfacto（3 SH Bands）',
     representation: '3DGS Splatfacto → SOG',
     splatUrl: '/showcase-media/coffee-room/scene.sog',
@@ -104,9 +104,9 @@ export const CURATED_ASSETS: CuratedAsset[] = [
     h200Key: 'koivu-dn',
     title: 'MuSHRoom · Koivu（16 稀疏视角大空间挑战）',
     shortTitle: 'Koivu · 16 稀疏视角',
-    subtitle: 'H200 第一轮实训 · 极限稀疏视角大场景重建',
-    badge: 'H200 稀疏挑战 · 779K',
-    computeTag: 'NVIDIA H200 · spread16',
+    subtitle: '4× NVIDIA H200 集群实训 · 极限稀疏视角大场景重建',
+    badge: '4× H200 稀疏挑战 · 779K',
+    computeTag: '4× NVIDIA H200 SXM · spread16',
     algorithm: 'DN-RGB（16 稀疏跨高度输入协议）',
     representation: 'Sparse-View 3DGS → SOG',
     splatUrl: '/showcase-media/koivu-dn/scene.sog',
@@ -639,6 +639,154 @@ export const PARADIGM_SCORES: ParadigmScore[] = [
     compact: 80,
     embodied: 84,
     summary: '极稀疏视角下秒级冷启动无标定三维结构，作为 3DGS 几何先验初始化潜力巨大，精细高频细节仍需迭代优化。',
+  },
+]
+
+export interface CurtainAblationScene {
+  id: 'computer' | 'koivu' | 'kokko' | 'r7'
+  tabLabel: string
+  sceneBadge: string
+  kicker: string
+  headline: string
+  leftImg: string
+  rightImg: string
+  refImg: string
+  objectPosition: string
+  leftTag: string
+  rightTag: string
+  refTag: string
+  footNote: string
+  leftScoreLabel: string
+  leftScoreVal: string
+  leftScoreSub: string
+  rightScoreLabel: string
+  rightScoreVal: string
+  rightScoreSub: string
+  description: string
+  gainHighlight: string
+  primaryCtaLabel: string
+  primaryAssetId: string
+  primaryMode: 'splat' | 'point_cloud' | 'sim'
+  secondaryCtaLabel: string
+  secondaryTo: '/lab' | '/studio' | 'capture-r7'
+}
+
+export const CURTAIN_SCENES: CurtainAblationScene[] = [
+  {
+    id: 'computer',
+    tabLabel: '真实机房 Computer',
+    sceneBadge: '4× H200 实训 · 87 留出视角',
+    kicker: '4× H200 CROSS-HEIGHT ABLATION · COMPUTER LAB',
+    headline: '多看一面，真实机房重建差在哪？',
+    leftImg: '/showcase-media/ablation/computer-contiguous16.webp',
+    rightImg: '/showcase-media/ablation/computer-full.webp',
+    refImg: '/showcase-media/ablation/computer-reference.webp',
+    objectPosition: 'center 62%',
+    leftTag: '左：局域连续 16 视角 · 11.61 dB',
+    rightTag: '右：全局跨高度覆盖 · 22.29 dB',
+    refTag: 'GROUND TRUTH · 真实机房留出帧 #044',
+    footNote: 'MuSHRoom Computer Lab · 4× NVIDIA H200 集群实训 · DN-Splatter 跨高度留出测试',
+    leftScoreLabel: '局域连续采集（16 视角）',
+    leftScoreVal: '11.61',
+    leftScoreSub: 'Z-MAE 70.08 cm',
+    rightScoreLabel: '全局跨高度覆盖（4× H200）',
+    rightScoreVal: '22.29',
+    rightScoreSub: 'Z-MAE 16.03 cm',
+    description:
+      '在复杂机房环境中，仅做局域连续扫描（contiguous16）会导致显示器、橘色转椅与桌面出现剧烈浮针与几何撕裂；升级为跨高度全局覆盖并在 4× NVIDIA H200 集群完整收敛后，键盘、屏幕轮廓与空间纵深照片级清晰，跨高度 PSNR 净增',
+    gainHighlight: '+10.68 dB（Z-MAE 降幅 4.37×）',
+    primaryCtaLabel: '漫游 H200 实景 3DGS',
+    primaryAssetId: 'coffee-dn',
+    primaryMode: 'splat',
+    secondaryCtaLabel: '查看 91 项 4× H200 报表',
+    secondaryTo: '/lab',
+  },
+  {
+    id: 'koivu',
+    tabLabel: '会议室 Koivu',
+    sceneBadge: '4× H200 实训 · 121 留出视角',
+    kicker: '4× H200 CROSS-HEIGHT ABLATION · KOIVU ROOM',
+    headline: '大空间跨高度外推，结构完整度跃升',
+    leftImg: '/showcase-media/ablation/koivu-contiguous16.webp',
+    rightImg: '/showcase-media/ablation/koivu-full.webp',
+    refImg: '/showcase-media/ablation/koivu-reference.webp',
+    objectPosition: 'center 52%',
+    leftTag: '左：局域连续 16 视角 · 7.29 dB',
+    rightTag: '右：全局跨高度覆盖 · 19.44 dB',
+    refTag: 'GROUND TRUTH · Koivu 会议室留出帧 #061',
+    footNote: 'MuSHRoom Koivu · 4× NVIDIA H200 集群实训 · 121 个跨高度大视差测试机位',
+    leftScoreLabel: '局域连续采集（16 视角）',
+    leftScoreVal: '7.29',
+    leftScoreSub: 'Z-MAE 92.61 cm',
+    rightScoreLabel: '全局跨高度覆盖（4× H200）',
+    rightScoreVal: '19.44',
+    rightScoreSub: 'Z-MAE 13.18 cm',
+    description:
+      '面向 7×8 m 大型真实会议室，局域视角在跨高度外推时出现大面积黑洞与桌腿拉丝；引入多高度全局采样并完成 H200 全量训练后，电子白板、红地毯与会议桌立面稳定贴合，跨高度 PSNR 净增',
+    gainHighlight: '+12.15 dB（Z-MAE 降幅 7.03×）',
+    primaryCtaLabel: '漫游 Koivu 779K 3DGS',
+    primaryAssetId: 'koivu-dn',
+    primaryMode: 'splat',
+    secondaryCtaLabel: '前往空间工作台实测',
+    secondaryTo: '/studio',
+  },
+  {
+    id: 'kokko',
+    tabLabel: '木门廊道 Kokko',
+    sceneBadge: '4× H200 实训 · 129 留出视角',
+    kicker: '4× H200 CROSS-HEIGHT ABLATION · KOKKO HALL',
+    headline: '强边缘与薄壁遮挡，深度误差压缩至 5.84 cm',
+    leftImg: '/showcase-media/ablation/kokko-contiguous16.webp',
+    rightImg: '/showcase-media/ablation/kokko-full.webp',
+    refImg: '/showcase-media/ablation/kokko-reference.webp',
+    objectPosition: 'center 54%',
+    leftTag: '左：局域连续 16 视角 · 9.98 dB',
+    rightTag: '右：全局跨高度覆盖 · 21.65 dB',
+    refTag: 'GROUND TRUTH · Kokko 廊道留出帧 #065',
+    footNote: 'MuSHRoom Kokko · 4× NVIDIA H200 集群实训 · DN-Splatter 129 留出机位实测',
+    leftScoreLabel: '局域连续采集（16 视角）',
+    leftScoreVal: '9.98',
+    leftScoreSub: 'Z-MAE 38.58 cm',
+    rightScoreLabel: '全局跨高度覆盖（4× H200）',
+    rightScoreVal: '21.65',
+    rightScoreSub: 'Z-MAE 5.84 cm',
+    description:
+      '针对半开木门、瓷砖接缝与编织扶手椅这类典型高频薄边与遮挡结构，全局跨高度采样结合深度法向约束彻底消除门框锯齿伪影，跨高度 PSNR 净增',
+    gainHighlight: '+11.67 dB（Z-MAE 降幅 6.61×）',
+    primaryCtaLabel: '漫游 DL3DV 真实室内',
+    primaryAssetId: 'dl3dv',
+    primaryMode: 'splat',
+    secondaryCtaLabel: '查看 91 项 4× H200 报表',
+    secondaryTo: '/lab',
+  },
+  {
+    id: 'r7',
+    tabLabel: 'R7 仿真标定',
+    sceneBadge: 'Embodied-NBV · 24 机位环拍',
+    kicker: 'EMBODIED-NBV SIMULATION ABLATION · R7 SPECIMEN',
+    headline: '具身双载体主动补盲，背面标牌锐利重现',
+    leftImg: `${R7.baseUrl}/comparison-front.webp`,
+    rightImg: `${R7.baseUrl}/comparison-orbit.webp`,
+    refImg: `${R7.baseUrl}/comparison-reference.webp`,
+    objectPosition: 'center center',
+    leftTag: `左：正面采集 ${R7.frontViews} 帧 · 13.24 dB`,
+    rightTag: `右：主动环拍 ${R7.frameCount} 帧 · 30.43 dB`,
+    refTag: 'GROUND TRUTH · 172.5° 背面真值参考帧',
+    footNote: `R7 仿真标定件 · ${R7.holdoutAngle}° 背面留出机位 · 同训练 ${R7.steps.toLocaleString()} 步`,
+    leftScoreLabel: '被动前拍（9 视角）',
+    leftScoreVal: R7.frontPsnr.toFixed(2),
+    leftScoreSub: '正面训练 · 背面缺失',
+    rightScoreLabel: '主动环拍（24 视角）',
+    rightScoreVal: R7.orbitPsnr.toFixed(2),
+    rightScoreSub: 'Embodied-NBV 零盲区',
+    description:
+      '作为可控仿真对照实验：传统前视采集在 172.5° 留出背面出现严重空洞与薄边拉丝；引入 Embodied-NBV 双载体主动补拍后，背面标牌文字与轮廓锐利重现，前景 PSNR 净增',
+    gainHighlight: '+17.19 dB（100% 背面覆盖）',
+    primaryCtaLabel: '体验 R7 双载体仿真',
+    primaryAssetId: 'r7',
+    primaryMode: 'sim',
+    secondaryCtaLabel: '重放 24 帧环拍',
+    secondaryTo: 'capture-r7',
   },
 ]
 

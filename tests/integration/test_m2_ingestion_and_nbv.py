@@ -327,3 +327,79 @@ def test_video_import_and_dual_carrier_nbv_endpoints(tmp_path: Path) -> None:
         assert arm_plan.status_code == 200
         assert arm_plan.json()["data"]["carrier"] == "arm_6dof"
         assert len(arm_plan.json()["data"]["selected_poses"]) == 4
+
+
+def test_asset_force_delete_replace_and_job_delete(tmp_path: Path) -> None:
+    app = create_app(Settings(data_dir=tmp_path))
+    with TestClient(app) as client:
+        client.post("/api/v1/auth/demo-login")
+        scene_id = client.post(
+            "/api/v1/scenes",
+            json={"title": "照片替换与成果删除闭环测试", "source_kind": "sim_snake"},
+        ).json()["data"]["scene_id"]
+
+        img1 = _make_png_bytes((20, 120, 180))
+        img2 = _make_png_bytes((180, 90, 30))
+        img_replacement = _make_png_bytes((45, 190, 95), size=(48, 36))
+
+        a1 = client.post(
+            f"/api/v1/scenes/{scene_id}/assets",
+            files={"image": ("f1.png", img1, "image/png")},
+            data={"view_label": "layout_a:rover_low_az0", "origin_kind": "sim_rover"},
+        ).json()["data"]
+        a2 = client.post(
+            f"/api/v1/scenes/{scene_id}/assets",
+            files={"image": ("f2.png", img2, "image/png")},
+            data={"view_label": "layout_a:rover_low_az90", "origin_kind": "sim_rover"},
+        ).json()["data"]
+
+        rev = client.post(
+            f"/api/v1/scenes/{scene_id}/revisions",
+            json={"asset_ids": [a1["asset_id"], a2["asset_id"]]},
+        ).json()["data"]
+
+        # 1. Default withdraw on frozen asset still returns 409 ASSET_IN_USE
+        blocked = client.delete(f"/api/v1/scenes/{scene_id}/assets/{a1['asset_id']}")
+        assert blocked.status_code == 409
+        assert blocked.json()["code"] == "ASSET_IN_USE"
+
+        # 2. Atomic replace works even after freezing, swapping in new image cleanly
+        replaced_resp = client.put(
+            f"/api/v1/scenes/{scene_id}/assets/{a1['asset_id']}/replace",
+            files={"image": ("f1_retake.png", img_replacement, "image/png")},
+            data={"view_label": "layout_a:rover_raised_az0", "origin_kind": "sim_rover"},
+        )
+        assert replaced_resp.status_code == 200
+        new_asset = replaced_resp.json()["data"]
+        assert new_asset["asset_id"] != a1["asset_id"]
+        assert new_asset["width"] == 48 and new_asset["height"] == 36
+        assert new_asset["view_label"] == "layout_a:rover_raised_az0"
+
+        # 3. Force delete removes frozen asset a2 from active list while preserving DB integrity
+        forced = client.delete(f"/api/v1/scenes/{scene_id}/assets/{a2['asset_id']}?force=true")
+        assert forced.status_code == 200
+        assert forced.json()["data"]["withdrawn"] is True
+
+        active_ids = [
+            item["asset_id"]
+            for item in client.get(f"/api/v1/scenes/{scene_id}/assets").json()["data"]["items"]
+        ]
+        assert active_ids == [new_asset["asset_id"]]
+
+        # 4. Submit & delete a reconstruction job cleanly
+        job_resp = client.post(
+            "/api/v1/jobs",
+            json={
+                "scene_id": scene_id,
+                "revision_id": rev["revision_id"],
+                "recipe_id": "mock-point-cloud-v1",
+            },
+        )
+        assert job_resp.status_code == 202
+        job_id = job_resp.json()["data"]["job_id"]
+
+        del_job = client.delete(f"/api/v1/jobs/{job_id}")
+        assert del_job.status_code == 200
+        assert del_job.json()["data"]["deleted"] is True
+        remaining_jobs = client.get(f"/api/v1/scenes/{scene_id}/jobs").json()["data"]["items"]
+        assert remaining_jobs == []

@@ -23,6 +23,7 @@ import {
   SlidersHorizontal,
   Sparkles,
   Square,
+  Trash2,
   XCircle,
 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -136,15 +137,20 @@ interface GuidedWorkflowPanelProps {
   assets: AssetItem[]
   disabled: boolean
   isAdmin: boolean
+  currentUserId: string
   cameraRef: RefObject<VirtualCameraHandle | null>
   telemetry: SimLiveTelemetry | null
   voxelReport: VoxelCoverageReport | null
   onShutterFlash: () => void
   onFreezeRevision: () => Promise<void>
   onPublishShowcase: () => Promise<void>
+  onUnpublishShowcase: () => Promise<void>
   onDemoPreview: (kind: 'point_cloud' | 'splat') => void
   inspectedJob: JobRunItem | null
   onInspectJob: (job: JobRunItem) => void
+  onBatchDeleteAssets: () => Promise<void>
+  onDeleteJob: (job: JobRunItem) => Promise<void>
+  batchDeleting?: boolean
 }
 
 export function GuidedWorkflowPanel({
@@ -152,15 +158,20 @@ export function GuidedWorkflowPanel({
   assets,
   disabled,
   isAdmin,
+  currentUserId,
   cameraRef,
   telemetry,
   voxelReport,
   onShutterFlash,
   onFreezeRevision,
   onPublishShowcase,
+  onUnpublishShowcase,
   onDemoPreview,
   inspectedJob,
   onInspectJob,
+  onBatchDeleteAssets,
+  onDeleteJob,
+  batchDeleting = false,
 }: GuidedWorkflowPanelProps) {
   const sceneId = scene.scene_id
   const invalidate = useInvalidateScene(sceneId)
@@ -873,6 +884,18 @@ export function GuidedWorkflowPanel({
                 <CheckSquare className="h-3.5 w-3.5" />
                 冻结 {selectedAssetIds.length} 帧为新批次 v{revisions.length + 1} 并前往重建
               </button>
+
+              {!disabled && selectedAssetIds.length > 0 && (
+                <button
+                  type="button"
+                  disabled={batchDeleting}
+                  onClick={() => void onBatchDeleteAssets()}
+                  className="st-btn-danger flex w-full items-center justify-center gap-1.5 py-1.5 text-[11px] font-medium disabled:opacity-50"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  {batchDeleting ? '正在删除选中照片…' : `删除选中不满意照片 (${selectedAssetIds.length})`}
+                </button>
+              )}
             </div>
 
             {/* Existing Frozen Revisions */}
@@ -1124,14 +1147,14 @@ export function GuidedWorkflowPanel({
                               {isSelected ? '正在检视' : '装载并验收'}
                             </button>
                           )}
-                          {(job.status === 'succeeded' || job.status === 'failed') && !disabled && (
+                          {(job.status === 'succeeded' || job.status === 'failed' || job.status === 'cancelled') && !disabled && (
                             <button
                               type="button"
                               onClick={() => void handleRerun(job.job_id)}
                               className="st-btn-ghost inline-flex items-center gap-1 px-2 py-1 text-[10px]"
                             >
                               <RefreshCw className="h-2.5 w-2.5" />
-                              重跑
+                              更新重跑
                             </button>
                           )}
                           {job.status === 'queued' && !disabled && (
@@ -1142,6 +1165,17 @@ export function GuidedWorkflowPanel({
                             >
                               <XCircle className="h-3 w-3" />
                               取消排队
+                            </button>
+                          )}
+                          {job.status !== 'running' && !disabled && (
+                            <button
+                              type="button"
+                              onClick={() => void onDeleteJob(job)}
+                              className="st-btn-danger inline-flex items-center gap-1 px-2 py-1 text-[10px] font-medium"
+                              title="删除此重建记录与产物"
+                            >
+                              <Trash2 className="h-2.5 w-2.5" />
+                              删除
                             </button>
                           )}
                         </div>
@@ -1199,6 +1233,33 @@ export function GuidedWorkflowPanel({
                         {art.filename}
                       </a>
                     ))}
+                  </div>
+                )}
+                {!disabled && (
+                  <div className="grid grid-cols-2 gap-1.5 border-t border-[var(--st-line)] pt-2">
+                    <button
+                      type="button"
+                      disabled={jobBusy}
+                      onClick={async () => {
+                        await handleRerun(inspectedJob.job_id)
+                        setWorkflowStep(3)
+                      }}
+                      className="st-btn-ghost inline-flex items-center justify-center gap-1 py-1.5 text-[10.5px] font-medium disabled:opacity-50"
+                      title="按当前样件重新计算并替换三维成果"
+                    >
+                      <RefreshCw className="h-3 w-3 text-[var(--st-ice)]" />
+                      更新替换成果
+                    </button>
+                    <button
+                      type="button"
+                      disabled={jobBusy}
+                      onClick={() => void onDeleteJob(inspectedJob)}
+                      className="st-btn-danger inline-flex items-center justify-center gap-1 py-1.5 text-[10.5px] font-medium disabled:opacity-50"
+                      title="删除此重建记录与产物"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                      删除此成果
+                    </button>
                   </div>
                 )}
               </div>
@@ -1306,15 +1367,40 @@ export function GuidedWorkflowPanel({
               </button>
             </div>
 
-            {isAdmin && !disabled && (
-              <button
-                type="button"
-                onClick={() => void onPublishShowcase()}
-                className="st-btn-primary flex w-full items-center justify-center gap-1.5 py-2.5 text-xs"
-              >
-                <Globe className="h-3.5 w-3.5" />
-                发布至免登录公开展厅
-              </button>
+            {!disabled && (isAdmin || scene.creator_id === currentUserId) && (
+              <div className="st-card space-y-2 p-3">
+                <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--st-ice)]">
+                  <span>TEAM PUBLIC ARCHIVE</span>
+                  <span
+                    className={`rounded px-1.5 py-0.5 text-[9px] font-semibold ${
+                      scene.visibility === 'public'
+                        ? 'bg-[var(--st-lime-soft)] text-[var(--st-lime)]'
+                        : 'bg-[var(--st-input)] text-[var(--st-sub)]'
+                    }`}
+                  >
+                    {scene.visibility === 'public' ? '已在公开展厅展示' : '仅团队私有'}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void onPublishShowcase()}
+                  className="st-btn-primary flex w-full items-center justify-center gap-1.5 py-2.5 text-xs"
+                >
+                  <Globe className="h-3.5 w-3.5" />
+                  {scene.visibility === 'public'
+                    ? '更新同步至团队公开档案'
+                    : '上传至团队公开档案与公开展厅'}
+                </button>
+                {scene.visibility === 'public' && (
+                  <button
+                    type="button"
+                    onClick={() => void onUnpublishShowcase()}
+                    className="st-btn-danger flex w-full items-center justify-center gap-1.5 py-2 text-[11px] font-medium"
+                  >
+                    从公开展厅撤回（转为私有）
+                  </button>
+                )}
+              </div>
             )}
           </>
         )}

@@ -168,7 +168,8 @@ export interface paths {
         get: operations["get_public_scene_api_v1_showcase_scenes__showcase_id__get"];
         put?: never;
         post?: never;
-        delete?: never;
+        /** Delete Public Scene */
+        delete: operations["delete_public_scene_api_v1_showcase_scenes__showcase_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -359,6 +360,23 @@ export interface paths {
         post?: never;
         /** Withdraw Asset */
         delete: operations["withdraw_asset_api_v1_scenes__scene_id__assets__asset_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/scenes/{scene_id}/assets/{asset_id}/replace": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Replace Asset */
+        put: operations["replace_asset_api_v1_scenes__scene_id__assets__asset_id__replace_put"];
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -582,7 +600,8 @@ export interface paths {
         get: operations["get_job_api_v1_jobs__job_id__get"];
         put?: never;
         post?: never;
-        delete?: never;
+        /** Delete Job */
+        delete: operations["delete_job_api_v1_jobs__job_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1787,6 +1806,26 @@ export interface components {
             /** Request Id */
             request_id?: string;
         };
+        /** ApiResponse[dict[str, object]] */
+        ApiResponse_dict_str__object__: {
+            /**
+             * Code
+             * @default OK
+             */
+            code: string;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Data */
+            data?: {
+                [key: string]: unknown;
+            } | null;
+            meta?: components["schemas"]["ResponseMeta"];
+            /** Request Id */
+            request_id?: string;
+        };
         /** ApiResponse[dict[str, str]] */
         ApiResponse_dict_str__str__: {
             /**
@@ -2016,6 +2055,25 @@ export interface components {
             preview_sog_url?: string | null;
             /** Preview Glb Url */
             preview_glb_url?: string | null;
+            /** Preview Source Images */
+            preview_source_images?: string[];
+            /**
+             * Source Dataset Name
+             * @default
+             */
+            source_dataset_name: string;
+            /**
+             * Source Dataset Paper
+             * @default
+             */
+            source_dataset_paper: string;
+            /** Source Dataset Url */
+            source_dataset_url?: string | null;
+            /**
+             * Reconstruction Summary
+             * @default
+             */
+            reconstruction_summary: string;
             /**
              * Studio Preset
              * @default dl3dv
@@ -2253,6 +2311,19 @@ export interface components {
             eval_json?: string | null;
             /** Files */
             files: string[];
+        };
+        /** Body_replace_asset_api_v1_scenes__scene_id__assets__asset_id__replace_put */
+        Body_replace_asset_api_v1_scenes__scene_id__assets__asset_id__replace_put: {
+            /** Image */
+            image: string;
+            /** View Label */
+            view_label?: string | null;
+            /** Origin Kind */
+            origin_kind?: ("public_dataset" | "user_photo" | "video_frame" | "sim_arm" | "sim_rover") | null;
+            /** Layout Key */
+            layout_key?: string | null;
+            /** Sim Pose Json */
+            sim_pose_json?: string | null;
         };
         /** Body_upload_artifact_api_v1_internal_workers_jobs__job_id__artifacts_post */
         Body_upload_artifact_api_v1_internal_workers_jobs__job_id__artifacts_post: {
@@ -3111,6 +3182,21 @@ export interface components {
             showcase_id: string;
             /** Scene Id */
             scene_id: string;
+            /**
+             * Creator Id
+             * @default
+             */
+            creator_id: string;
+            /**
+             * Creator Name
+             * @default
+             */
+            creator_name: string;
+            /**
+             * Can Delete
+             * @default false
+             */
+            can_delete: boolean;
             /** Title */
             title: string;
             /** Description */
@@ -3627,6 +3713,37 @@ export interface operations {
             };
         };
     };
+    delete_public_scene_api_v1_showcase_scenes__showcase_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                showcase_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_dict_str__str__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_public_benchmarks_api_v1_showcase_benchmarks_get: {
         parameters: {
             query?: never;
@@ -4038,7 +4155,9 @@ export interface operations {
     };
     withdraw_asset_api_v1_scenes__scene_id__assets__asset_id__delete: {
         parameters: {
-            query?: never;
+            query?: {
+                force?: boolean;
+            };
             header?: never;
             path: {
                 scene_id: string;
@@ -4055,6 +4174,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiResponse_dict_str__bool__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    replace_asset_api_v1_scenes__scene_id__assets__asset_id__replace_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scene_id: string;
+                asset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_replace_asset_api_v1_scenes__scene_id__assets__asset_id__replace_put"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_AssetData_"];
                 };
             };
             /** @description Validation Error */
@@ -4554,6 +4709,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiResponse_JobRunData_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_job_api_v1_jobs__job_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_dict_str__object__"];
                 };
             };
             /** @description Validation Error */

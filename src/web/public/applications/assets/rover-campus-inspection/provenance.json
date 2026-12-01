@@ -1,0 +1,29 @@
+{
+  "scenario_id": "rover-campus-inspection",
+  "dataset_name": "COLMAP South Building（校园教学楼立面）",
+  "paper_citation": "Schönberger & Frahm, Structure-from-Motion Revisited (CVPR 2016)",
+  "dataset_url": "https://huggingface.co/datasets/alexmkwizu/colmap-testing-dataset/tree/main/south-building",
+  "input_views": 20,
+  "registered_views": 11,
+  "sparse_points": 1350,
+  "da3_views": 12,
+  "da3_points": 150000,
+  "da3_seconds": 3.956,
+  "glb_bytes": 2401232,
+  "brush_steps": 4500,
+  "gaussians": 7937,
+  "ply_bytes": 1874681,
+  "sog_bytes": 155828,
+  "compression_ratio": 12.03,
+  "seconds_by_stage": {
+    "prepare_images": 3.255,
+    "colmap": 15.24,
+    "brush_and_export": 150.423,
+    "sog": 3.044
+  },
+  "thumbs": [
+    "thumb-01.jpg",
+    "thumb-02.jpg",
+    "thumb-03.jpg"
+  ]
+}

@@ -13,6 +13,9 @@ class ShowcaseItemData(BaseModel):
 
     showcase_id: str
     scene_id: str
+    creator_id: str = ""
+    creator_name: str = ""
+    can_delete: bool = False
     title: str
     description: str
     source_kind: str

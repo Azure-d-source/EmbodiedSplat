@@ -326,6 +326,46 @@
             }
           }
         }
+      },
+      "delete": {
+        "tags": [
+          "公开展厅与公开基准"
+        ],
+        "summary": "Delete Public Scene",
+        "operationId": "delete_public_scene_api_v1_showcase_scenes__showcase_id__delete",
+        "parameters": [
+          {
+            "name": "showcase_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Showcase Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_dict_str__str__"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/showcase/benchmarks": {
@@ -947,6 +987,16 @@
               "type": "string",
               "title": "Asset Id"
             }
+          },
+          {
+            "name": "force",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Force"
+            }
           }
         ],
         "responses": {
@@ -956,6 +1006,67 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ApiResponse_dict_str__bool__"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/scenes/{scene_id}/assets/{asset_id}/replace": {
+      "put": {
+        "tags": [
+          "场景与多源采集"
+        ],
+        "summary": "Replace Asset",
+        "operationId": "replace_asset_api_v1_scenes__scene_id__assets__asset_id__replace_put",
+        "parameters": [
+          {
+            "name": "scene_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Scene Id"
+            }
+          },
+          {
+            "name": "asset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Asset Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_replace_asset_api_v1_scenes__scene_id__assets__asset_id__replace_put"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_AssetData_"
                 }
               }
             }
@@ -1700,6 +1811,46 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ApiResponse_JobRunData_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "重建作业"
+        ],
+        "summary": "Delete Job",
+        "operationId": "delete_job_api_v1_jobs__job_id__delete",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_dict_str__object__"
                 }
               }
             }
@@ -4532,6 +4683,41 @@
         "type": "object",
         "title": "ApiResponse[dict[str, bool]]"
       },
+      "ApiResponse_dict_str__object__": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "default": "OK"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id"
+          }
+        },
+        "type": "object",
+        "title": "ApiResponse[dict[str, object]]"
+      },
       "ApiResponse_dict_str__str__": {
         "properties": {
           "code": {
@@ -5019,6 +5205,39 @@
               }
             ],
             "title": "Preview Glb Url"
+          },
+          "preview_source_images": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Preview Source Images"
+          },
+          "source_dataset_name": {
+            "type": "string",
+            "title": "Source Dataset Name",
+            "default": ""
+          },
+          "source_dataset_paper": {
+            "type": "string",
+            "title": "Source Dataset Paper",
+            "default": ""
+          },
+          "source_dataset_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Dataset Url"
+          },
+          "reconstruction_summary": {
+            "type": "string",
+            "title": "Reconstruction Summary",
+            "default": ""
           },
           "studio_preset": {
             "type": "string",
@@ -5624,6 +5843,74 @@
           "files"
         ],
         "title": "Body_import_prebuilt_artifacts_api_v1_scenes__scene_id__imports_prebuilt_post"
+      },
+      "Body_replace_asset_api_v1_scenes__scene_id__assets__asset_id__replace_put": {
+        "properties": {
+          "image": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "Image"
+          },
+          "view_label": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "View Label"
+          },
+          "origin_kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "public_dataset",
+                  "user_photo",
+                  "video_frame",
+                  "sim_arm",
+                  "sim_rover"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origin Kind"
+          },
+          "layout_key": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Layout Key"
+          },
+          "sim_pose_json": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sim Pose Json"
+          }
+        },
+        "type": "object",
+        "required": [
+          "image"
+        ],
+        "title": "Body_replace_asset_api_v1_scenes__scene_id__assets__asset_id__replace_put"
       },
       "Body_upload_artifact_api_v1_internal_workers_jobs__job_id__artifacts_post": {
         "properties": {
@@ -7700,6 +7987,21 @@
           "scene_id": {
             "type": "string",
             "title": "Scene Id"
+          },
+          "creator_id": {
+            "type": "string",
+            "title": "Creator Id",
+            "default": ""
+          },
+          "creator_name": {
+            "type": "string",
+            "title": "Creator Name",
+            "default": ""
+          },
+          "can_delete": {
+            "type": "boolean",
+            "title": "Can Delete",
+            "default": false
           },
           "title": {
             "type": "string",

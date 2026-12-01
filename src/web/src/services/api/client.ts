@@ -158,6 +158,9 @@ export interface ReadinessData {
 export interface ShowcaseItem {
   showcase_id: string
   scene_id: string
+  creator_id: string
+  creator_name: string
+  can_delete: boolean
   title: string
   description: string
   source_kind: string
@@ -484,6 +487,11 @@ export interface ApplicationScenario {
   related_paper_ids: string[]
   preview_sog_url: string | null
   preview_glb_url: string | null
+  preview_source_images?: string[]
+  source_dataset_name?: string
+  source_dataset_paper?: string
+  source_dataset_url?: string | null
+  reconstruction_summary?: string
   studio_preset: string
   studio_carrier: 'rover' | 'arm'
 }
@@ -681,6 +689,11 @@ export const showcaseApi = {
       `/api/v1/showcase/unpublish/${sceneId}`,
       { method: 'POST' },
     ).then((r) => r.data),
+  deleteScene: (showcaseId: string) =>
+    apiRequest<{ showcase_id: string; scene_id: string; visibility: string }>(
+      `/api/v1/showcase/scenes/${showcaseId}`,
+      { method: 'DELETE' },
+    ).then((r) => r.data),
 }
 
 export const scenesApi = {
@@ -723,9 +736,17 @@ export const scenesApi = {
     apiRequest<{ items: AssetUploadRecord[] }>(
       `/api/v1/scenes/${sceneId}/assets/${assetId}/uploads`,
     ).then((r) => r.data.items),
-  withdrawAsset: (sceneId: string, assetId: string) =>
-    apiRequest<{ withdrawn: boolean }>(`/api/v1/scenes/${sceneId}/assets/${assetId}`, {
-      method: 'DELETE',
+  withdrawAsset: (sceneId: string, assetId: string, force = false) =>
+    apiRequest<{ withdrawn: boolean }>(
+      `/api/v1/scenes/${sceneId}/assets/${assetId}${force ? '?force=true' : ''}`,
+      {
+        method: 'DELETE',
+      },
+    ).then((r) => r.data),
+  replaceAsset: (sceneId: string, assetId: string, form: FormData) =>
+    apiRequest<AssetItem>(`/api/v1/scenes/${sceneId}/assets/${assetId}/replace`, {
+      method: 'PUT',
+      body: form,
     }).then((r) => r.data),
   listVideos: (sceneId: string) =>
     apiRequest<{ items: VideoImport[] }>(`/api/v1/scenes/${sceneId}/videos`).then(
@@ -833,6 +854,10 @@ export const jobsApi = {
     apiRequest<JobRunItem>(`/api/v1/jobs/${jobId}/cancel`, { method: 'POST' }).then(
       (r) => r.data,
     ),
+  remove: (jobId: string) =>
+    apiRequest<{ deleted: boolean; job_id: string }>(`/api/v1/jobs/${jobId}`, {
+      method: 'DELETE',
+    }).then((r) => r.data),
   importPrebuilt: (sceneId: string, form: FormData) =>
     apiRequest<{ job: JobRunItem; evaluation_created: boolean; eval_id: string | null }>(
       `/api/v1/scenes/${sceneId}/imports/prebuilt`,

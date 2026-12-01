@@ -71,6 +71,11 @@ class ApplicationScenarioData(BaseModel):
     related_paper_ids: list[str]
     preview_sog_url: str | None = None
     preview_glb_url: str | None = None
+    preview_source_images: list[str] = Field(default_factory=list)
+    source_dataset_name: str = ""
+    source_dataset_paper: str = ""
+    source_dataset_url: str | None = None
+    reconstruction_summary: str = ""
     studio_preset: str = "dl3dv"
     studio_carrier: Literal["rover", "arm"] = "rover"
 

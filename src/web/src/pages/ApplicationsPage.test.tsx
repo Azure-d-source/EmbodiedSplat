@@ -66,8 +66,17 @@ const MOCK_SCENARIOS: ApplicationScenario[] = [
       { label: '整机硬件落地成本', value: '¥688 (降本 99.6%)', evidence_source: 'YuXBai + SJCAM 实单' },
     ],
     related_paper_ids: ['activesplat-2025', 'da3-2026'],
-    preview_sog_url: '/showcase-media/dl3dv/scene.sog',
-    preview_glb_url: '/showcase-media/dl3dv/points.glb',
+    preview_sog_url: '/applications/assets/rover-campus-inspection/scene.sog',
+    preview_glb_url: '/applications/assets/rover-campus-inspection/points.glb',
+    preview_source_images: [
+      '/applications/assets/rover-campus-inspection/thumb-01.jpg',
+      '/applications/assets/rover-campus-inspection/thumb-02.jpg',
+      '/applications/assets/rover-campus-inspection/thumb-03.jpg',
+    ],
+    source_dataset_name: 'COLMAP South Building（校园教学楼建筑立面）',
+    source_dataset_paper: 'Schönberger & Frahm (CVPR 2016)',
+    source_dataset_url: 'https://huggingface.co/datasets/alexmkwizu/colmap-testing-dataset/tree/main/south-building',
+    reconstruction_summary: 'DA3-BASE 150,000 点 · Brush 4500 步 7,937 Gaussians · SOG 152 KB',
     studio_preset: 'dl3dv',
     studio_carrier: 'rover',
   },
@@ -384,7 +393,9 @@ describe('ApplicationsPage (行业应用中心 · 小车主力版)', () => {
     fireEvent.click(screen.getByRole('button', { name: '三环 PID 框图' }))
     expect(screen.getByText(/直立环 PD \+ 速度环 PI/)).toBeInTheDocument()
 
-    // 2. Embedded 3DGS mini viewer activates cleanly on demand
+    // 2. Real source thumbnails + 1:1 provenance + on-demand 3DGS mini viewer
+    expect(screen.getByText('原图 · 点云 · 3DGS 一一对应')).toBeInTheDocument()
+    expect(screen.getAllByAltText(/真实多视角输入帧/)).toHaveLength(3)
     fireEvent.click(screen.getByRole('button', { name: /3DGS 实景漫游/ }))
     expect(screen.getByRole('button', { name: '收起三维预览窗' })).toBeInTheDocument()
 

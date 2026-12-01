@@ -121,6 +121,15 @@ def cancel_job(
     return build_success_response(service.cancel_job(actor, job_id), message="作业已取消")
 
 
+@jobs_router.delete("/{job_id}", response_model=ApiResponse[dict[str, object]])
+def delete_job(
+    job_id: str,
+    actor: AuthUserData = Depends(get_current_user),
+    service: JobService = Depends(get_job_service),
+) -> ApiResponse[dict[str, object]]:
+    return build_success_response(service.delete_job(actor, job_id), message="重建记录已删除")
+
+
 @scene_jobs_router.get("/{scene_id}/jobs", response_model=ApiResponse[JobListData])
 def list_scene_jobs(
     scene_id: str,

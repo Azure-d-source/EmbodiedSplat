@@ -8,7 +8,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from ..base import utc_now
-from ..models import BenchmarkSummaryModel, SceneModel, ShowcaseEntryModel
+from ..models import BenchmarkSummaryModel, SceneModel, ShowcaseEntryModel, UserModel
 
 
 class ShowcaseRepository:
@@ -24,6 +24,53 @@ class ShowcaseRepository:
                 SceneModel.team_id == team_id,
             )
         )
+
+    def get_scene_by_id(self, scene_id: str) -> SceneModel | None:
+        return self._db.scalar(
+            select(SceneModel).where(SceneModel.scene_id == scene_id)
+        )
+
+    def get_user_display_names(self, user_ids: set[str]) -> dict[str, str]:
+        if not user_ids:
+            return {}
+        rows = self._db.execute(
+            select(UserModel.user_id, UserModel.display_name).where(
+                UserModel.user_id.in_(user_ids)
+            )
+        ).all()
+        return {str(uid): str(name) for uid, name in rows}
+
+    def get_entry_with_scene_by_showcase_id(
+        self,
+        showcase_id: str,
+    ) -> tuple[ShowcaseEntryModel, SceneModel] | None:
+        stmt = (
+            select(ShowcaseEntryModel, SceneModel)
+            .join(SceneModel, ShowcaseEntryModel.scene_id == SceneModel.scene_id)
+            .where(ShowcaseEntryModel.showcase_id == showcase_id)
+        )
+        row = self._db.execute(stmt).first()
+        if row is None:
+            return None
+        return row[0], row[1]
+
+    def get_published_entry_by_scene_id(
+        self,
+        scene_id: str,
+    ) -> tuple[ShowcaseEntryModel, SceneModel] | None:
+        stmt = (
+            select(ShowcaseEntryModel, SceneModel)
+            .join(SceneModel, ShowcaseEntryModel.scene_id == SceneModel.scene_id)
+            .where(
+                ShowcaseEntryModel.scene_id == scene_id,
+                ShowcaseEntryModel.is_published.is_(True),
+                SceneModel.visibility == "public",
+            )
+        )
+        row = self._db.execute(stmt).first()
+        if row is None:
+            return None
+        return row[0], row[1]
 
     def list_published_entries(
         self,

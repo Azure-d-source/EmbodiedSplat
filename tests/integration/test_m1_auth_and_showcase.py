@@ -181,7 +181,12 @@ def test_register_login_logout_and_demo_login_policy(tmp_path: Path) -> None:
 
 def test_showcase_publish_rbac_and_team_isolation(tmp_path: Path) -> None:
     app = create_app(Settings(data_dir=tmp_path))
-    with TestClient(app) as client_a, TestClient(app) as client_b, TestClient(app) as guest:
+    with (
+        TestClient(app) as client_a,
+        TestClient(app) as client_b,
+        TestClient(app) as client_d,
+        TestClient(app) as guest,
+    ):
         # User A creates Team A (admin)
         reg_a = client_a.post(
             "/api/v1/auth/register",
@@ -195,7 +200,7 @@ def test_showcase_publish_rbac_and_team_isolation(tmp_path: Path) -> None:
         assert reg_a.status_code == 201
         user_a = reg_a.json()["data"]["user"]
 
-        # Seed a private scene in Team A directly via DB session factory for M1 RBAC testing
+        # Seed a private scene in Team A directly via DB session factory
         session_factory = create_session_factory(app.state.db_engine)
         with session_factory() as db:
             scene = SceneModel(
@@ -211,25 +216,38 @@ def test_showcase_publish_rbac_and_team_isolation(tmp_path: Path) -> None:
             db.commit()
             scene_id = scene.scene_id
 
-        # Member (no team_name -> joins default team as 'member') cannot publish
-        reg_member = client_b.post(
+        # Member B & Member D join default team as 'member'
+        reg_member_b = client_b.post(
             "/api/v1/auth/register",
             json={
-                "email": "member@example.test",
+                "email": "member_b@example.test",
                 "password": "StrongPassword!123",
                 "display_name": "Member B",
             },
         )
-        assert reg_member.status_code == 201
-        assert reg_member.json()["data"]["user"]["role"] == "member"
-        member_pub = client_b.post(
+        assert reg_member_b.status_code == 201
+        user_b = reg_member_b.json()["data"]["user"]
+        assert user_b["role"] == "member"
+
+        reg_member_d = client_d.post(
+            "/api/v1/auth/register",
+            json={
+                "email": "member_d@example.test",
+                "password": "StrongPassword!123",
+                "display_name": "Member D",
+            },
+        )
+        assert reg_member_d.status_code == 201
+
+        # Foreign team member cannot publish Team A's private scene (404 isolation)
+        member_foreign_pub = client_b.post(
             "/api/v1/showcase/publish",
             json={"scene_id": scene_id, "category": "sim_arm", "summary": "blocked"},
         )
-        assert member_pub.status_code == 403
-        assert member_pub.json()["code"] == "PERM_FORBIDDEN"
+        assert member_foreign_pub.status_code == 404
+        assert member_foreign_pub.json()["code"] == "SCENE_NOT_FOUND"
 
-        # Foreign team admin cannot see or publish Team A's scene (404 isolation)
+        # Foreign team admin cannot see or publish Team A's private scene (404 isolation)
         with TestClient(app) as foreign_admin:
             foreign_admin.post(
                 "/api/v1/auth/register",
@@ -247,7 +265,7 @@ def test_showcase_publish_rbac_and_team_isolation(tmp_path: Path) -> None:
             assert foreign_pub.status_code == 404
             assert foreign_pub.json()["code"] == "SCENE_NOT_FOUND"
 
-        # Team A admin publishes the scene -> Guest can see it
+        # Team A admin publishes Team A's scene -> Guest and Member B can view it
         pub_ok = client_a.post(
             "/api/v1/showcase/publish",
             json={
@@ -259,10 +277,74 @@ def test_showcase_publish_rbac_and_team_isolation(tmp_path: Path) -> None:
             },
         )
         assert pub_ok.status_code == 200
-        showcase_id = pub_ok.json()["data"]["showcase_id"]
-        assert guest.get(f"/api/v1/showcase/scenes/{showcase_id}").status_code == 200
+        showcase_id_a = pub_ok.json()["data"]["showcase_id"]
+        guest_view_a = guest.get(f"/api/v1/showcase/scenes/{showcase_id_a}")
+        assert guest_view_a.status_code == 200
+        assert guest_view_a.json()["data"]["can_delete"] is False
 
-        # Team A admin unpublishes -> Guest receives 404
+        # Member B sees Team A's public scene (can_delete=False) and gets 403 on delete
+        b_view_a = client_b.get(f"/api/v1/showcase/scenes/{showcase_id_a}")
+        assert b_view_a.status_code == 200
+        assert b_view_a.json()["data"]["can_delete"] is False
+        b_del_a = client_b.delete(f"/api/v1/showcase/scenes/{showcase_id_a}")
+        assert b_del_a.status_code == 403
+        assert b_del_a.json()["code"] == "PERM_FORBIDDEN"
+
+        # Member B creates their own scene in Studio and publishes it to Public Showcase
+        b_scene_resp = client_b.post(
+            "/api/v1/scenes",
+            json={
+                "title": "Member B 自采平衡小车展品",
+                "description": "普通成员上传至团队公开档案",
+                "source_kind": "sim_rover",
+            },
+        )
+        assert b_scene_resp.status_code == 201
+        b_scene_id = b_scene_resp.json()["data"]["scene_id"]
+
+        # Same-team Member D cannot publish Member B's private scene (403)
+        d_pub_b = client_d.post(
+            "/api/v1/showcase/publish",
+            json={"scene_id": b_scene_id, "category": "sim_rover", "summary": "not mine"},
+        )
+        assert d_pub_b.status_code == 403
+        assert d_pub_b.json()["code"] == "PERM_FORBIDDEN"
+
+        # Member B publishes their own scene -> visible to all; only owner/admin can delete
+        b_pub_ok = client_b.post(
+            "/api/v1/showcase/publish",
+            json={"scene_id": b_scene_id, "category": "sim_rover", "summary": "小车全景公开存档"},
+        )
+        assert b_pub_ok.status_code == 200
+        b_showcase_id = b_pub_ok.json()["data"]["showcase_id"]
+        assert b_pub_ok.json()["data"]["creator_id"] == user_b["user_id"]
+        assert b_pub_ok.json()["data"]["can_delete"] is True
+
+        assert guest.get(f"/api/v1/showcase/scenes/{b_showcase_id}").status_code == 200
+        d_view_b = client_d.get(f"/api/v1/showcase/scenes/{b_showcase_id}")
+        assert d_view_b.json()["data"]["can_delete"] is False
+        assert client_d.delete(f"/api/v1/showcase/scenes/{b_showcase_id}").status_code == 403
+
+        # Member B can delete their own public archive entry
+        b_del_own = client_b.delete(f"/api/v1/showcase/scenes/{b_showcase_id}")
+        assert b_del_own.status_code == 200
+        assert guest.get(f"/api/v1/showcase/scenes/{b_showcase_id}").status_code == 404
+
+        # Member B re-publishes, and Admin can delete ANY user's uploaded public archive entry
+        b_repub = client_b.post(
+            "/api/v1/showcase/publish",
+            json={"scene_id": b_scene_id, "category": "sim_rover", "summary": "再次上传"},
+        )
+        assert b_repub.status_code == 200
+        b_showcase_id_2 = b_repub.json()["data"]["showcase_id"]
+        admin_view_b = client_a.get(f"/api/v1/showcase/scenes/{b_showcase_id_2}")
+        assert admin_view_b.status_code == 200
+        assert admin_view_b.json()["data"]["can_delete"] is True
+        admin_del_b = client_a.delete(f"/api/v1/showcase/scenes/{b_showcase_id_2}")
+        assert admin_del_b.status_code == 200
+        assert guest.get(f"/api/v1/showcase/scenes/{b_showcase_id_2}").status_code == 404
+
+        # Team A admin unpublishes their own -> Guest receives 404
         unpub_ok = client_a.post(f"/api/v1/showcase/unpublish/{scene_id}")
         assert unpub_ok.status_code == 200
-        assert guest.get(f"/api/v1/showcase/scenes/{showcase_id}").status_code == 404
+        assert guest.get(f"/api/v1/showcase/scenes/{showcase_id_a}").status_code == 404

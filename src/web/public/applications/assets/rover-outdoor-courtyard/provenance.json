@@ -1,0 +1,29 @@
+{
+  "scenario_id": "rover-outdoor-courtyard",
+  "dataset_name": "Nerfstudio Redwoods2（户外林地与非结构化地形）",
+  "paper_citation": "Tancik et al., Nerfstudio (SIGGRAPH 2023)",
+  "dataset_url": "https://huggingface.co/datasets/nerfstudioteam/datasets/tree/main/redwoods2",
+  "input_views": 24,
+  "registered_views": 12,
+  "sparse_points": 2731,
+  "da3_views": 12,
+  "da3_points": 150000,
+  "da3_seconds": 2.976,
+  "glb_bytes": 2401236,
+  "brush_steps": 4500,
+  "gaussians": 18619,
+  "ply_bytes": 4395634,
+  "sog_bytes": 302980,
+  "compression_ratio": 14.51,
+  "seconds_by_stage": {
+    "prepare_images": 1.231,
+    "colmap": 33.422,
+    "brush_and_export": 122.004,
+    "sog": 3.044
+  },
+  "thumbs": [
+    "thumb-01.jpg",
+    "thumb-02.jpg",
+    "thumb-03.jpg"
+  ]
+}

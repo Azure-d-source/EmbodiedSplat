@@ -18,10 +18,10 @@ from src.backend.schemas.applications import ApplicationScenarioData, Deployment
 
 
 def test_scenario_catalog_integrity_and_bom_totals() -> None:
-    assert len(APPLICATION_SCENARIOS) == 5
+    assert len(APPLICATION_SCENARIOS) == 6
     paper_ids = {p.paper_id for p in ACADEMIC_PAPERS}
 
-    # Rover-first ordering: first 4 are rover-centered, last is virtual arm extension
+    # Rover-first ordering: first 5 are rover/real-world centered, last is virtual arm extension
     assert APPLICATION_SCENARIOS[0].carrier_mode == "rover_physical"
     assert APPLICATION_SCENARIOS[0].hardware_cost_cny == 688
     assert APPLICATION_SCENARIOS[-1].carrier_mode == "arm_virtual"
@@ -48,7 +48,7 @@ def test_scenario_catalog_integrity_and_bom_totals() -> None:
             assert scenario.hardware_cost_cny == 0
             virtual_arm_count += 1
 
-    assert physical_count == 3
+    assert physical_count == 4
     assert virtual_arm_count == 1
 
 
@@ -57,7 +57,7 @@ def test_scenario_and_paper_filtering_across_three_tracks() -> None:
     assert len(paper_ids) == len(ACADEMIC_PAPERS)
     assert len({paper.paper_url for paper in ACADEMIC_PAPERS}) == len(paper_ids)
     rover_only = list_scenarios_filtered(carrier_mode="rover_physical")
-    assert len(rover_only) == 3
+    assert len(rover_only) == 4
     assert all(s.carrier_mode == "rover_physical" for s in rover_only)
 
     heritage = list_scenarios_filtered(domain="cultural_heritage")

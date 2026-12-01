@@ -193,6 +193,7 @@ export function useInvalidateScene(sceneId: string | null) {
   const qc = useQueryClient()
   return () => {
     void qc.invalidateQueries({ queryKey: ['scenes'] })
+    void qc.invalidateQueries({ queryKey: ['showcase'] })
     if (sceneId) {
       void qc.invalidateQueries({ queryKey: queryKeys.assets(sceneId) })
       void qc.invalidateQueries({ queryKey: queryKeys.revisions(sceneId) })
@@ -207,6 +208,7 @@ export function useAuthMutations() {
   const invalidateAuth = () => {
     void qc.invalidateQueries({ queryKey: queryKeys.me })
     void qc.invalidateQueries({ queryKey: ['scenes'] })
+    void qc.invalidateQueries({ queryKey: ['showcase'] })
     void qc.invalidateQueries({ queryKey: ['applications', 'plans'] })
   }
 
@@ -219,6 +221,7 @@ export function useAuthMutations() {
       onSuccess: () => {
         qc.setQueryData(queryKeys.me, null)
         void qc.invalidateQueries({ queryKey: queryKeys.me })
+        void qc.invalidateQueries({ queryKey: ['showcase'] })
       },
     }),
   }

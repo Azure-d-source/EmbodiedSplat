@@ -1,0 +1,29 @@
+{
+  "scenario_id": "rover-confined-corridor",
+  "dataset_name": "EmbodiedSplat Sim-Corner Dual-Height（受限转角走廊双高度交替实测）",
+  "paper_citation": "EmbodiedSplat First-Round Dual-Height Protocol (sim_corner · snake_mixed16, 低位+抬升 24 视角)",
+  "dataset_url": "https://github.com/Azure-d-source/EmbodiedSplat",
+  "input_views": 24,
+  "registered_views": 3,
+  "sparse_points": 111,
+  "da3_views": 12,
+  "da3_points": 150000,
+  "da3_seconds": 2.215,
+  "glb_bytes": 2401200,
+  "brush_steps": 4500,
+  "gaussians": 423,
+  "ply_bytes": 101376,
+  "sog_bytes": 28204,
+  "compression_ratio": 3.59,
+  "seconds_by_stage": {
+    "prepare_images": 0.831,
+    "colmap": 5.969,
+    "brush_and_export": 97.186,
+    "sog": 2.039
+  },
+  "thumbs": [
+    "thumb-01.jpg",
+    "thumb-02.jpg",
+    "thumb-03.jpg"
+  ]
+}

@@ -20,13 +20,13 @@ def test_guest_access_to_scenarios_papers_and_estimator(tmp_path: Path) -> None:
         assert resp.status_code == 200
         body = resp.json()
         assert body["code"] == "OK"
-        assert len(body["data"]["items"]) == 5
-        assert body["data"]["total_physical_ready"] == 4
+        assert len(body["data"]["items"]) == 6
+        assert body["data"]["total_physical_ready"] == 5
         assert body["data"]["total_virtual_sim"] == 1
 
         rover_resp = client.get("/api/v1/applications/scenarios?carrier_mode=rover_physical")
         assert rover_resp.status_code == 200
-        assert len(rover_resp.json()["data"]["items"]) == 3
+        assert len(rover_resp.json()["data"]["items"]) == 4
 
         # 2. Get single scenario + 404 on unknown
         detail = client.get("/api/v1/applications/scenarios/arm-virtual-inspection")

@@ -1,0 +1,7 @@
+Metadata-Version: 2.4
+Name: embodiedsplat
+Version: 2.0.0
+Summary: 行视棱境——面向具身智能体的主动视角规划与保边三维高斯重构系统
+Requires-Python: >=3.12
+License-File: LICENSE
+Dynamic: license-file

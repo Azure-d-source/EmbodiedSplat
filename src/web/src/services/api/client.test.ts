@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { ApiClientError, apiRequest, formatApiError } from './client'
+import { ApiClientError, apiRequest, formatApiError, showcaseApi } from './client'
 
 describe('apiRequest envelope client', () => {
   it('reports an invalid API response when a stale server serves the SPA shell', async () => {
@@ -65,5 +65,71 @@ describe('apiRequest envelope client', () => {
       requestId: 'req_1',
     })
     expect(formatApiError(err)).toContain('ASSET_IN_USE')
+  })
+
+  it('calls showcaseApi.publish and showcaseApi.deleteScene with proper endpoints', async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            code: 'OK',
+            message: '已发布',
+            data: {
+              showcase_id: 'sc_1',
+              scene_id: 's_1',
+              creator_id: 'u_1',
+              creator_name: 'Member B',
+              can_delete: true,
+              title: 'Test Scene',
+              description: '',
+              source_kind: 'sim_rover',
+              category: 'sim_rover',
+              summary: 'demo',
+              preview_glb_url: null,
+              preview_sog_url: null,
+              metrics_summary: {},
+              sort_order: 100,
+              updated_at: '2026-12-01T12:00:00Z',
+            },
+            meta: { timestamp: '2026-12-01T12:00:00Z' },
+            request_id: 'req_pub',
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            code: 'OK',
+            message: '已删除',
+            data: { showcase_id: 'sc_1', scene_id: 's_1', visibility: 'private' },
+            meta: { timestamp: '2026-12-01T12:00:01Z' },
+            request_id: 'req_del',
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+      )
+
+    const pub = await showcaseApi.publish({
+      scene_id: 's_1',
+      category: 'sim_rover',
+      summary: 'demo',
+    })
+    expect(pub.can_delete).toBe(true)
+    expect(fetchSpy).toHaveBeenNthCalledWith(
+      1,
+      '/api/v1/showcase/publish',
+      expect.objectContaining({ method: 'POST' }),
+    )
+
+    const del = await showcaseApi.deleteScene('sc_1')
+    expect(del.visibility).toBe('private')
+    expect(fetchSpy).toHaveBeenNthCalledWith(
+      2,
+      '/api/v1/showcase/scenes/sc_1',
+      expect.objectContaining({ method: 'DELETE' }),
+    )
+    fetchSpy.mockRestore()
   })
 })
