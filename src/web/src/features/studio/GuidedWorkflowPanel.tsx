@@ -32,7 +32,7 @@ import type {
   VoxelCoverageReport,
 } from '../../engine3d/VirtualCameraCanvas'
 import { formatApiError, jobsApi, scenesApi, simApi } from '../../services/api/client'
-import type { AssetItem, JobRunItem, NBVStep, SceneItem } from '../../services/api/client'
+import type { AssetItem, JobRunItem, NBVStep, RecipeItem, SceneItem } from '../../services/api/client'
 import {
   useInvalidateScene,
   useRecipes,
@@ -57,13 +57,41 @@ export function elevationForStep(step: NBVStep): number {
 
 export function postureForStep(step: NBVStep): 'low' | 'mid' | 'overhead' | 'raised' {
   if (step.chosen_pose.posture === 'overhead') return 'overhead'
-  if (step.chosen_pose.posture === 'raised') return 'raised'
+  if (step.chosen_pose.posture === 'raised' || step.chosen_pose.posture === 'lift') return 'raised'
   if (step.chosen_pose.posture === 'mid') return 'mid'
   return 'low'
 }
 
+const RECONSTRUCTION_JOB_KINDS = new Set(['point_cloud', 'da3_purify', 'splat'])
+const STAGE_ORDER: Record<string, number> = { point_cloud: 0, da3_purify: 1, splat: 2 }
+
+export function filterReconstructionRecipes(recipes: RecipeItem[]): RecipeItem[] {
+  return recipes
+    .filter((r) => r.engine_key !== 'prebuilt_import' && RECONSTRUCTION_JOB_KINDS.has(r.job_kind))
+    .sort((a, b) => {
+      const stageDiff = (STAGE_ORDER[a.job_kind] ?? 9) - (STAGE_ORDER[b.job_kind] ?? 9)
+      if (stageDiff !== 0) return stageDiff
+      return a.min_vram_gb - b.min_vram_gb
+    })
+}
+
 const ARM_TELE_LABELS = ['J1 底座', 'J2 肩俯', 'J3 肘折', 'J4 腕滚', 'J5 腕俯', 'J6 法兰']
 const ROVER_TELE_LABELS = ['HDG 航向', 'PID 倾角', 'MAST 桅高', 'SPD 轮速', 'IMU 横滚', 'FOV 视场']
+const ROVER_TELE_UNITS = ['°', '°', 'cm', 'cm/s', '°', '°']
+const ROVER_TELE_RANGES: [number, number][] = [
+  [-180, 180],
+  [-20, 20],
+  [18, 42],
+  [0, 120],
+  [-10, 10],
+  [25, 85],
+]
+
+export function telemetryBarPct(carrier: 'arm' | 'rover', idx: number, val: number): number {
+  const [min, max] = carrier === 'arm' ? [-180, 180] : (ROVER_TELE_RANGES[idx] ?? [-180, 180])
+  const ratio = (val - min) / Math.max(max - min, 1e-3)
+  return Math.min(100, Math.max(8, ratio * 100))
+}
 
 const EXHIBIT_PRESET_LABELS: Record<string, string> = {
   calibration: '光学标定仪',
@@ -179,7 +207,7 @@ export function GuidedWorkflowPanel({
   const [jobBusy, setJobBusy] = useState(false)
 
   const currentRevId = activeRevisionId || revisions[0]?.revision_id || ''
-  const selectableRecipes = recipes.filter((r) => r.engine_key !== 'prebuilt_import')
+  const selectableRecipes = filterReconstructionRecipes(recipes)
   const hasQueuedJobs = jobs.some((j) => j.status === 'queued')
   const hasSucceededJobs = jobs.some((j) => j.status === 'succeeded')
   const activeNbvStep = nbvPlan?.steps[activeStep]
@@ -741,12 +769,13 @@ export function GuidedWorkflowPanel({
                       <div className="grid grid-cols-3 gap-1.5">
                         {teleLabels.map((lbl, idx) => {
                           const val = teleValues[idx] ?? 0
-                          const pct = Math.min(100, Math.max(8, ((val + 180) / 360) * 100))
+                          const unit = carrier === 'arm' ? '°' : (ROVER_TELE_UNITS[idx] ?? '')
+                          const pct = telemetryBarPct(carrier, idx, val)
                           return (
                             <div key={lbl} className="rounded-lg border border-[var(--st-line)] bg-[var(--st-input)] px-2 py-1">
                               <div className="flex items-center justify-between font-mono text-[8.5px] text-[var(--st-sub)]">
                                 <span>{lbl.split(' ')[0]}</span>
-                                <span className="text-[var(--st-ink)] tabular-nums">{val.toFixed(0)}</span>
+                                <span className="text-[var(--st-ink)] tabular-nums">{val.toFixed(0)}{unit}</span>
                               </div>
                               <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-[var(--st-line)]">
                                 <div
@@ -931,8 +960,8 @@ export function GuidedWorkflowPanel({
               {/* Clean Visual Recipe Cards */}
               <div className="space-y-1.5">
                 <label className="block text-[10.5px] text-[var(--st-sub)]">选择重建引擎配方</label>
-                <div className="space-y-1.5">
-                  {selectableRecipes.slice(0, 4).map((r) => {
+                <div className="st-scroll max-h-56 space-y-1.5 overflow-y-auto pr-0.5">
+                  {selectableRecipes.map((r) => {
                     const active = selectedRecipeId === r.recipe_id
                     const tier =
                       r.min_vram_gb === 0

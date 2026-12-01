@@ -9,7 +9,6 @@ from pathlib import Path
 
 import numpy as np
 from PIL import Image
-from scipy.spatial.transform import Rotation
 
 WIDTH, HEIGHT = 480, 360
 FOV = 35
@@ -161,6 +160,8 @@ def measure_frame(angle, path):
 
 
 def dataset(root, captures, frames, samples):
+    from scipy.spatial.transform import Rotation
+
     images, sparse = root / 'images', root / 'sparse' / '0'
     images.mkdir(parents=True)
     sparse.mkdir(parents=True)

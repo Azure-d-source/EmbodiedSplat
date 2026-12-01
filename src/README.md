@@ -4,38 +4,43 @@
 
 | 目录 | 阶段与职责 |
 | --- | --- |
+| `backend/` | **当前正式 v2 五层 DDD 后端**（`src.backend.main:create_app`）：支持 SQLite `local-demo` 与 PostgreSQL `team-prod` 一码双模、鉴权、双载体仿真与 NBV 接口、算力队列、Benchmark 与行业应用中心。 |
+| `engines/` | 模型抽象与能力路由层（`ModelRegistry`、`ModelAdapter`、`EmbodiedNBVAdapter`、`MockPipelineAdapter` 等），零 Web 依赖。 |
+| `worker_agent/` | 显存解耦 Pull-Mode 算力代理（注册、心跳、租约续期、SHA-256 产物上传）。 |
 | `workers/` | 视频抽帧，调用 DA3、COLMAP、Brush、SplatTransform 与留出渲染评估；并包含双载体具身 NBV 规划（[`embodied_nbv.py`](workers/embodied_nbv.py)）与保边 DA3 几何净化 Sim3 注入初始化（[`da3_to_colmap_init.py`](workers/da3_to_colmap_init.py)）。 |
 | `web/` | 场景、照片、批次、作业状态、注册覆盖、点云与 3DGS 查看、具身仿真相机取景。 |
 | [`web/scan-demo/`](web/scan-demo/) | 具身仿真扫描台简版。24 个机位、RGB-D 采集、点云融合和单物体 3DGS 对照。 |
-| `api/` | FastAPI 管理场景、原图、批次、作业租约和产物发布。`api/platform/` 提供使用 PostgreSQL 和账号登录的团队工作台。 |
-| `edge/` | 具身采集终端接入阶段（六轴机械臂 / 小车末端拍照、多姿态停稳、缓存与传输）。 |
+| `api/` | **历史过渡/遗留区**（早期 SQLite 原型 `src/api/main.py` 与 v1 PG 版 `src/api/platform/`，保留供历史回归测试参考，不再作为主入口）。 |
 
 文件交接与验收依据见 [系统架构](../docs/design/platform-architecture.md)和[实施指南](../docs/design/implementation-guide.md)。
 
 ## 本地启动工作台
 
-答辩、交件和团队内测统一使用 PostgreSQL 的 `src.api.platform.app:create_app`。按 [正式工作台启动说明](api/platform/README.md#启动与数据库迁移) 创建数据库和演示账号。
+当前统一使用 `src.backend.main:create_app`（本地 `local-demo` 默认 SQLite，生产 `team-prod` 切换 PostgreSQL）：
 
-### 历史 SQLite 原型
+```powershell
+# 一键启动全栈工作台 + Mock Worker（推荐）
+powershell -ExecutionPolicy Bypass -File scripts/start-local.ps1 -WithMockWorker
+```
 
-以下命令用于复现早期本机实验。
-
-从仓库根目录执行。开发环境使用 Python 3.12 和 Node.js 22.12 或更高版本。数据默认保存在 `data/runtime/`，可通过 `SPATIAL_DATA_DIR` 指定其他目录。
+或手动启动：
 
 ```powershell
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r src/api/requirements.txt
+.\.venv\Scripts\python.exe -m pip install -r src/backend/requirements.txt
 npm --prefix src/web ci
 npm --prefix src/web run build
-.\.venv\Scripts\python.exe -m uvicorn src.api.main:create_app --factory --host 127.0.0.1 --port 8000
+.\.venv\Scripts\python.exe -m uvicorn src.backend.main:create_app --factory --host 127.0.0.1 --port 8000
 ```
 
-打开 [采集工作台](http://127.0.0.1:8000/) 或 [API 文档](http://127.0.0.1:8000/docs)。编辑前端时保留 API 进程，在另一个终端执行 `npm --prefix src/web run dev`，Vite 转发 API 请求。修改后端时可在 Uvicorn 命令末尾加 `--reload --reload-dir src/api`。
+打开 [工作台](http://127.0.0.1:8000/) 或 [OpenAPI 文档](http://127.0.0.1:8000/docs)。编辑前端时保留后端进程，在另一个终端执行 `npm --prefix src/web run dev`，Vite 自动转发 `/api` 请求。
 
-启动真实 Worker 时，两端使用同一数据目录。按 [P3 本机 GPU 联调记录](../docs/experiments/workbench-gpu-smoke.md#启动与复现) 配置 `ORBIT_DA3_PY`、`ORBIT_DA3_MODEL`、`ORBIT_GS_PY`、`ORBIT_BRUSH` 和可选的 `ORBIT_SOG_CLI`。两类执行器各自使用对应的 Python 解释器。一张 GPU 启动一个 Worker。若启用 Worker 鉴权，API 和 Worker 使用同一个 `SPATIAL_WORKER_TOKEN`。
+> 历史原型说明：早期 `src/api/main.py` 与 `src/api/platform/app.py` 仅保留用于历史回归验证。
+
+启动真实 GPU Worker 时，可使用 `scripts/start-local.ps1 -GpuWorker` 或手动拉起 Pull-Mode 代理：
 
 ```powershell
-.\.venv\Scripts\python.exe -m src.workers.runner --api-url http://127.0.0.1:8000
+.\.venv\Scripts\python.exe -m src.worker_agent
 ```
 
 ### 查看三维结果与虚拟取景
@@ -115,7 +120,7 @@ python -m src.workers.da3_to_colmap_init `
 
 [`src/workers/embodied_nbv.py`](workers/embodied_nbv.py) 提供无头仿真的运动学接口与下一最优视角规划器：
 
-- `RoverKinematics`：支持 `0.18 m` 贴地穿行与 `0.36 m` 原地抬头双高度候选空间，原地抬头动作代价低于长距绕行。
+- `RoverKinematics`：支持 `0.18 m` 低姿巡航与 `0.36 m` 桅杆原地抬升双高度候选空间，原地抬升动作代价低于长距底盘绕行。
 - `ArmKinematics`：通过 `solve_6dof_arm_ik` 求解六轴眼在手机械臂在 `low (0.18 m)` / `mid (0.36 m)` / `overhead (0.56 m)` 三档工作姿态下的关节角 `[q1..q6]` 与加权关节运动代价。
 - `EmbodiedNBVPlanner`：基于 3D 体素未观测增益、入射角不确定性增益、30%–60% SfM 共视安全窗奖励与载体运动代价输出完整决策轨迹及 `evaluate_fixed_sequence` 固定序列对照指标。
 

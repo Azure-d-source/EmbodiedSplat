@@ -28,7 +28,7 @@ export function elevationForStep(step: NBVStep): number {
 
 export function postureForStep(step: NBVStep): 'low' | 'mid' | 'overhead' | 'raised' {
   if (step.chosen_pose.posture === 'overhead') return 'overhead'
-  if (step.chosen_pose.posture === 'raised') return 'raised'
+  if (step.chosen_pose.posture === 'raised' || step.chosen_pose.posture === 'lift') return 'raised'
   if (step.chosen_pose.posture === 'mid') return 'mid'
   return 'low'
 }
@@ -36,6 +36,14 @@ export function postureForStep(step: NBVStep): 'low' | 'mid' | 'overhead' | 'rai
 const JOINT_NAMES = ['J1 底座', 'J2 肩俯', 'J3 肘折', 'J4 腕滚', 'J5 腕俯', 'J6 法兰']
 const ROVER_TELE_LABELS = ['HDG 航向', 'PID 倾角', 'MAST 桅高', 'SPD 轮速', 'IMU 横滚', 'FOV 视场']
 const ROVER_TELE_UNITS = ['°', '°', 'cm', 'cm/s', '°', '°']
+const ROVER_TELE_RANGES: [number, number][] = [
+  [-180, 180],
+  [-20, 20],
+  [18, 42],
+  [0, 120],
+  [-10, 10],
+  [25, 85],
+]
 
 export function SimNBVPanel({
   sceneId,
@@ -429,7 +437,8 @@ export function SimNBVPanel({
           {jointLabels.map((lbl, idx) => {
             const deg = jointValues[idx] ?? 0
             const unit = carrier === 'arm' ? '°' : (ROVER_TELE_UNITS[idx] ?? '')
-            const pct = Math.min(100, Math.max(8, ((deg + 180) / 360) * 100))
+            const [min, max] = carrier === 'arm' ? [-180, 180] : (ROVER_TELE_RANGES[idx] ?? [-180, 180])
+            const pct = Math.min(100, Math.max(8, ((deg - min) / Math.max(max - min, 1e-3)) * 100))
             return (
               <div key={lbl} className="rounded-lg border border-[var(--st-line)] bg-[var(--st-input)] px-2 py-1">
                 <div className="flex items-center justify-between font-mono text-[9px] text-[var(--st-sub)]">

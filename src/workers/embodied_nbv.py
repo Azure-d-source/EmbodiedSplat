@@ -156,20 +156,28 @@ def render_exhibit_view(
 
 
 class RoverKinematics:
-    """Rover carrier: planar driving at low height (0.18m) with in-place camera lift (0.36m)."""
+    """Two-wheel balancing rover: planar orbit driving (0.18m) with telescoping mast lift (0.36m)."""
 
     name = "rover"
 
-    def __init__(self, azimuths: tuple[float, ...] | None = None, low_h: float = 0.18, lift_h: float = 0.36, radius_m: float = 0.79):
+    def __init__(
+        self,
+        azimuths: tuple[float, ...] | None = None,
+        low_h: float = 0.18,
+        raised_h: float = 0.36,
+        radius_m: float = 0.79,
+        *,
+        lift_h: float | None = None,
+    ):
         self.azimuths = azimuths or tuple(i * 22.5 for i in range(16))
         self.low_h = float(low_h)
-        self.lift_h = float(lift_h)
+        self.raised_h = float(lift_h if lift_h is not None else raised_h)
         self.radius_m = float(radius_m)
 
     def candidates(self) -> list[CandidatePose]:
         out = []
         for az in self.azimuths:
-            for posture, h in (("low", self.low_h), ("lift", self.lift_h)):
+            for posture, h in (("low", self.low_h), ("raised", self.raised_h)):
                 _, rot = camera_pose(az, h, self.radius_m)
                 pitch = math.asin(max(-1.0, min(1.0, float(-rot[2, 1]))))
                 out.append(CandidatePose(
@@ -186,24 +194,26 @@ class RoverKinematics:
     def motion_cost(self, prev: CandidatePose, nxt: CandidatePose) -> float:
         d_az_deg = abs(shortest_angle_deg(prev.azimuth_deg, nxt.azimuth_deg))
         d_az_rad = math.radians(d_az_deg)
-        d_h = abs(nxt.height_m - prev.height_m) / max(self.lift_h - self.low_h, 0.05)
+        d_h = abs(nxt.height_m - prev.height_m) / max(self.raised_h - self.low_h, 0.05)
         if d_az_deg < 1e-4:
-            # In-place camera lift/lower is much cheaper than lateral driving.
+            # In-place mast elevation/retraction is much cheaper than driving around the exhibit.
             return 0.25 * d_h
-        return 1.0 * d_az_rad + 0.18 * d_h
+        # Differential-drive chassis turn/stop penalty + arc traversal + mast adjustment.
+        turn_penalty = 0.12 if d_az_deg > 1e-4 else 0.0
+        return 1.0 * d_az_rad + turn_penalty + 0.18 * d_h
 
     def describe_transition(self, prev: CandidatePose, nxt: CandidatePose) -> str:
         d_az = shortest_angle_deg(prev.azimuth_deg, nxt.azimuth_deg)
         if abs(d_az) < 1e-4:
-            return "相机原地抬头俯拍" if nxt.height_m > prev.height_m else "相机原地降回低姿"
+            return "桅杆原地抬升俯拍" if nxt.height_m > prev.height_m else "桅杆原地降回低姿"
         direction = "右转" if d_az > 0 else "左转"
-        head = "并抬头" if nxt.height_m > prev.height_m else ("并贴地" if nxt.height_m < prev.height_m else "")
-        return f"底盘{direction}{abs(d_az):.1f}°{head}"
+        mast = "并抬升桅杆" if nxt.height_m > prev.height_m else ("并降回低姿" if nxt.height_m < prev.height_m else "")
+        return f"底盘{direction}{abs(d_az):.1f}°驻停{mast}"
 
 
 def solve_6dof_arm_ik(eye: np.ndarray, target: np.ndarray = TARGET) -> tuple[float, ...]:
     """Analytical 6-DoF joint vector [q1_yaw, q2_shoulder, q3_elbow, q4_wrist_pitch, q5_wrist_yaw, q6_roll]."""
-    # Base mounted symmetrically on pedestal behind table center at y = 0.05m, radius offset 0.0
+    # Pedestal base centered under workspace at y = 0.10m; spherical wrist aligns camera to target.
     q1 = math.atan2(float(eye[0]), float(eye[2]))
     r = math.hypot(float(eye[0]), float(eye[2]))
     y_rel = float(eye[1]) - 0.10
@@ -215,10 +225,14 @@ def solve_6dof_arm_ik(eye: np.ndarray, target: np.ndarray = TARGET) -> tuple[flo
     beta = math.atan2(l2 * math.sin(-q3), l1 + l2 * math.cos(q3))
     q2 = alpha + beta
     look = target - eye
-    pitch = math.atan2(float(look[1]), max(math.hypot(float(look[0]), float(look[2])), 1e-6))
+    horiz = max(math.hypot(float(look[0]), float(look[2])), 1e-6)
+    pitch = math.atan2(float(look[1]), horiz)
     q4 = pitch - (q2 + q3)
-    q5 = 0.0
-    q6 = 0.0
+    # Lateral wrist yaw & horizon-leveling flange roll when target is offset from the radial plane.
+    lateral_x = float(look[0]) * math.cos(q1) - float(look[2]) * math.sin(q1)
+    radial_z = -(float(look[0]) * math.sin(q1) + float(look[2]) * math.cos(q1))
+    q5 = math.atan2(lateral_x, max(abs(radial_z), 1e-6))
+    q6 = -0.5 * q5
     return tuple(round(v, 5) for v in (q1, q2, q3, q4, q5, q6))
 
 

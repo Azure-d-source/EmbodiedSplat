@@ -287,7 +287,7 @@ powershell -ExecutionPolicy Bypass -File scripts/start-local.ps1 -WithMockWorker
 
 ```powershell
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r src/api/requirements.txt
+.\.venv\Scripts\python.exe -m pip install -r src/backend/requirements.txt
 npm --prefix src/web ci
 npm --prefix src/web run build
 .\.venv\Scripts\python.exe -m uvicorn src.backend.main:create_app --factory --host 127.0.0.1 --port 8000
