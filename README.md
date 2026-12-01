@@ -10,7 +10,7 @@
 [![Dual Carriers](https://img.shields.io/badge/Carriers-6--DoF_Arm_%7C_STM32_Rover-7c3aed?style=flat-square)](docs/research/spatial-vision-research.md)
 [![H200 Benchmark](https://img.shields.io/badge/H200_Matrix-91%2F91_Jobs_%C2%B7_295_Slices-b45309?style=flat-square)](docs/experiments/visual-quality-plan.md)
 [![Stack](https://img.shields.io/badge/Stack-Python_3.12_%C2%B7_FastAPI_%C2%B7_React_19_%C2%B7_Three.js-334155?style=flat-square)](docs/architecture/README.md)
-[![Tests](https://img.shields.io/badge/Automated_Tests-60%2B_Passing-15803d?style=flat-square)](.github/workflows/ci.yml)
+[![Tests](https://img.shields.io/badge/Automated_Tests-99_Passing-15803d?style=flat-square)](.github/workflows/ci.yml)
 [![License](https://img.shields.io/badge/License-MIT-0284c7?style=flat-square)](LICENSE)
 
 <h3>
@@ -29,7 +29,7 @@
 ---
 
 > [!IMPORTANT]
-> **行视棱境**（代码仓库：`EmbodiedSplat`）是一套面向**具身智能体的全链路主动空间感知与高保真三维高斯（3DGS）重构系统**。针对传统被动采集存在的**“遮挡盲区失真、纯 RGB 初始化稀疏拉丝、大体积 PLY 难以端侧实时交互、低成本载体难以落地”**四大痛点，本项目打通 **「双载体运动学采集 → Embodied-NBV 主动视角规划 → DA3 保边几何净化与 RANSAC Sim3 无损注入 → Edge-Aware 3DGS / DN-Splatter 重建 → 83.7× SOG 浏览器零插件实时漫游」** 闭环，并依托 **91 项 NVIDIA H200 系统消融实验** 与 **54,700+ 行企业级全栈工程代码** 完成端到端验证。
+> **行视棱境**（代码仓库：`EmbodiedSplat`）是一套面向**具身智能体的全链路主动空间感知与高保真三维高斯（3DGS）重构系统**。针对传统被动采集存在的**“遮挡盲区失真、纯 RGB 初始化稀疏拉丝、大体积 PLY 难以端侧实时交互、低成本载体难以落地”**四大痛点，本项目打通 **「双载体运动学采集 → Embodied-NBV 主动视角规划 → DA3 保边几何净化与 RANSAC Sim3 无损注入 → Edge-Aware 3DGS / DN-Splatter 重建 → 83.7× SOG 浏览器零插件实时漫游」** 闭环，并依托 **91 项 NVIDIA H200 系统消融实验** 与 **70,600+ 行企业级全栈工程代码** 完成端到端验证。
 
 ---
 
@@ -42,7 +42,7 @@
 | **📐 深度法向正则化** | 跨高度双载体协同 + **DN-Splatter** 几何约束，攻克弱纹理墙面空洞与悬浮伪影 | H200 10 房跨场景验证 **9/10 房 PSNR 胜出**、**10/10 房 SSIM 与深度精度全面胜出**；Coffee Room 深度 Z-MAE 降至 **4.57 cm**（较原版 3DGS 精度提升 **3.68×**） |
 | **⚡ 极轻流式交付** | **PlayCanvas SOG** 聚类量化封装 + 同源 **SuperSplat** WebGL 零插件查看器 | 226.1 MB PLY 压制至 **2.7 MB SOG**（最高 **83.7×** 压缩）；DL3DV-32 场景在 10 Mb/s 弱网下首帧仅 **2.58 s** |
 | **🤖 极低成本实体落地** | 自研 **STM32F103C8T6** 双轮无刷直驱平衡小车 + 全景相机，配合 6-DoF 眼在手机械臂高保真仿真 | 实体采集硬件 BOM 仅 **¥688 起**（对比传统 ¥180,000 激光测绘方案成本降低 **99.62%**） |
-| **🏗️ 企业级全栈平台** | 五层 DDD 后端（SQLite/PG 一码双模）+ 显存解耦 Pull-Mode Worker + 六层 React 19 / Three.js 工作台 | **216 个核心源码与文档文件、54,722 行代码**、**60+ 项单元/集成/E2E/前端自动化测试全绿** |
+| **🏗️ 企业级全栈平台** | 五层 DDD 后端（SQLite/PG 一码双模）+ 显存解耦 Pull-Mode Worker + 六层 React 19 / Three.js 工作台 | **230 个核心源码与文档文件、70,652 行代码**、**99 项单元/集成/功能/E2E/前端自动化测试全绿** |
 
 ---
 
@@ -196,14 +196,14 @@ flowchart TB
 
 | 代码层级 | 目录路径 | 文件数 | 有效代码行数 | 核心职责 |
 | :--- | :--- | :---: | :---: | :--- |
-| **前端交互与 3D 引擎** | [`src/web/src/`](src/web/src/) | 73 | **34,055** | 6 大业务页面、56K 粒子 WebGL 舞台、双载体仿真、SOG 展厅、学术图表 |
-| **统一双模后端平台** | [`src/backend/`](src/backend/) | 71 | **9,957** | 5 层 DDD 架构、4 轮 Alembic 迁移、OpenAPI 3.1、鉴权与全业务 API |
-| **核心视觉算法 Worker** | [`src/workers/`](src/workers/) | 12 | **2,823** | Embodied-NBV、DA3 保边 Sim3 注入、点云、3DGS 训练、留出评测 |
-| **模型抽象与能力路由** | [`src/engines/`](src/engines/) | 9 | **1,807** | `ModelAdapter` / `ModelRegistry`、显存分级调度、零 Web 依赖引擎层 |
+| **前端交互与 3D 引擎** | [`src/web/src/`](src/web/src/) | 75 | **40,293** | 6 大业务页面、56K 粒子 WebGL 舞台、双载体仿真、SOG 展厅、学术图表 |
+| **统一双模后端平台** | [`src/backend/`](src/backend/) | 74 | **10,225** | 5 层 DDD 架构、4 轮 Alembic 迁移、OpenAPI 3.1、鉴权与全业务 API |
+| **核心视觉算法 Worker** | [`src/workers/`](src/workers/) | 12 | **2,837** | Embodied-NBV、DA3 保边 Sim3 注入、点云、3DGS 训练、留出评测 |
+| **模型抽象与能力路由** | [`src/engines/`](src/engines/) | 9 | **1,847** | `ModelAdapter` / `ModelRegistry`、显存分级调度、零 Web 依赖引擎层 |
 | **Pull-Mode 算力代理** | [`src/worker_agent/`](src/worker_agent/) | 5 | **436** | 异构算力节点注册、心跳续租、断点幂等重跑、校验上传守护进程 |
-| **自动化测试门禁套件** | [`tests/`](tests/) + `src/web` | 19+5 | **3,429+** | 41 项 Pytest（单测/集成/E2E）+ 19 项 Vitest + 既有算法 `unittest` |
-| **全套架构与科研文档** | [`docs/`](docs/) | 27 | **2,215** | PRD / ADR / HLD / DB / API / M0–M4 验收 / 实测基准 / 技术调研 |
-| **合计** | **全仓库核心工程** | **216** | **54,722** | **完整可运行、可复现、可答辩的全栈科研工程系统** |
+| **自动化测试门禁套件** | [`tests/`](tests/) + `src/web` | 24+6 | **4,195+** | 50 项 Pytest（单测/集成/功能/E2E）+ 26 项核心算法 `unittest` + 23 项 Vitest |
+| **全套架构与科研文档** | [`docs/`](docs/) | 31 | **10,819** | PRD / ADR / HLD / DB / API / M0–M4 验收 / 实测基准 / 技术调研 |
+| **合计** | **全仓库核心工程** | **230** | **70,652** | **完整可运行、可复现、可答辩的全栈科研工程系统** |
 
 ---
 
@@ -313,10 +313,10 @@ npm --prefix src/web run build
 npm --prefix src/web run test
 npm --prefix src/web run build
 
-# 后端类型检查 + 全套单元 / 集成 / E2E 测试 + 核心算法 unittest
+# 后端类型检查 + 全套单元 / 集成 / 功能 / E2E 测试 + 核心算法 unittest
 .\.venv\Scripts\python.exe -m mypy src/backend src/engines src/worker_agent
 .\.venv\Scripts\python.exe -m pytest -v
-.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+.\.venv\Scripts\python.exe -m unittest tests/test_embodied_nbv.py tests/test_da3_to_colmap_init.py tests/test_splat_registration.py tests/test_worker_reporting.py tests/test_workflow.py -v
 ```
 
 ### 匿名源码导出
@@ -331,7 +331,7 @@ pwsh -NoProfile -File scripts/export-anonymous-submission.ps1
 
 ## 🗺️ 演进路线图（Roadmap）
 
-- [x] **M0–M4 核心平台验收**：统一双模 FastAPI 后端、OpenAPI 3.1 契约、`ModelRegistry` 能力路由、Pull-Mode Worker、六大交互式前端页面与 60+ 自动化测试全绿
+- [x] **M0–M4 核心平台验收**：统一双模 FastAPI 后端、OpenAPI 3.1 契约、`ModelRegistry` 能力路由、Pull-Mode Worker、六大交互式前端页面与 99 项自动化测试全绿
 - [x] **Round 1 H200 系统消融矩阵**：完成 12 个场景 91/91 独立作业（295 评测切片）并沉淀为在线科研资产金库与论文三线表生成器
 - [x] **DA3 保边净化与双载体 Embodied-NBV 验证**：完成自建实拍物 25 帧 +3.70 dB 实测与 R7 样件 +17.19 dB 主动补盲验证
 - [ ] **Round 2 精细化训练回流**：整合 H200 第二轮 Edge-Aware + `SO3xR3` 联合优化新权重配方并上线云端演示站
