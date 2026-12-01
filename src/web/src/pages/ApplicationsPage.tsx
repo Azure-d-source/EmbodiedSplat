@@ -149,7 +149,7 @@ export function ApplicationsPage() {
       <div className="ap-container">
         <header className="ap-hero">
           <div className="ap-hero__copy">
-            <p className="ap-hero__eyebrow">境纬 MERIDIAN <span /> 行业应用</p>
+            <p className="ap-hero__eyebrow">行视棱境 EMBODIEDSPLAT <span /> 行业应用</p>
             <h1><span>让平衡小车</span><span>看见三维空间</span></h1>
             <p className="ap-hero__description">
               以双轮无刷直驱底盘为采集载体，融合主动视角规划、DA3 几何先验与 3D Gaussian Splatting，将复杂室内空间转化为浏览器秒开的三维数字孪生。

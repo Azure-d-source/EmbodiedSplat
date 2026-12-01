@@ -278,7 +278,7 @@ export function LiteratureVaultPanel({ highlightPaperId }: LiteratureVaultPanelP
                     <p className="ap-research__method">{paper.core_method}</p>
 
                     <div className="ap-research__relevance">
-                      <strong>与境纬的关系</strong>
+                      <strong>与行视棱境的关系</strong>
                       <p>{paper.platform_alignment}</p>
                     </div>
 
