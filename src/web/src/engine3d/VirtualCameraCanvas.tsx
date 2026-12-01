@@ -988,7 +988,12 @@ function buildPrecisionRoverRig(M: ReturnType<typeof materials>) {
     hasPrev = true
 
     rover.position.copy(basePos)
-    rover.lookAt(targetWorld.x, 0, targetWorld.z)
+    const toTargetX = targetWorld.x - basePos.x
+    const toTargetZ = targetWorld.z - basePos.z
+    if (Math.hypot(toTargetX, toTargetZ) > 1e-4) {
+      // Align 2WD chassis tangent to the circular orbit so wheels roll forward along the path
+      rover.rotation.y = Math.atan2(-toTargetZ, toTargetX)
+    }
     wheels.forEach((w) => {
       w.rotation.x = wheelSpin
     })

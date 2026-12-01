@@ -120,7 +120,8 @@ class MockPipelineAdapter:
         glb_bytes = specimen["glb_bytes"]
         sog_bytes = specimen["sog_bytes"]
         gs_ply_bytes = specimen["ply_bytes"]
-        point_count = int(specimen["point_count"])  # type: ignore[arg-type]
+        raw_count = specimen["point_count"]
+        point_count = raw_count if isinstance(raw_count, int) else 0
 
         metrics: dict[str, float | int | str] = {
             "engine": self.engine_key,
@@ -146,7 +147,12 @@ class MockPipelineAdapter:
                     "application/octet-stream",
                 )
             elif isinstance(gs_ply_bytes, bytes):
-                write_artifact("gaussian_ply", "scene.ply", gs_ply_bytes, "application/octet-stream")
+                write_artifact(
+                    "gaussian_ply",
+                    "scene.ply",
+                    gs_ply_bytes,
+                    "application/octet-stream",
+                )
                 write_artifact(
                     "purified_points_ply",
                     "purified_points3d.ply",
@@ -161,11 +167,26 @@ class MockPipelineAdapter:
             assert isinstance(glb_bytes, bytes)
             if isinstance(sog_bytes, bytes):
                 write_artifact("gaussian_sog", "scene.sog", sog_bytes, "application/octet-stream")
-                write_artifact("gaussian_ply", "scene.ply", _minimal_ply_bytes(), "application/octet-stream")
+                write_artifact(
+                    "gaussian_ply",
+                    "scene.ply",
+                    _minimal_ply_bytes(),
+                    "application/octet-stream",
+                )
             elif isinstance(gs_ply_bytes, bytes):
-                write_artifact("gaussian_ply", "scene.ply", gs_ply_bytes, "application/octet-stream")
+                write_artifact(
+                    "gaussian_ply",
+                    "scene.ply",
+                    gs_ply_bytes,
+                    "application/octet-stream",
+                )
             else:
-                write_artifact("gaussian_ply", "scene.ply", _minimal_ply_bytes(), "application/octet-stream")
+                write_artifact(
+                    "gaussian_ply",
+                    "scene.ply",
+                    _minimal_ply_bytes(),
+                    "application/octet-stream",
+                )
             write_artifact("point_cloud_glb", "scene.glb", glb_bytes, "model/gltf-binary")
             metrics["steps"] = int(job_input.params.get("steps", 200))
             metrics["point_count"] = point_count
@@ -214,5 +235,6 @@ class MockPipelineAdapter:
             artifacts=artifacts,
             metrics=metrics,
             duration_ms=elapsed_ms,
-            summary=f"Lightweight reconstruction succeeded for {preset_label} ({job_input.job_kind})",
+            summary=f"Lightweight reconstruction succeeded for {preset_label} "
+            f"({job_input.job_kind})",
         )

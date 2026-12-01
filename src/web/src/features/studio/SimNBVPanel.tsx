@@ -20,9 +20,10 @@ import { useStudioStore } from '../../stores/useStudioStore'
 import { PolarOrbitPad } from './PolarOrbitPad'
 
 export function elevationForStep(step: NBVStep): number {
-  if (step.chosen_pose.height_m >= 0.45) return 38
-  if (step.chosen_pose.height_m >= 0.3) return 23
-  return 10
+  const dy = Math.max(0.06, Math.max(0.22, step.chosen_pose.height_m) - 0.16)
+  const r = Math.max(0.35, step.chosen_pose.radius_m)
+  const deg = Math.round((Math.atan2(dy, r) * 180) / Math.PI)
+  return Math.min(55, Math.max(6, deg))
 }
 
 export function postureForStep(step: NBVStep): 'low' | 'mid' | 'overhead' | 'raised' {
@@ -33,7 +34,8 @@ export function postureForStep(step: NBVStep): 'low' | 'mid' | 'overhead' | 'rai
 }
 
 const JOINT_NAMES = ['J1 底座', 'J2 肩俯', 'J3 肘折', 'J4 腕滚', 'J5 腕俯', 'J6 法兰']
-const ROVER_NAMES = ['S1 航向', 'S2 抬首', 'S3 颈拱', 'S4 波动', 'S5 俯仰', 'S6 稳像']
+const ROVER_TELE_LABELS = ['HDG 航向', 'PID 倾角', 'MAST 桅高', 'SPD 轮速', 'IMU 横滚', 'FOV 视场']
+const ROVER_TELE_UNITS = ['°', '°', 'cm', 'cm/s', '°', '°']
 
 export function SimNBVPanel({
   sceneId,
@@ -214,7 +216,7 @@ export function SimNBVPanel({
     }
   }
 
-  const jointLabels = carrier === 'arm' ? JOINT_NAMES : ROVER_NAMES
+  const jointLabels = carrier === 'arm' ? JOINT_NAMES : ROVER_TELE_LABELS
   const jointValues = telemetry?.joints ?? [0, 0, 0, 0, 0, 0]
 
   return (
@@ -247,7 +249,7 @@ export function SimNBVPanel({
               <span className="font-semibold">小车</span>
               <span className={`h-1.5 w-1.5 rounded-full ${carrier === 'rover' ? 'bg-[var(--st-ice)]' : 'bg-[var(--st-mute)]'}`} />
             </div>
-            <div className="mt-0.5 font-mono text-[10px] opacity-80">12-SEG · 0.18↔0.36m</div>
+            <div className="mt-0.5 font-mono text-[10px] opacity-80">STM32 2WD · 0.18↔0.36m</div>
           </button>
 
           <button
@@ -426,12 +428,13 @@ export function SimNBVPanel({
         <div className="grid grid-cols-3 gap-1.5 pt-1">
           {jointLabels.map((lbl, idx) => {
             const deg = jointValues[idx] ?? 0
+            const unit = carrier === 'arm' ? '°' : (ROVER_TELE_UNITS[idx] ?? '')
             const pct = Math.min(100, Math.max(8, ((deg + 180) / 360) * 100))
             return (
               <div key={lbl} className="rounded-lg border border-[var(--st-line)] bg-[var(--st-input)] px-2 py-1">
                 <div className="flex items-center justify-between font-mono text-[9px] text-[var(--st-sub)]">
-                  <span>{lbl.slice(0, 2)}</span>
-                  <span className="text-[var(--st-ink)] tabular-nums">{deg.toFixed(0)}°</span>
+                  <span>{lbl.split(' ')[0]}</span>
+                  <span className="text-[var(--st-ink)] tabular-nums">{deg.toFixed(0)}{unit}</span>
                 </div>
                 <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-[var(--st-line)]">
                   <div

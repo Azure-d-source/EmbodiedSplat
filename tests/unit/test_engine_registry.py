@@ -126,7 +126,9 @@ def test_five_specimen_presets_produce_distinct_renderable_artifacts(tmp_path: P
         assert glb_art.size_bytes > 10_000
         assert glb_art.path.read_bytes()[:4] == b"glTF"
         splat_art = next(
-            a for a in res.artifacts if a.filename in ("scene.sog", "scene.ply") and a.size_bytes > 10_000
+            a
+            for a in res.artifacts
+            if a.filename in ("scene.sog", "scene.ply") and a.size_bytes > 10_000
         )
         assert splat_art.size_bytes > 10_000
         glb_hashes[preset] = glb_art.sha256

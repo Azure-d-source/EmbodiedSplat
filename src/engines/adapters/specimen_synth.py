@@ -452,8 +452,18 @@ def _pack_points_glb(positions: list[float], colors: list[float], generator: str
             ],
             "buffers": [{"byteLength": len(bin_blob)}],
             "bufferViews": [
-                {"buffer": 0, "byteOffset": 0, "byteLength": len(pos_bin), "target": 34962},
-                {"buffer": 0, "byteOffset": len(pos_bin), "byteLength": len(col_bin), "target": 34962},
+                {
+                    "buffer": 0,
+                    "byteOffset": 0,
+                    "byteLength": len(pos_bin),
+                    "target": 34962,
+                },
+                {
+                    "buffer": 0,
+                    "byteOffset": len(pos_bin),
+                    "byteLength": len(col_bin),
+                    "target": 34962,
+                },
             ],
             "accessors": [
                 {
@@ -563,8 +573,16 @@ def resolve_specimen_assets(preset_raw: object) -> dict[str, object]:
 
     if preset in _REAL_MEDIA_MAP:
         glb_path, sog_path = _REAL_MEDIA_MAP[preset]
-        glb_bytes = glb_path.read_bytes() if glb_path.is_file() and glb_path.stat().st_size > 1024 else None
-        sog_bytes = sog_path.read_bytes() if sog_path.is_file() and sog_path.stat().st_size > 1024 else None
+        glb_bytes = (
+            glb_path.read_bytes()
+            if glb_path.is_file() and glb_path.stat().st_size > 1024
+            else None
+        )
+        sog_bytes = (
+            sog_path.read_bytes()
+            if sog_path.is_file() and sog_path.stat().st_size > 1024
+            else None
+        )
         if glb_bytes is not None:
             return {
                 "preset": preset,
