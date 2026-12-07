@@ -30,6 +30,30 @@ const SE_GATE_PANELS = [
     rej: '19.4%',
     note: '清除贴墙穿模假一致像素 64.9%，G5 (surf=0.01) 相对均匀 DA3 基线取得 +1.45 dB PSNR 与 -43.2% Depth MAE 提升。',
   },
+  {
+    id: 'sim_r7',
+    label: 'sim_r7 精细零件环扫 (8v)',
+    src: '/lab-data/se-dgs/se_gate_sim_r7.png',
+    corr: '42.3%',
+    rej: '11.2%',
+    note: '低姿稀疏环拍下，SE-DGS (surf=0.01) 取得 25.511 dB PSNR 反超 G1，Depth MAE 降至 8.26 mm（-21.3%）。',
+  },
+  {
+    id: 'koivu',
+    label: 'Koivu 户外复杂树冠',
+    src: '/lab-data/se-dgs/se_gate_koivu.png',
+    corr: '31.5%',
+    rej: '26.8%',
+    note: '户外远近景深剧烈变化场景：自动隔离天空与细碎树梢不稳定深度，保护近景地面与建筑几何一致。',
+  },
+  {
+    id: 'cheese25',
+    label: 'Cheese25 桌面实拍',
+    src: '/lab-data/se-dgs/se_gate_cheese25.png',
+    corr: '51.4%',
+    rej: '14.9%',
+    note: '25 帧桌面实拍：高纹理表面锚定度量深度监督，物体轮廓边缘遮挡区自动路由至多步长序数排序通道。',
+  },
 ] as const
 
 const REAL_CLOUDS = [

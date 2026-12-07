@@ -1,0 +1,202 @@
+{
+  "model_name": "SE-DGS (Signed-Evidence Dual-Granularity Gaussian Splatting)",
+  "recipe_id": "se-dgs-gsplat-v1",
+  "tier1_frozen_config": {
+    "steps": 7000,
+    "geo_start_step": 100,
+    "lambda_metric": 0.2,
+    "lambda_ordinal": 0.05,
+    "lambda_surface": 0.01,
+    "eta_max": 0.7,
+    "eta_schedule": "linear ramp 35% -> 70% steps",
+    "agree_log_tolerance": 0.03,
+    "occlusion_log_tolerance": 0.06,
+    "min_parallax_deg": 12.0,
+    "max_good_deg": 75.0,
+    "photo_sigma": 0.1,
+    "min_agree_score": 1.2,
+    "max_conflict_score": 0.35,
+    "ordinal_strides": [
+      4,
+      8,
+      16
+    ],
+    "min_vram_gb": 16
+  },
+  "tier2_v15_extensions": {
+    "vis_norm_mode": "auto",
+    "auto_corr_floor": 0.25,
+    "min_vis_score": 0.6,
+    "min_vis_agree_ratio": 0.55,
+    "opt_b_surface_alpha_thresh": 0.0,
+    "note": "62 runs completed (56 Pro 6000 + 6 T4): Opt A rescues coffee_room Depth MAE (0.1948->0.1734 m) via auto low-overlap trigger; Opt B (alpha>=0.90) falsified (-1.08 dB on sim_corner) and disabled."
+  },
+  "trainable_gate_parameters": 0,
+  "gate_architecture": "Training-free geometric + photometric reprojection consensus (zero .pt gate weights; deprecated MLP router removed)",
+  "pro6000_benchmark_highlights": {
+    "sim_corner_8v": {
+      "g1_psnr": 22.204,
+      "sedgs_psnr": 23.658,
+      "g1_depth_mae_m": 0.10911,
+      "sedgs_depth_mae_m": 0.06199
+    },
+    "sim_r7_8v": {
+      "g1_psnr": 25.397,
+      "sedgs_psnr": 25.511,
+      "g1_depth_mae_m": 0.01049,
+      "sedgs_depth_mae_m": 0.00826
+    },
+    "coffee_room_16v": {
+      "g1_psnr": 17.616,
+      "sedgs_orig_psnr": 17.743,
+      "sedgs_anneal_depth_mae_m": 0.16889,
+      "g1_depth_mae_m": 0.17116
+    },
+    "selfcap_dual_height_28": {
+      "g1_psnr": 21.382,
+      "sedgs_orig_psnr": 21.05
+    }
+  },
+  "scenes_included": [
+    {
+      "id": "sim_r7",
+      "category": "虚拟仿真 · 精细零件",
+      "title": "Sim R7 精细桌面物体环扫",
+      "sog_url": "scenes/sim_r7/scene.sog",
+      "sog_mb": 0.25,
+      "ply_url": "scenes/sim_r7/scene.ply",
+      "ply_mb": 2.54,
+      "psnr": "25.511 dB (SE-DGS surface=0.01)",
+      "depth_mae": "0.0083 m (-21.3% vs G1)",
+      "note": "Pro 6000 7,000 步实测 PSNR 反超 G1 (+0.11 dB) 且深度误差降至 8.3 mm。"
+    },
+    {
+      "id": "hybrid_real_to_sim_twin",
+      "category": "虚拟仿真 · 虚实孪生",
+      "title": "Hybrid Real-to-Sim 数字孪生场景",
+      "sog_url": "scenes/hybrid_real_to_sim_twin/scene.sog",
+      "sog_mb": 0.12,
+      "ply_url": "scenes/hybrid_real_to_sim_twin/scene.ply",
+      "ply_mb": 1.29,
+      "psnr": "应用标杆场景",
+      "depth_mae": "真实虚实融合资产",
+      "note": "含标准 WebGL .sog 与完整 3DGS .ply 训练权重。"
+    },
+    {
+      "id": "arm_virtual_inspection",
+      "category": "虚拟仿真 · 机械臂",
+      "title": "Arm Eye-in-Hand 虚拟巡检场景",
+      "sog_url": "scenes/arm_virtual_inspection/scene.sog",
+      "sog_mb": 0.03,
+      "ply_url": "scenes/arm_virtual_inspection/scene.ply",
+      "ply_mb": 0.13,
+      "psnr": "应用标杆场景",
+      "depth_mae": "真实 3DGS 资产",
+      "note": "机械臂末端相机多视角三维重建真三维模型。"
+    },
+    {
+      "id": "coffee_room_dn",
+      "category": "公开数据集 · 低重叠室内",
+      "title": "Coffee Room 真实室内扫描",
+      "sog_url": "scenes/coffee_room_dn/scene.sog",
+      "sog_mb": 2.58,
+      "ply_url": null,
+      "ply_mb": null,
+      "psnr": "17.743 dB (SSIM 0.6836)",
+      "depth_mae": "0.1689 m (退火后优于 G1)",
+      "note": "低重叠 16 视角实景室内公开数据集，PSNR/SSIM 优于均匀基线 G1。"
+    },
+    {
+      "id": "koivu_dn",
+      "category": "公开数据集 · 户外复杂场景",
+      "title": "Koivu 户外高难度场景",
+      "sog_url": "scenes/koivu_dn/scene.sog",
+      "sog_mb": 9.65,
+      "ply_url": null,
+      "ply_mb": null,
+      "psnr": "公开大场景",
+      "depth_mae": "已缓存 DA3 先验",
+      "note": "含复杂树冠、地面纹理与远近景深的公开三维资产（9.65 MB .sog）。"
+    },
+    {
+      "id": "dl3dv",
+      "category": "公开数据集 · DL3DV",
+      "title": "DL3DV 室内公开评测场景",
+      "sog_url": "scenes/dl3dv/scene.sog",
+      "sog_mb": 2.5,
+      "ply_url": null,
+      "ply_mb": null,
+      "psnr": "DL3DV 基准",
+      "depth_mae": "多视角公开集",
+      "note": "DL3DV 标准公开数据集三维高斯重建结果。"
+    },
+    {
+      "id": "rover_confined_corridor",
+      "category": "小车实景 · 狭长走廊",
+      "title": "Rover 狭长受限走廊巡检",
+      "sog_url": "scenes/rover_confined_corridor/scene.sog",
+      "sog_mb": 0.22,
+      "ply_url": "scenes/rover_confined_corridor/scene.ply",
+      "ply_mb": 0.1,
+      "psnr": "应用标杆场景",
+      "depth_mae": "含真实 .ply/.sog",
+      "note": "两轮平衡车在窄走廊强遮挡环境下的三维重建资产。"
+    },
+    {
+      "id": "rover_campus_inspection",
+      "category": "小车实景 · 园区",
+      "title": "Rover 园区外景巡检",
+      "sog_url": "scenes/rover_campus_inspection/scene.sog",
+      "sog_mb": 0.15,
+      "ply_url": "scenes/rover_campus_inspection/scene.ply",
+      "ply_mb": 1.79,
+      "psnr": "应用标杆场景",
+      "depth_mae": "含真实 .ply/.sog",
+      "note": "轮式巡检载具户外采集重建 3DGS 模型。"
+    },
+    {
+      "id": "rover_heritage_museum",
+      "category": "小车实景 · 文博展馆",
+      "title": "Rover 文博展厅扫描",
+      "sog_url": "scenes/rover_heritage_museum/scene.sog",
+      "sog_mb": 0.14,
+      "ply_url": "scenes/rover_heritage_museum/scene.ply",
+      "ply_mb": 1.7,
+      "psnr": "应用标杆场景",
+      "depth_mae": "含真实 .ply/.sog",
+      "note": "展陈室内复杂光影三维重建 3DGS 模型。"
+    },
+    {
+      "id": "self_capture",
+      "category": "自采实拍 · YuXBai 平衡车",
+      "title": "自采双高度实拍三维场景",
+      "sog_url": "scenes/self_capture/scene.sog",
+      "sog_mb": 0.43,
+      "ply_url": null,
+      "ply_mb": null,
+      "psnr": "21.050 dB (G5) / 21.382 dB (G1)",
+      "depth_mae": "双高度配准 52/52 (100%)",
+      "note": "自研 YuXBai 平衡车 + SJCAM C100+ 实拍并配准重建。"
+    }
+  ],
+  "da3_base_weights_included": [
+    {
+      "file": "weights/da3_base/config.json",
+      "bytes": 1205,
+      "mb": 0.0,
+      "sha256_prefix": "5e34115ebc17bd2d"
+    },
+    {
+      "file": "weights/da3_base/model.safetensors",
+      "bytes": 541518028,
+      "mb": 516.43,
+      "sha256_prefix": "(516MB safetensors)"
+    },
+    {
+      "file": "weights/da3_base/README.md",
+      "bytes": 5682,
+      "mb": 0.01,
+      "sha256_prefix": "5388563071b4361b"
+    }
+  ]
+}

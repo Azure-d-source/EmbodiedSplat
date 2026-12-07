@@ -147,6 +147,34 @@ const VISUAL_EVIDENCE = {
       caption:
         '零真值训练下将 sim_corner 灾难级深度误差降低 60%，贴墙穿模假一致像素自动清除 64.9%，未确认区序数准确率达 97.6%–99.6%。',
     },
+    {
+      id: 'sim_r7',
+      label: 'sim_r7 精细零件 (8v)',
+      src: '/lab-data/se-dgs/se_gate_sim_r7.png',
+      caption:
+        '低姿稀疏环拍下，G5 (surf=0.01) 将 Depth MAE 降至 0.00826 m（-21.3% vs G1）并取得 25.511 dB PSNR 反超均匀监督。',
+    },
+    {
+      id: 'koivu',
+      label: 'Koivu 户外复杂树冠',
+      src: '/lab-data/se-dgs/se_gate_koivu.png',
+      caption:
+        '户外大场景下对远景天空、细碎树冠与近景地面自动分流，避免单目远景深度尺度漂移污染近景几何。',
+    },
+    {
+      id: 'cheese25',
+      label: 'Cheese25 桌面实拍',
+      src: '/lab-data/se-dgs/se_gate_cheese25.png',
+      caption:
+        '25 帧桌面多视角实拍：高纹理包装表面标绿锚定度量监督，边缘遮挡与光滑桌面交界区路由至序数通道。',
+    },
+    {
+      id: 'selfcap45',
+      label: '自采双高度 45 视全量',
+      src: '/lab-data/se-dgs/se_gate_selfcap45.png',
+      caption:
+        '自采双高度 45 视全视角集验证：高光瓷砖与透明瓶体稳定触发红区硬否决，保护前景主体重建锐度。',
+    },
   ],
   montage: [
     {
@@ -169,8 +197,9 @@ const VISUAL_EVIDENCE = {
 export function SeDgsPro6000Section() {
   const [activeSceneId, setActiveSceneId] = useState<SeDgsSceneData['id']>('sim_corner')
   const [visualTab, setVisualTab] = useState<'synthesis' | 'tier2' | 'tristate' | 'montage'>('synthesis')
-  const [subTriId, setSubTriId] = useState<'selfcap' | 'coffee' | 'corner'>('selfcap')
+  const [subTriId, setSubTriId] = useState<string>('selfcap')
   const [subMonId, setSubMonId] = useState<'sim_r7' | 'selfcap28'>('sim_r7')
+  const [tableScope, setTableScope] = useState<'main' | 'single'>('main')
 
   const scene = useMemo(
     () => SE_DGS_SCENES.find((s) => s.id === activeSceneId) ?? SE_DGS_SCENES[0],
@@ -277,9 +306,37 @@ export function SeDgsPro6000Section() {
       {/* Interactive Scene Switcher + Table + Chart */}
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-            <Layers className="h-3.5 w-3.5 text-teal-700" />
-            Table 2 · SE-DGS 7-Group Controlled Ablation (RTX PRO 6000, 7,000 Steps)
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+              <Layers className="h-3.5 w-3.5 text-teal-700" />
+              {tableScope === 'main'
+                ? 'Table 2 · SE-DGS 主消融与 T4 扩展 (RTX PRO 6000 + T4, 7,000 Steps)'
+                : 'Table 3 · 机制拆解与单因素反证实验 (28 组 Pro 6000 受控消融)'}
+            </div>
+            <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100/80 p-0.5 text-[11px] font-medium">
+              <button
+                type="button"
+                onClick={() => setTableScope('main')}
+                className={`rounded-md px-2.5 py-1 transition ${
+                  tableScope === 'main'
+                    ? 'bg-white text-slate-950 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                主消融矩阵
+              </button>
+              <button
+                type="button"
+                onClick={() => setTableScope('single')}
+                className={`rounded-md px-2.5 py-1 transition ${
+                  tableScope === 'single'
+                    ? 'bg-white text-slate-950 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                28 组单因素拆解
+              </button>
+            </div>
           </div>
           <div className="flex flex-wrap gap-1.5 text-xs">
             {SE_DGS_SCENES.map((s) => (
@@ -307,7 +364,8 @@ export function SeDgsPro6000Section() {
             </div>
           </div>
 
-          <div className="grid gap-5 xl:grid-cols-5">
+          {tableScope === 'main' ? (
+            <div className="grid gap-5 xl:grid-cols-5">
             {/* Academic Table */}
             <div className="overflow-x-auto xl:col-span-3">
               <table className="w-full border-collapse text-left text-xs">
@@ -383,6 +441,57 @@ export function SeDgsPro6000Section() {
               </div>
             </div>
           </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse text-left text-xs">
+                <thead>
+                  <tr className="border-y-2 border-slate-900 bg-slate-50/80 font-mono text-[11px] text-slate-700">
+                    <th className="px-2.5 py-2">场景</th>
+                    <th className="px-2.5 py-2">受控单因素变体</th>
+                    <th className="px-2 py-2 text-right">PSNR (dB) ↑</th>
+                    <th className="px-2 py-2 text-right">SSIM ↑</th>
+                    <th className="px-2 py-2 text-right">LPIPS ↓</th>
+                    <th className="px-2 py-2 text-right">Depth MAE ↓</th>
+                    <th className="px-2 py-2 text-right">Edge MAE ↓</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 font-mono text-[11px] tabular-nums">
+                  {[
+                    ['sim_corner', 'metric_half (0.10)', '22.784', '0.7818', '0.2372', '0.09133m', '0.19695m', false],
+                    ['sim_corner', 'ordinal_half (0.025)', '23.348', '0.7925', '0.2397', '0.10175m', '0.21392m', false],
+                    ['sim_corner', 'surface_half (0.01 · 推荐定版)', '23.658', '0.8103', '0.2157', '0.06199m', '0.17164m', true],
+                    ['sim_corner', 'surface_anneal (65% 后衰减)', '23.662', '0.8020', '0.2247', '0.06802m', '0.16670m', false],
+                    ['sim_corner', '2A_ratio_weight', '23.924', '0.7923', '0.2215', '0.06984m', '0.16777m', false],
+                    ['sim_corner', '2B_ratio_noweight', '23.220', '0.7851', '0.2491', '0.09815m', '0.20427m', false],
+                    ['sim_corner', '2C_no_B2 (eta=0)', '23.399', '0.7993', '0.2379', '0.08362m', '0.18945m', false],
+                    ['sim_r7', 'surface_half (0.01 · 推荐定版)', '25.511', '0.8649', '0.1471', '0.00826m', '0.04102m', true],
+                    ['sim_r7', '2A_ratio_weight', '24.910', '0.8404', '0.1613', '0.00791m', '0.04274m', false],
+                    ['sim_r7', '2C_no_B2 (eta=0)', '24.983', '0.8429', '0.1601', '0.00792m', '0.04237m', false],
+                    ['coffee_room', 'surface_half (0.01)', '17.613', '0.6779', '0.3700', '0.18501m', '0.33493m', false],
+                    ['coffee_room', 'surface_anneal (65% 后衰减)', '17.626', '0.6760', '0.3647', '0.16889m', '0.32985m', false],
+                    ['coffee_room', '2C_no_B2 (eta=0)', '17.648', '0.6768', '0.3642', '0.16369m', '0.32639m', false],
+                    ['selfcap_28', 'surface_half (0.01)', '20.730', '0.8439', '0.2954', '—', '—', false],
+                    ['selfcap_28', '2A_ratio_weight (Rej 32.2%)', '20.609', '0.8406', '0.3002', '—', '—', false],
+                    ['selfcap_28', '2B_ratio_noweight (反证暴跌)', '19.067', '0.8302', '0.3175', '—', '—', false],
+                    ['selfcap_28', '2C_no_B2 (eta=0)', '20.413', '0.8457', '0.2949', '—', '—', false],
+                  ].map(([sc, variant, psnr, ssim, lpips, dmae, emae, hi], idx) => (
+                    <tr
+                      key={`${sc}-${idx}`}
+                      className={hi ? 'bg-teal-50/60 font-semibold text-slate-950' : 'text-slate-700'}
+                    >
+                      <td className="px-2.5 py-1.5 text-slate-500">{String(sc)}</td>
+                      <td className="px-2.5 py-1.5 font-sans text-xs">{String(variant)}</td>
+                      <td className="px-2 py-1.5 text-right">{String(psnr)}</td>
+                      <td className="px-2 py-1.5 text-right">{String(ssim)}</td>
+                      <td className="px-2 py-1.5 text-right">{String(lpips)}</td>
+                      <td className="px-2 py-1.5 text-right">{String(dmae)}</td>
+                      <td className="px-2 py-1.5 text-right">{String(emae)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
       </div>
 
@@ -453,7 +562,7 @@ export function SeDgsPro6000Section() {
                     <button
                       key={item.id}
                       type="button"
-                      onClick={() => setSubTriId(item.id as 'selfcap' | 'coffee' | 'corner')}
+                      onClick={() => setSubTriId(item.id)}
                       className={`rounded-md border px-2.5 py-1 transition ${
                         subTriId === item.id
                           ? 'border-teal-700 bg-teal-50 font-semibold text-teal-900'

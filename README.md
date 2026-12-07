@@ -355,7 +355,7 @@ pwsh -NoProfile -File scripts/export-anonymous-submission.ps1
 | :--- | :--- |
 | **架构与工程契约** | [架构中心](docs/architecture/README.md) · [业务需求 PRD](docs/architecture/00-PRD-业务需求与边界说明书.md) · [技术决策 ADR](docs/architecture/01-ADR-技术选型决策记录.md) · [分层架构 HLD](docs/architecture/02-HLD-系统分层架构设计.md) · [数据模型与状态机](docs/architecture/03-DB-数据模型与状态机设计.md) · [API 规范](docs/architecture/04-API-接口与响应规范.md) · [引擎协议](docs/architecture/05-MODEL-模型引擎与Worker协议.md) |
 | **顶层设计与运维** | [项目总览](docs/design/project-overview.md) · [执行方案](docs/design/execution-plan.md) · [视觉模块规范](docs/design/visual-module-spec.md) · [云端试跑手册](docs/design/cloud-pilot.md) · [版本变更记录](CHANGELOG.md) · [贡献指南](CONTRIBUTING.md) |
-| **实验与实证报告** | [SE-DGS 对外演示与参数总览](docs/SE-DGS_对外演示与模型参数总览.md) · [SE-DGS PRO 6000/T4 消融分析](docs/experiments/se-dgs-pro6000-ablation.md) · [公开样例实测](docs/experiments/public-sample-benchmark.md) · [仿真扫描验收](docs/experiments/sim-scan-demo.md) · [本机 GPU 联调](docs/experiments/workbench-gpu-smoke.md) |
+| **实验与实证报告** | [SE-DGS 对外演示与参数总览](docs/SE-DGS_对外演示与模型参数总览.md) · [SE-DGS PRO 6000/T4 消融分析](docs/experiments/se-dgs-pro6000-ablation.md) · [PRO 6000 训练资产总览](docs/experiments/se-dgs-pro6000-assets-summary.md) · [冻结参数 JSON](docs/experiments/se_dgs_pro6000_params.json) · [公开样例实测](docs/experiments/public-sample-benchmark.md) · [仿真扫描验收](docs/experiments/sim-scan-demo.md) · [本机 GPU 联调](docs/experiments/workbench-gpu-smoke.md) |
 | **源码与竞赛参考** | [源码布局说明](src/README.md) · [数据目录约定](data/README.md) · [具身双载体视觉调研](docs/research/spatial-vision-research.md) · [4C 国奖作品调研](docs/research/4c-award-review.md) · [参赛与交付清单](docs/competition/submission-checklist.md) |
 
 ### 学术引用（BibTeX）
