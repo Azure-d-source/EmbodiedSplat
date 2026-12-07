@@ -30,6 +30,7 @@ import {
   Route,
   Ruler,
   Scan,
+  Server,
   SunMedium,
   Trash2,
   Upload,
@@ -46,11 +47,8 @@ import type {
   VoxelCoverageReport,
 } from '../engine3d/VirtualCameraCanvas'
 import { R7_POINT_CLOUD_URL, R7_SPLAT_URL } from '../features/showcase/media'
-import {
-  GuidedWorkflowPanel,
-  elevationForStep,
-  postureForStep,
-} from '../features/studio/GuidedWorkflowPanel'
+import { GuidedWorkflowPanel, elevationForStep, postureForStep } from '../features/studio/GuidedWorkflowPanel'
+import { ModelRegistryDrawer } from '../features/studio/ModelRegistryDrawer'
 import { SpatialLabLeftPanel } from '../features/studio/SpatialLabLeftPanel'
 import { formatApiError, jobsApi, scenesApi, showcaseApi, simApi } from '../services/api/client'
 import type { ArtifactItem, AssetItem, JobRunItem } from '../services/api/client'
@@ -172,6 +170,8 @@ export function StudioPage() {
   const hoveredAssetPose = useStudioStore((s) => s.hoveredAssetPose)
   const setHoveredAssetPose = useStudioStore((s) => s.setHoveredAssetPose)
   const setCarrier = useStudioStore((s) => s.setCarrier)
+  const [modelDrawerOpen, setModelDrawerOpen] = useState(() => searchParams.get('panel') === 'models')
+  const [selectedRecipeOverride, setSelectedRecipeOverride] = useState<string | null>(null)
 
   // Apply deep-link parameters when launched from Applications Hub (/studio?scene=...&carrier=...&preset=...)
   useEffect(() => {
@@ -192,6 +192,9 @@ export function StudioPage() {
       presetParam === 'self'
     ) {
       setSimExhibitPreset(presetParam)
+    }
+    if (searchParams.get('panel') === 'models') {
+      setModelDrawerOpen(true)
     }
   }, [searchParams, setActiveSceneId, setCarrier, setSimExhibitPreset])
 
@@ -1153,6 +1156,16 @@ export function StudioPage() {
 
             <button
               type="button"
+              onClick={() => setModelDrawerOpen(true)}
+              className="st-btn-ghost hidden items-center gap-1 px-2 py-1 text-[11px] sm:inline-flex"
+              title="查看模型配方与在线 GPU 算力节点"
+            >
+              <Server className="h-3 w-3 text-[var(--st-ice)]" />
+              算力/配方
+            </button>
+
+            <button
+              type="button"
               onClick={() => setShowShortcuts((v) => !v)}
               className={`st-btn-ghost flex h-7 w-7 items-center justify-center ${showShortcuts ? 'is-active' : ''}`}
               title="快捷键说明 (?)"
@@ -1224,6 +1237,8 @@ export function StudioPage() {
               onBatchDeleteAssets={handleBatchDeleteAssets}
               onDeleteJob={handleDeleteJob}
               batchDeleting={batchDeleting}
+              onOpenModelRegistry={() => setModelDrawerOpen(true)}
+              selectedRecipeOverride={selectedRecipeOverride}
             />
           ) : (
             <p className="p-8 text-center font-mono text-[11px] text-[var(--st-mute)]">
@@ -1800,6 +1815,17 @@ export function StudioPage() {
         accept="image/png,image/jpeg,image/webp"
         className="hidden"
         onChange={(e) => void handleFileReplaceChange(e)}
+      />
+
+      <ModelRegistryDrawer
+        open={modelDrawerOpen}
+        onClose={() => setModelDrawerOpen(false)}
+        onSelectRecipe={(rid) => {
+          setSelectedRecipeOverride(rid)
+          setWorkflowStep(3)
+          setRightOpen(true)
+          toast.success(`已切换配方：${rid}`)
+        }}
       />
     </div>
   )

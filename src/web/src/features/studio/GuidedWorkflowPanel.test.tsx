@@ -5,7 +5,6 @@ import {
   postureForStep,
   telemetryBarPct,
 } from './GuidedWorkflowPanel'
-import { postureForStep as simPanelPostureForStep } from './SimNBVPanel'
 import type { NBVStep, RecipeItem } from '../../services/api/client'
 
 function makeStep(posture: string, height_m = 0.36, radius_m = 0.79): NBVStep {
@@ -46,16 +45,13 @@ function makeRecipe(recipe_id: string, job_kind: string, engine_key: string, min
   }
 }
 
-describe('GuidedWorkflowPanel & SimNBVPanel kinematics helpers', () => {
+describe('GuidedWorkflowPanel kinematics helpers', () => {
   it('maps rover and arm postures consistently including legacy lift alias', () => {
     expect(postureForStep(makeStep('low', 0.18))).toBe('low')
     expect(postureForStep(makeStep('raised', 0.36))).toBe('raised')
     expect(postureForStep(makeStep('lift', 0.36))).toBe('raised')
     expect(postureForStep(makeStep('mid', 0.36))).toBe('mid')
     expect(postureForStep(makeStep('overhead', 0.56))).toBe('overhead')
-
-    expect(simPanelPostureForStep(makeStep('raised', 0.36))).toBe('raised')
-    expect(simPanelPostureForStep(makeStep('lift', 0.36))).toBe('raised')
   })
 
   it('clamps step elevation into studio camera bounds', () => {

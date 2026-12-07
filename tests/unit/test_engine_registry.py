@@ -25,6 +25,7 @@ def test_default_registry_seeds_and_capability_routing() -> None:
         "mock-point-cloud-v1",
         "mock-splat-v1",
         "brush-3dgs-local-v1",
+        "se-dgs-gsplat-v1",
         "edge-aware-3dgs-r2",
     }
     assert expected_ids <= recipe_ids
@@ -48,9 +49,20 @@ def test_default_registry_seeds_and_capability_routing() -> None:
         vram_gb=141,
         has_gpu=True,
         is_mock=False,
-        supported_engines=("cloud_round2_3dgs", "brush_3dgs"),
+        supported_engines=("cloud_round2_3dgs", "brush_3dgs", "se_dgs_gsplat"),
     )
     assert registry.can_worker_execute(r2_recipe, cloud_h200).eligible is True
+
+    rtx4060_full = HardwareProfile(
+        profile_name="rtx-4060-local",
+        vram_gb=8,
+        has_gpu=True,
+        is_mock=False,
+        supported_engines=("se_dgs_gsplat", "brush_3dgs", "da3_purify_sim3", "da3_pointcloud"),
+    )
+    sedgs_recipe = registry.get_recipe("se-dgs-gsplat-v1")
+    assert registry.can_worker_execute(sedgs_recipe, rtx4060_full).eligible is True
+    assert registry.get_adapter("se_dgs_gsplat").capability_spec().is_mock is False
 
 
 def test_mock_worker_fallback_policy() -> None:
@@ -135,3 +147,14 @@ def test_five_specimen_presets_produce_distinct_renderable_artifacts(tmp_path: P
 
     # All 5 specimens must map 1-to-1 to distinct 3D point clouds (zero R7 mis-mapping)
     assert len(set(glb_hashes.values())) == 5
+
+
+def test_se_dgs_v15_recipe_defaults() -> None:
+    registry = create_default_registry()
+    recipe = registry.get_recipe("se-dgs-gsplat-v1")
+    assert recipe.version == "1.5.0"
+    assert recipe.min_vram_gb == 6
+    assert recipe.default_params["lambda_surface"] == 0.01
+    assert recipe.default_params["vis_norm_mode"] == "auto"
+    assert recipe.default_params["auto_corr_floor"] == 0.25
+    assert recipe.default_params["surface_alpha_threshold"] == 0.0

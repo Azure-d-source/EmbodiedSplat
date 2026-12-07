@@ -39,9 +39,9 @@ def test_v1_health_live_and_ready_envelope(tmp_path: Path) -> None:
             "database": "ok",
             "database_dialect": "sqlite",
             "storage": "ok",
-            "engines_registered": 6,
+            "engines_registered": 7,
         }
-        assert {"mock_pipeline", "embodied_nbv", "brush_3dgs", "da3_pointcloud"} <= set(
+        assert {"mock_pipeline", "embodied_nbv", "brush_3dgs", "da3_pointcloud", "se_dgs_gsplat"} <= set(
             ready_body["data"]["registered_engines"]
         )
 

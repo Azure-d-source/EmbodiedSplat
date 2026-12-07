@@ -16,10 +16,10 @@ import {
 } from 'lucide-react'
 import { R7_POINT_CLOUD_URL } from '../features/showcase/media'
 import { HomeEmpiricalShowcase } from '../features/home/HomeEmpiricalShowcase'
-import { ParticleField } from '../visual/ParticleField'
-import { RobotArmScene, type ArmTelemetry } from '../visual/RobotArmScene'
-import { RoverScene, type RoverTelemetry } from '../visual/RoverScene'
-import { MultiCamScene, RIG_COLORS } from '../visual/MultiCamScene'
+import { ParticleField } from '../engine3d/ParticleField'
+import { RobotArmScene, type ArmTelemetry } from '../engine3d/RobotArmScene'
+import { RoverScene, type RoverTelemetry } from '../engine3d/RoverScene'
+import { MultiCamScene, RIG_COLORS } from '../engine3d/MultiCamScene'
 import { CountUp, Reveal } from '../atelier/AtelierLayout'
 import { useStudioStore, type HomeTheme } from '../stores/useStudioStore'
 
@@ -38,40 +38,40 @@ const JOINT_LABELS = ['J1 底座回转', 'J2 肩部俯仰', 'J3 肘部折展', '
 const HERO_SCENES = [
   {
     idx: '01',
-    short: '几何净化',
-    en: 'DA3-BASE · Geometric Purification',
-    line1: '光场析微',
-    line2: '保边重塑实景',
-    desc: '深度断层剔除与多视一致性滤波，从稀疏纯 RGB 影像中凝聚毫米级无漂浮几何骨架。',
-    metric: '56,000 SPLATS · DA3-BASE 0.16 s',
+    short: 'SE-Gate 门控',
+    en: 'SE-DGS v1.5 · Signed-Evidence Tri-State Routing',
+    line1: '有符号证据',
+    line2: '三态解耦重构',
+    desc: '冻结 DA3-BASE 先验，以有向对数残差、视差带通与光度一致性剔除自由空间冲突（REJECTED），再由 DMOS 度量/多步长序数/保边法向驱动 3DGS 稳健收敛。',
+    metric: '62 PRO6000/T4 RUNS · +1.45 dB · -43.2% MAE',
   },
   {
     idx: '02',
     short: '实测凝形',
-    en: 'DL3DV Public Scene · 3D Gaussian Splatting',
-    line1: '点云凝形',
-    line2: '无损注入高斯',
-    desc: '加载公开 DL3DV 真实室内标定点云并经 RANSAC Sim3 对齐直连 3DGS，24.55 MiB 压缩至 1.89 MiB SOG。',
-    metric: 'DL3DV 141,300 GAUSSIANS · 2.56 MiB SOG',
+    en: 'DL3DV & Self-Capture · PlayCanvas SOG Delivery',
+    line1: '实采实跑',
+    line2: '端云闭环直出',
+    desc: '支持上传实拍照片/MP4 在本机 RTX 4060 实时运行 PyCOLMAP + DA3 + SE-DGS 训练，产出三态证据图与 83.7× 压缩 SOG 同源秒开漫游。',
+    metric: 'RTX 4060 LIVE · 83.7× SOG STREAMING',
   },
   {
     idx: '03',
     short: '主动环拍',
-    en: 'Dual-Carrier · Embodied NBV Orbit',
-    line1: '双载巡天',
-    line2: '主动规划视界',
-    desc: '六轴协作机械臂与全景平衡小车协同寻优，以体素信息增益消除遮挡盲区与薄边伪影。',
-    metric: '24 NBV STATIONS · 6-DOF + ROVER',
+    en: 'Dual-Carrier · Embodied-NBV Planning',
+    line1: '双载寻优',
+    line2: '主动补盲视界',
+    desc: 'STM32 全景平衡小车（¥688）与 6-DoF 机械臂协同规划，联合体素增益、30%–60% SfM 共视窗与运动代价消除背面遮挡盲区。',
+    metric: '24 NBV STATIONS · +17.19 dB REAR GAIN',
   },
 ] as const
 
 const TICKER = [
-  { v: '91 / 91', l: 'H200 第一轮正式实验作业完成' },
-  { v: '88.25 h', l: 'GPU 累计训练时长' },
-  { v: '30.43 dB', l: 'R7 24 视点前景重建 PSNR' },
-  { v: '1.89 MiB', l: 'SOG 轻量化压缩（自 24.55 MiB PLY）' },
-  { v: '12 场景', l: '10 真实室内 + 2 仿真双高度基准' },
-  { v: '0.16 s', l: 'DA3-BASE 本地多视点几何推理' },
+  { v: '62 / 62', l: 'Pro 6000 + T4 SE-DGS 实跑消融全完成' },
+  { v: '+1.45 dB', l: 'sim_corner 8v 相对均匀 DA3 净增益 (-43.2% MAE)' },
+  { v: '-1.98 dB', l: '2B 放行冲突像素反证实验证实 SE-Gate 必要性' },
+  { v: '91 / 91', l: 'H200 第一轮系统实验矩阵 (295 评测切片)' },
+  { v: '30.43 dB', l: 'R7 24 视点 Embodied-NBV 背面重构 PSNR' },
+  { v: '83.7×', l: '226.1 MB PLY → 2.7 MB SOG 轻量化交付' },
 ]
 
 const MODALITIES: {
@@ -106,12 +106,12 @@ const MODALITIES: {
   },
   {
     id: 'multicam',
-    idx: '02 / MULTI-VIEW RIG · 几何净化',
-    title: 'DA3 保边点云与位姿注入',
-    desc: '接入 ICLR 2026 Oral 高分工作 Depth Anything 3，经深度断层剔除、多视一致性滤波与 RANSAC Sim3 对齐，无损注入 COLMAP 并加速稀疏 3DGS 收敛。',
-    specs: ["ICLR'26 Oral", '0.16 s 推理', 'DA3 +3.70 dB'],
-    thumb: '/lab-data/comparison-coffee_room-full-cross.webp',
-    thumbLabel: 'Z-MAE 4.57 cm',
+    idx: '02 / SE-GATE + DMOS · 核心算法层',
+    title: 'SE-DGS 有符号三态门控与双粒度监督',
+    desc: '冻结上游 DA3-BASE，经重投影有向对数残差、视差带通与光度一致性划分三态（度量/序数/冲突否决），联合 B2 协同退火与边缘法向损失训练 3DGS。',
+    specs: ['B1 SE-Gate 0 参数', 'DMOS 三路损失', 'Opt A 自适应'],
+    thumb: '/lab-data/se-dgs/se_gate_selfcap_speaker.png',
+    thumbLabel: 'SE-Gate 三态证据图',
     glyph: (
       <svg viewBox="0 0 280 120">
         <path className="stroke" d="M40 30 L140 82 M140 16 L140 82 M240 34 L140 82" />
@@ -191,38 +191,38 @@ const STAGE_COPY: Record<
 const PIPELINE = [
   {
     n: '01',
-    code: 'EMBODIED NBV',
-    title: '主动视点采样',
-    desc: '小车可达停位与机械臂关节可达性联合打分，优先采集高信息增益视点。',
+    code: 'EMBODIED-NBV',
+    title: '双载体主动采样',
+    desc: '小车可达停位与机械臂逆解联合体素增益、30%–60% 共视安全窗与运动代价选视。',
     io: '16–24 视点 → 96.2% 覆盖',
   },
   {
     n: '02',
-    code: 'DA3-BASE PURIFY',
-    title: '保边几何净化',
-    desc: '梯度断层剔除、置信度门控与确定性体素采样，抑制纯 RGB 稀疏点云漂浮伪影。',
-    io: '稀疏 RGB → +3.70 dB 净化',
+    code: 'B1 SE-GATE + OPT A',
+    title: '有符号三态证据分流',
+    desc: '冻结 DA3-BASE，以有向残差与光度一致性过滤自由空间冲突，自动补偿低重叠场景。',
+    io: '证实 / 序数 / 冲突硬否决',
   },
   {
     n: '03',
-    code: 'RANSAC SIM3',
-    title: '外参无损注入',
-    desc: 'Umeyama Sim3 鲁棒对齐直接注入 COLMAP sparse/0，不破坏原始相机标定。',
-    io: 'DA3 深度 → 0 漂移标定',
+    code: 'B2 ONLINE CO-EVO',
+    title: '在线协同退火门控',
+    desc: '训练中后期（35%→70% 步）当渲染 RGB 收敛且与先验分歧时，动态衰减静态错误先验。',
+    io: 'η: 0 → 0.70 线性退火',
   },
   {
     n: '04',
-    code: '3DGS / DN-SPLATTER',
-    title: '高保真高斯重现',
-    desc: 'Brush v0.3.0 与 H200 集群双轨训练，联合深度与法向约束提升几何精度。',
-    io: 'H200 双轨 → 4.57 cm Z-MAE',
+    code: 'C DMOS 3DGS',
+    title: '双粒度几何损失重建',
+    desc: '度量 Huber + 多步长 (4,8,16) 序数铰链 + 边缘感知深度法向三路解耦优化。',
+    io: '+1.45 dB · -43.2% Depth MAE',
   },
   {
     n: '05',
     code: 'PLAYCANVAS SOG',
-    title: '轻量化资产交付',
-    desc: '24.55 MiB PLY 压缩至 1.89 MiB SOG，浏览器同源首帧 2.58 s 实时漫游。',
-    io: '24.55 MiB → 1.89 MiB SOG',
+    title: '轻量化交付与验收',
+    desc: '导出标准 PLY / 83.7× 压缩 SOG 与 SE-Gate 三态诊断图，在工作台实时加载交互。',
+    io: '226.1 MB → 2.7 MB SOG',
   },
 ]
 
@@ -480,14 +480,14 @@ export function HomePage() {
           </div>
 
           <div className="hero-actions">
-            <Link to="/platform" className="hero-action">
+            <Link to="/studio" className="hero-action">
               <div className="hero-action__top">
-                <span>01 · SYSTEM PLATFORM</span>
+                <span>01 · SPATIAL STUDIO</span>
                 <ArrowUpRight />
               </div>
               <div>
-                <div className="hero-action__title">进入系统平台</div>
-                <div className="hero-action__sub">机械臂 · 平衡小车 · 3DGS</div>
+                <div className="hero-action__title">进入空间工作台</div>
+                <div className="hero-action__sub">真实 GPU 实跑 SE-DGS 闭环</div>
               </div>
             </Link>
             <Link to="/lab" className="hero-action hero-action--ice">
@@ -496,8 +496,8 @@ export function HomePage() {
                 <ArrowUpRight />
               </div>
               <div>
-                <div className="hero-action__title">科研资产工作台</div>
-                <div className="hero-action__sub">91 项 H200 实测报表</div>
+                <div className="hero-action__title">科研评测实验台</div>
+                <div className="hero-action__sub">62 组 SE-DGS + 91 项 H200</div>
               </div>
             </Link>
           </div>
@@ -556,8 +556,12 @@ export function HomePage() {
                 role="button"
                 tabIndex={0}
                 className={`home-body ${stageCarrier === m.id ? 'is-active' : ''}`}
-                onClick={() => navigate(`/platform?station=${m.id}`)}
-                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') navigate(`/platform?station=${m.id}`) }}
+                onClick={() => navigate(m.id === 'multicam' ? '/lab' : `/studio?carrier=${m.id}`)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    navigate(m.id === 'multicam' ? '/lab' : `/studio?carrier=${m.id}`)
+                  }
+                }}
               >
                 <span className="home-body__idx">{m.idx}</span>
                 <span className="home-body__go" aria-hidden="true"><ArrowUpRight /></span>
@@ -595,7 +599,7 @@ export function HomePage() {
                     <Eye className="h-3.5 w-3.5" />
                     <span>在下方 3D 舞台预览</span>
                   </button>
-                  <span className="home-body__enter">进入平台 →</span>
+                  <span className="home-body__enter">{m.id === 'multicam' ? '查看消融 →' : '进入工作台 →'}</span>
                 </div>
               </div>
             </Reveal>
@@ -892,11 +896,11 @@ export function HomePage() {
             <Link to="/applications" className="at-btn at-btn--ember at-btn--lg">
               探索小车行业落地与论文库 <ArrowUpRight />
             </Link>
-            <Link to="/platform?station=reconstruct" className={`at-btn at-btn--lg ${isMist ? 'at-btn--ghost-paper' : ''}`}>
-              上传影像 · 3DGS 实时重现 <ArrowUpRight />
+            <Link to="/studio" className={`at-btn at-btn--lg ${isMist ? 'at-btn--ghost-paper' : ''}`}>
+              工作台实跑 SE-DGS 重建 <ArrowUpRight />
             </Link>
             <Link to="/lab" className={`at-btn at-btn--lg ${isMist ? 'at-btn--ghost-paper' : ''}`}>
-              查看 91 项 H200 科研报表 <ArrowUpRight />
+              查看 62+91 组消融报表 <ArrowUpRight />
             </Link>
           </div>
         </Reveal>
@@ -955,11 +959,10 @@ export function HomePage() {
               <div className="space-y-3">
                 <div className="home-about__col-head">平台核心模块</div>
                 <ul className="home-about__list">
+                  <li><Link to="/studio">空间工作台 · NBV 与 SE-DGS 实跑</Link></li>
+                  <li><Link to="/lab">科研评测台 · 62+91 组消融</Link></li>
+                  <li><Link to="/showcase">公开展厅 · 真三维 SOG 漫游</Link></li>
                   <li><Link to="/applications">行业应用与小车 BOM</Link></li>
-                  <li><Link to="/studio">空间工作台 · NBV 仿真</Link></li>
-                  <li><Link to="/platform">系统平台 · 3DGS 重现</Link></li>
-                  <li><Link to="/lab">资产工作台 · 91 项评测</Link></li>
-                  <li><Link to="/showcase">公开展厅 · SOG 漫游</Link></li>
                 </ul>
               </div>
 

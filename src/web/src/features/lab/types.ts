@@ -93,7 +93,7 @@ export interface LightboxPayload {
   plateIndex?: number
 }
 
-export type LabCabinId = 'vault' | 'analytics' | 'darkroom' | 'table'
+export type LabCabinId = 'sedgs' | 'vault' | 'analytics' | 'darkroom' | 'table'
 
 export type MetricKey =
   | 'psnr_db'

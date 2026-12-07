@@ -101,7 +101,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 worker_env.setdefault("EMBODIEDSPLAT_WORKER_PROFILE_NAME", "local-gpu")
                 worker_env.setdefault(
                     "EMBODIEDSPLAT_WORKER_SUPPORTED_ENGINES",
-                    '["brush_3dgs","da3_purify_sim3","da3_pointcloud","embodied_nbv","render_evaluator","mock_pipeline"]',
+                    '["se_dgs_gsplat","brush_3dgs","da3_purify_sim3","da3_pointcloud","embodied_nbv","render_evaluator"]',
                 )
             else:
                 worker_env.setdefault("EMBODIEDSPLAT_WORKER_IS_MOCK", "true")

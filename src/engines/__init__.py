@@ -1,5 +1,9 @@
 """Independent model engine abstraction layer for EmbodiedSplat."""
 
+import os
+
+os.environ.setdefault("KMP_DUPLICATE_LIB_OK", "TRUE")
+
 from .contracts import (
     ArtifactSpec,
     EngineCapabilitySpec,

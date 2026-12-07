@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { CloudUpload, Film, ImagePlus } from 'lucide-react'
+import { CloudUpload, Film, ImagePlus, Sparkles } from 'lucide-react'
 import { toast } from 'sonner'
 import { formatApiError, jobsApi, scenesApi } from '../../services/api/client'
 import type { VideoImport } from '../../services/api/client'
@@ -26,6 +26,34 @@ export function IngestPanel({ sceneId, disabled }: { sceneId: string; disabled: 
   const [evalJson, setEvalJson] = useState('')
 
   const [busy, setBusy] = useState(false)
+
+  async function handleLoadSelfCaptureSample() {
+    if (disabled || busy) return
+    setBusy(true)
+    try {
+      const sampleCount = 8
+      let uploaded = 0
+      for (let i = 1; i <= sampleCount; i++) {
+        const idx = String(i).padStart(2, '0')
+        const resp = await fetch(`/self-capture/view-${idx}.webp`)
+        if (!resp.ok) throw new Error(`读取内置自采样本失败: view-${idx}.webp`)
+        const blob = await resp.blob()
+        const form = new FormData()
+        form.append('image', new File([blob], `selfcap_view_${idx}.webp`, { type: 'image/webp' }))
+        form.append('view_label', `自采实景-${idx}`)
+        form.append('origin_kind', 'user_photo')
+        form.append('layout_key', 'selfcap_8v')
+        await scenesApi.uploadAsset(sceneId, form)
+        uploaded++
+      }
+      invalidate()
+      toast.success(`已导入 ${uploaded} 帧团队真实自采实景图，请前往「② 冻结」并提交 SE-DGS 实跑`)
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : formatApiError(err))
+    } finally {
+      setBusy(false)
+    }
+  }
 
   async function handlePhotoUpload(e: React.FormEvent) {
     e.preventDefault()
@@ -116,6 +144,28 @@ export function IngestPanel({ sceneId, disabled }: { sceneId: string; disabled: 
 
   return (
     <div className="space-y-3.5 text-xs text-[var(--st-ink)]">
+      {/* 0. One-Click Real Self-Capture Sample Pack for Live SE-DGS Run */}
+      <div className="st-card space-y-2 border-[var(--st-accent)]/35 bg-[var(--st-accent-soft)] p-3">
+        <div className="flex items-center justify-between">
+          <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--st-accent-ink)]">
+            <Sparkles className="h-3.5 w-3.5" />
+            实跑演示一键导入（8 帧团队真实拍摄）
+          </span>
+          <span className="font-mono text-[9.5px] text-[var(--st-sub)]">REAL RGB</span>
+        </div>
+        <p className="text-[10.5px] leading-relaxed text-[var(--st-sub)]">
+          直接向当前场景上传 8 张团队实拍原图，随后冻结批次并提交 <code className="font-mono">se-dgs-gsplat-v1</code>，即可在本地 RTX 4060 上完整实跑 COLMAP → DA3 → SE-Gate → SE-DGS → SOG 闭环。
+        </p>
+        <button
+          type="button"
+          disabled={disabled || busy}
+          onClick={() => void handleLoadSelfCaptureSample()}
+          className="st-btn-primary w-full py-2 text-xs disabled:opacity-50"
+        >
+          {busy ? '正在导入实采图像…' : '一键载入 8 帧自采实景图像'}
+        </button>
+      </div>
+
       {/* 1. Image Upload */}
       <form onSubmit={(e) => void handlePhotoUpload(e)} className="st-card space-y-2.5 p-3">
         <div className="flex items-center justify-between">

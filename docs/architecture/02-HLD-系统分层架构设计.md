@@ -9,11 +9,11 @@
 
 ```mermaid
 flowchart TB
-    subgraph FE["前端表现与三维交互层 (React 19 + TS + Tailwind)"]
-        APP["App Shell & Router\n(公开展厅 / 工作台 / 学术评测台 / 模型中心)"]
-        FEAT["Feature Modules\n(TanStack Query + Zustand)"]
-        APICLI["Typed API Client\n(OpenAPI Generated Types)"]
-        E3D["Independent 3D Engine Layer\n(Three.js + SuperSplat + URDF/GLTF Loader)"]
+    subgraph FE["前端表现与三维交互层 · 4 层关注点分离 (React 19 + TS + Tailwind)"]
+        APP["Atelier Shell & 5-Route Router\n(首页 / 仿真与重建工作台 / 实证实验台 / 公开展厅 / 行业应用)"]
+        FEAT["Pages & Feature Modules\n(TanStack Query v5 + Zustand)"]
+        APICLI["Typed API Client\n(services/api)"]
+        E3D["Independent 3D Engine Layer (engine3d/)\n(Three.js + SuperSplat + VirtualCameraCanvas)"]
         APP --> FEAT --> APICLI
         FEAT --> E3D
     end
@@ -32,7 +32,7 @@ flowchart TB
     subgraph WORKER["算力调度与模型引擎层"]
         WA["Worker Agent Daemon\n(Pull Loop + Heartbeat + Lease + Upload)"]
         REG["ModelRegistry & Capability Router\n(Recipe Specs + VRAM Matching)"]
-        ADP["Model Adapters\n(DA3 / DA3-Purify / COLMAP / Brush-3DGS / SOG / NBV / Eval / Mock)"]
+        ADP["Model Adapters\n(SE-DGS v1.5 / DA3-Purify / COLMAP / Brush-3DGS / SOG / NBV / Eval / Mock)"]
         WA --> REG --> ADP
     end
 
@@ -103,16 +103,15 @@ computer_design_competition/
 │   │
 │   ├── web/                          # [渐进重构] React 19 + TS + Tailwind + 独立 3D 引擎
 │   │   └── src/
-│   │       ├── app/                  # 入口、全局 Provider (QueryClient, Theme, AuthGuard)、顶层多模块导航壳
-│   │       ├── pages/                # 四大顶层页面：ShowcasePage, StudioPage, BenchmarkLabPage, ModelHubPage
-│   │       ├── features/             # 按域拆分的业务特性组件 (auth, scene-ingest, embodied-sim, pipeline-jobs, evaluation-diff)
+│   │       ├── app/ & atelier/       # 入口、全局 Provider、AtelierLayout 统一 5 路由导航外壳
+│   │       ├── pages/                # 五大收敛页面：HomePage, StudioPage, LabPage, ShowcasePage, ApplicationsPage
+│   │       ├── features/             # 按域拆分业务组件 (studio, lab, showcase, home, applications, auth)
 │   │       ├── services/api/         # OpenAPI 类型定义、统一请求封装、TanStack Query Hooks
 │   │       ├── stores/               # Zustand 局部工作区与 3D 联动状态
-│   │       ├── engine3d/             # 独立 3D 渲染层 (Three.js 场景、PointCloudViewer、SuperSplatFrame、URDF/GLTF 载体加载器)
+│   │       ├── engine3d/             # 独立 3D 渲染层 (Three.js 场景、PointCloudViewer、VirtualCameraCanvas、SuperSplatFrame)
 │   │       └── shared/               # 通用 UI 基础组件、格式化工具
 │   │
-│   ├── workers/                      # [兼容过渡层] 现有已验证 CLI 脚本原地保留，供适配与独立科研实验直接调用
-│   └── api/                          # [待退役遗留层] 旧版 SQLite 与平台代码，待 M4 前端切流完成并验证通过后删除
+│   └── workers/                      # 核心视觉与 SE-DGS 算法执行层 (da3_support_maps, da3_geometry_losses, se_dgs_pipeline 等)
 │
 ├── deploy/                           # [M5-M6 云端交付] Dockerfile, docker-compose.yml, Caddy/Nginx HTTPS 配置, systemd/PowerShell 脚本
 └── tests/
@@ -127,7 +126,6 @@ computer_design_competition/
 
 | 现有模块 | 处理策略 | 目标归属 | 退役条件 |
 | --- | --- | --- | --- |
-| `src/workers/embodied_nbv.py` 等 6 个核心视觉脚本 | **保留核心逻辑并标准化封装** | `src/engines/adapters/*` + `src/engines/algorithms/*` | 全部现有单测通过新引擎适配器回归 |
-| `src/api/main.py` (SQLite 原型) | **彻底废弃** | 由 `src/backend/` (`local-demo` 模式) 替代 | 新后端 M1–M3 接口与前端联调通过 |
-| `src/api/platform/*` (PostgreSQL 版) | **拆解重构入 5 层** | 迁移至 `src/backend/{interfaces,schemas,application,domain,infrastructure}` | M4 全量回归及 Alembic 迁移验证通过 |
-| `src/web/src/App.tsx` 等单文件大组件 | **按页面与特性域拆解** | 重构至 `src/web/src/{app,pages,features,services,stores,engine3d}` | M4 构建、Vitest 与浏览器冒烟全部通过 |
+| `src/workers/se_dgs_pipeline.py` 与 `embodied_nbv.py` 等 | **算法内核沉淀与标准化封装** | `src/engines/adapters/*` (`SEDGSAdapter` 等) | 已纳入 Pull Worker 实跑闭环并保留独立算法单测 |
+| `src/api/main.py` 与 `src/api/platform/*` | **已彻底退役删除** | 由 5 层 DDD `src/backend/` 替代 | 已完成切流并清理旧目录 |
+| `src/web/src/App.tsx` 等多壳层旧页面 | **已收敛为 4 层关注点分离** | 收敛至 `src/web/src/{atelier,pages,features,services,stores,engine3d,shared}` | 5 大路由联调、Vitest 与 Three.js 分包守卫全部通过 |

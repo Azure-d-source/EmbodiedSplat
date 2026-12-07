@@ -54,9 +54,6 @@ $edits = @{
         'D:\vision-tools\' = '.\vision-tools\'
         'D:\vision-models\' = '.\vision-models\'
     }
-    'src/api/platform/README.md' = [ordered]@{
-        'C:\Tools\cloudflared.exe' = '.\tools\cloudflared.exe'
-    }
     'docs/deployment/cloudflared.orbit.example.yml' = [ordered]@{
         'C:/Users/<WINDOWS_USER>/.cloudflared/<TUNNEL_UUID>.json' = '<CLOUDFLARED_CREDENTIALS_FILE>'
     }

@@ -47,8 +47,8 @@ def prepare_images(sources: list[Path], directory: Path, long_edge: int) -> tupl
     for index, source in enumerate(sources, start=1):
         source_bytes = source.read_bytes()
         with Image.open(io.BytesIO(source_bytes)) as original:
-            if original.format not in {"JPEG", "PNG"}:
-                raise ValueError(f"Expected real JPEG or PNG image content: {source}")
+            if original.format not in {"JPEG", "PNG", "WEBP"}:
+                raise ValueError(f"Expected real JPEG, PNG, or WEBP image content: {source}")
             image = ImageOps.exif_transpose(original)
             width, height = image.size
             scale = long_edge / max(width, height)
@@ -109,6 +109,9 @@ def orient_simulation(model, frames, calibrations, estimate_similarity):
 
 
 def register_images(staging: Path, frames: list[dict], calibrations=None) -> dict:
+    from src.workers.tool_paths import ensure_runtime_env
+
+    ensure_runtime_env()
     import pycolmap
 
     database = staging / "colmap.db"

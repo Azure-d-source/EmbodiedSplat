@@ -3,30 +3,27 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { ArrowUpRight, LogOut } from 'lucide-react'
 import { Toaster, toast } from 'sonner'
 import { formatApiError } from '../services/api/client'
-import { useAuthMutations, useCurrentUser } from '../services/api/hooks'
+import { useAuthMutations, useCurrentUser, useHealthReady } from '../services/api/hooks'
 import { useStudioStore } from '../stores/useStudioStore'
 import { AuthModal } from '../app/AuthModal'
 import '../styles/atelier.css'
 
 const NAV = [
   { to: '/', label: '首页', end: true },
-  { to: '/platform', label: '系统平台' },
-  { to: '/lab', label: '资产工作台' },
   { to: '/studio', label: '空间工作台' },
-  { to: '/applications', label: '行业应用' },
+  { to: '/lab', label: '科研评测台' },
   { to: '/showcase', label: '公开展厅' },
+  { to: '/applications', label: '行业应用' },
 ]
 
 export function AtelierLayout() {
   const { pathname } = useLocation()
   const homeTheme = useStudioStore((s) => s.homeTheme)
-  const platformTheme = useStudioStore((s) => s.platformTheme)
   const studioTheme = useStudioStore((s) => s.studioTheme)
   const labTheme = useStudioStore((s) => s.labTheme)
   const showcaseTheme = useStudioStore((s) => s.showcaseTheme)
   const applicationsTheme = useStudioStore((s) => s.applicationsTheme)
   const isHome = pathname === '/'
-  const isPlatform = pathname.startsWith('/platform')
   const isStudio = pathname.startsWith('/studio')
   const isLab = pathname.startsWith('/lab')
   const isShowcase = pathname.startsWith('/showcase')
@@ -34,11 +31,11 @@ export function AtelierLayout() {
   const paper =
     (isHome && homeTheme !== 'observatory') ||
     (isLab && labTheme !== 'darkroom') ||
-    (isPlatform && platformTheme !== 'obsidian') ||
     (isStudio && studioTheme !== 'obsidian') ||
     (isApplications && applicationsTheme !== 'obsidian') ||
     (isShowcase && showcaseTheme !== 'gallery')
   const [scrolled, setScrolled] = useState(false)
+  const { data: health, isError: healthErr } = useHealthReady()
   const { data: user } = useCurrentUser()
   const { logout } = useAuthMutations()
   const openAuth = useStudioStore((s) => s.openAuth)
@@ -53,17 +50,15 @@ export function AtelierLayout() {
 
   const themeClass = isHome
     ? `at--home at--home-${homeTheme}`
-    : isPlatform
-      ? `at--plat-${platformTheme}`
-      : isStudio
-        ? `at--studio at--studio-${studioTheme}`
-        : isLab
-          ? `at--lab at--lab-${labTheme}`
-          : isShowcase
-            ? `at--showcase at--showcase-${showcaseTheme}`
-            : isApplications
-              ? `at--apps at--apps-${applicationsTheme}`
-              : ''
+    : isStudio
+      ? `at--studio at--studio-${studioTheme}`
+      : isLab
+        ? `at--lab at--lab-${labTheme}`
+        : isShowcase
+          ? `at--showcase at--showcase-${showcaseTheme}`
+          : isApplications
+            ? `at--apps at--apps-${applicationsTheme}`
+            : ''
 
   return (
     <div className={`at ${paper ? 'at--paper' : ''} ${themeClass}`}>
@@ -71,7 +66,7 @@ export function AtelierLayout() {
       <header className={`at-header ${scrolled || pathname !== '/' ? 'is-scrolled' : ''} ${isStudio ? 'at-header--studio' : ''}`}>
         <NavLink to="/" className="at-brand" aria-label="行视棱境 首页">
           <span className="at-brand__mark"><i /><i /><span /></span>
-          <span className="at-brand__name">行视棱境<small>ACTIVE VISION · 3DGS</small></span>
+          <span className="at-brand__name">行视棱境<small>EMBODIED-NBV · SE-DGS</small></span>
         </NavLink>
         <nav className="at-nav" aria-label="主导航">
           {NAV.map((n, i) => (
@@ -81,6 +76,19 @@ export function AtelierLayout() {
           ))}
         </nav>
         <div className="at-auth">
+          <span
+            className={`hidden xl:inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[10px] ${
+              healthErr
+                ? 'border-rose-400/40 bg-rose-500/10 text-rose-400'
+                : paper
+                  ? 'border-slate-300 bg-white/75 text-slate-700'
+                  : 'border-white/15 bg-white/5 text-slate-300'
+            }`}
+            title="后端实时健康探针 (/api/v1/health/ready)"
+          >
+            <span className={`h-1.5 w-1.5 rounded-full ${healthErr ? 'bg-rose-500' : 'bg-emerald-500'}`} />
+            {healthErr ? 'API OFFLINE' : `${health?.profile ?? 'local'} · ${health?.checks.engines_registered ?? 0} engines`}
+          </span>
           {user ? (
             <>
               <span className="at-user"><i />{user.display_name}</span>
@@ -114,7 +122,10 @@ export function AtelierLayout() {
             >
               GitHub 仓库
             </a>
-            <span>DA3 · SIM3 · BRUSH · SPLATFACTO · DN-SPLATTER · SOG</span>
+            <a href="/docs" target="_blank" rel="noreferrer" className="hover:underline">
+              OpenAPI 3.1
+            </a>
+            <span>EMBODIED-NBV · DA3-BASE · SE-GATE · DMOS · 3DGS · SOG</span>
           </span>
         </footer>
       )}

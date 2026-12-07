@@ -10,6 +10,13 @@ import sys
 import time
 from pathlib import Path
 
+from src.workers.tool_paths import (
+    ensure_runtime_env,
+    find_brush_executable,
+    find_da3_model_dir,
+    find_splat_transform_cli,
+)
+
 from ..contracts import (
     ArtifactSpec,
     EngineCapabilitySpec,
@@ -48,7 +55,10 @@ def _collect_output_artifacts(output_dir: Path) -> list[ArtifactSpec]:
 
 
 def _run_cli(command: list[str], *, engine_key: str) -> None:
-    completed = subprocess.run(command, capture_output=True, text=True, check=False)
+    ensure_runtime_env()
+    env = os.environ.copy()
+    env.setdefault("KMP_DUPLICATE_LIB_OK", "TRUE")
+    completed = subprocess.run(command, capture_output=True, text=True, check=False, env=env)
     if completed.returncode != 0:
         detail = (completed.stderr or completed.stdout or "").strip()[-800:]
         raise EngineExecutionError(f"{engine_key} failed (code {completed.returncode}): {detail}")
@@ -89,9 +99,10 @@ class DA3PointCloudAdapter:
     ) -> EngineExecutionResult:
         started = time.perf_counter()
         self.validate_inputs(job_input)
-        model_dir = str(job_input.params.get("model_dir") or os.environ.get("ORBIT_DA3_MODEL", ""))
-        if not model_dir:
+        resolved_model = find_da3_model_dir(job_input.params.get("model_dir"))
+        if resolved_model is None:
             raise EngineValidationError("ORBIT_DA3_MODEL or params.model_dir is required")
+        model_dir = str(resolved_model)
 
         python_exe = str(
             job_input.params.get("python_exe")
@@ -239,9 +250,10 @@ class Brush3DGSAdapter:
     ) -> EngineExecutionResult:
         started = time.perf_counter()
         self.validate_inputs(job_input)
-        brush_exe = str(job_input.params.get("brush_exe") or os.environ.get("ORBIT_BRUSH", ""))
-        if not brush_exe:
+        resolved_brush = find_brush_executable(job_input.params.get("brush_exe"))
+        if resolved_brush is None:
             raise EngineValidationError("ORBIT_BRUSH or params.brush_exe is required")
+        brush_exe = str(resolved_brush)
 
         python_exe = str(
             job_input.params.get("python_exe")
@@ -265,9 +277,9 @@ class Brush3DGSAdapter:
             "--output-dir",
             str(job_input.output_dir),
         ]
-        sog_cli = str(job_input.params.get("splat_cli") or os.environ.get("ORBIT_SOG_CLI", ""))
-        if sog_cli:
-            cmd.extend(["--splat-transform-cli", sog_cli])
+        resolved_sog = find_splat_transform_cli(job_input.params.get("splat_cli"))
+        if resolved_sog is not None:
+            cmd.extend(["--splat-transform-cli", str(resolved_sog)])
         cmd.extend(str(p) for p in job_input.input_paths)
         _run_cli(cmd, engine_key=self.engine_key)
 

@@ -15,8 +15,8 @@ import type {
   SimLightingPreset,
   SimPoseState,
 } from '../stores/useStudioStore'
-import { damp, materials } from '../visual/stage'
-import { boltCircle, frustum, jointDrum, loadPointCloud, machined, thumbCamera, withBloom, type CloudData } from '../visual/parts'
+import { damp, materials } from './stage'
+import { boltCircle, frustum, jointDrum, loadPointCloud, machined, thumbCamera, withBloom, type CloudData } from './parts'
 import { R7_POINT_CLOUD_URL } from '../features/showcase/media'
 import { disposeObjects } from './resources'
 

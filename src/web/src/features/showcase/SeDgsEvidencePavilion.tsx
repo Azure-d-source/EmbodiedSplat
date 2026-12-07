@@ -1,0 +1,188 @@
+import { lazy, Suspense, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { ArrowUpRight, Layers, ScanLine, ShieldCheck, Sparkles } from 'lucide-react'
+import { R7_POINT_CLOUD_URL } from './media'
+
+const PointCloudViewer = lazy(() => import('../../engine3d/PointCloudViewer'))
+
+const SE_GATE_PANELS = [
+  {
+    id: 'selfcap',
+    label: '自采双高度实景（音箱+水瓶）',
+    src: '/lab-data/se-dgs/se_gate_selfcap_speaker.png',
+    corr: '38.4%',
+    rej: '47.2%',
+    note: 'DA3 原生置信度把桌面反光与透明水瓶标高；SE-Gate 标红硬否决（REJECTED），2B 强行放行将导致 PSNR 暴跌 -1.98 dB。',
+  },
+  {
+    id: 'coffee',
+    label: 'Coffee Room 真实室内（低重叠）',
+    src: '/lab-data/se-dgs/se_gate_coffee_room.png',
+    corr: '34.2% (Opt A)',
+    rej: '18.6%',
+    note: '启用 Opt A 自适应归一化（vis_norm_mode="auto"）后，低重叠证实率由 16.67% 翻倍至 34.24%，Depth MAE 降至 0.1734 m。',
+  },
+  {
+    id: 'corner',
+    label: 'sim_corner 具身强遮挡仿真',
+    src: '/lab-data/se-dgs/se_gate_sim_corner.png',
+    corr: '48.0%',
+    rej: '19.4%',
+    note: '清除贴墙穿模假一致像素 64.9%，G5 (surf=0.01) 相对均匀 DA3 基线取得 +1.45 dB PSNR 与 -43.2% Depth MAE 提升。',
+  },
+] as const
+
+const REAL_CLOUDS = [
+  { id: 'dl3dv', label: 'DL3DV 室内骨架', url: '/showcase-media/dl3dv/points.glb', meta: '32/32 全配准 · DA3 保边稠密锚点' },
+  { id: 'self', label: '自建实拍点云', url: '/self-capture/points.glb', meta: '25,997 点 · Sim3 误差 0.64%' },
+  { id: 'r7', label: 'R7 标定体素云', url: R7_POINT_CLOUD_URL, meta: '14,799 点 · 6 mm 体素融合' },
+] as const
+
+export function SeDgsEvidencePavilion({ isLight = true }: { isLight?: boolean }) {
+  const [tab, setTab] = useState<'segate' | 'cloud'>('segate')
+  const [panelId, setPanelId] = useState<(typeof SE_GATE_PANELS)[number]['id']>('selfcap')
+  const [cloudId, setCloudId] = useState<(typeof REAL_CLOUDS)[number]['id']>('dl3dv')
+
+  const activePanel = SE_GATE_PANELS.find((p) => p.id === panelId) ?? SE_GATE_PANELS[0]
+  const activeCloud = REAL_CLOUDS.find((c) => c.id === cloudId) ?? REAL_CLOUDS[0]
+
+  return (
+    <section id="pavilion-modalities" className="sh-section" aria-labelledby="pavilion-sedgs-title">
+      <div className="sh-section__head">
+        <div>
+          <span className="at-kicker"><b>PAVILION 03</b> SE-DGS v1.5 · CORE MODEL ARCHITECTURE</span>
+          <h2 id="pavilion-sedgs-title" className="at-display mt-3">
+            核心模型层解析：<em>SE-Gate 三态证据与真实点云</em>
+          </h2>
+          <p className="sh-lede mt-3">
+            本展台仅展示<strong>真实推理产出与真实点云骨架</strong>（不采用几何占位动画）。直观检视 B1 SE-Gate 如何将冻结的 DA3-BASE 深度解耦为度量、序数与冲突否决三态，或直接交互加载三组真实 .GLB 点云。
+          </p>
+        </div>
+
+        <div className="sh-filter-pills" role="tablist" aria-label="切换展台检视模式">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'segate'}
+            className={tab === 'segate' ? 'on' : ''}
+            onClick={() => setTab('segate')}
+          >
+            <ShieldCheck className="w-3.5 h-3.5 inline mr-1" />
+            SE-Gate 三态实图
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'cloud'}
+            className={tab === 'cloud' ? 'on' : ''}
+            onClick={() => setTab('cloud')}
+          >
+            <ScanLine className="w-3.5 h-3.5 inline mr-1" />
+            真实 GLB 点云骨架
+          </button>
+        </div>
+      </div>
+
+      {tab === 'segate' ? (
+        <div className="grid gap-6 lg:grid-cols-[1.55fr_1fr] items-start">
+          <div className="space-y-3 rounded-2xl border border-black/10 bg-black/5 p-4">
+            <div className="flex flex-wrap gap-2">
+              {SE_GATE_PANELS.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => setPanelId(p.id)}
+                  className={`rounded-full px-3 py-1 text-xs transition cursor-pointer ${
+                    panelId === p.id
+                      ? 'bg-[#2452d6] text-white font-semibold'
+                      : 'border border-black/15 bg-white/70 text-slate-700 hover:bg-white'
+                  }`}
+                >
+                  {p.label}
+                </button>
+              ))}
+            </div>
+            <div className="overflow-hidden rounded-xl border border-black/10 bg-white">
+              <img
+                src={activePanel.src}
+                alt={activePanel.label}
+                className="w-full max-h-[380px] object-contain"
+              />
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs at-mono opacity-80">
+              <span>左→右：RGB 原图 | DA3 深度 | 原生置信度 | SE-Gate 三态路由</span>
+              <span>绿=CORROBORATED · 黄=UNCONFIRMED · 红=REJECTED</span>
+            </div>
+          </div>
+
+          <div className="sh-inspector space-y-4">
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-teal-500/15 px-3 py-1 font-mono text-[11px] font-semibold text-teal-700">
+              <Sparkles className="w-3.5 h-3.5" />
+              TRAINING-FREE · ZERO EXTRA WEIGHTS
+            </div>
+            <h3 className="at-display text-2xl">{activePanel.label}</h3>
+            <p className="sh-inspector__desc">{activePanel.note}</p>
+            <div className="grid grid-cols-2 gap-3 font-mono text-xs">
+              <div className="rounded-xl border border-black/10 p-3">
+                <div className="opacity-60 text-[10px]">度量证实率 CORR</div>
+                <div className="mt-1 text-base font-bold text-emerald-600">{activePanel.corr}</div>
+              </div>
+              <div className="rounded-xl border border-black/10 p-3">
+                <div className="opacity-60 text-[10px]">自由空间否决 REJ</div>
+                <div className="mt-1 text-base font-bold text-rose-600">{activePanel.rej}</div>
+              </div>
+            </div>
+            <ul className="sh-inspector__list">
+              <li>度量通道（绿）：对数深度 Huber 损失（λ_metric = 0.20）</li>
+              <li>序数通道（黄）：多步长 (4,8,16) 序数铰链（λ_ordinal = 0.05）</li>
+              <li>连续表面（C）：边缘感知深度法向一致（λ_surface = 0.01）</li>
+            </ul>
+            <div className="flex flex-wrap gap-2 pt-1">
+              <Link to="/lab" className="at-btn at-btn--ember">
+                查看 62 组完整消融 <ArrowUpRight />
+              </Link>
+              <Link to="/studio" className="at-btn sh-btn-outline">
+                工作台实跑 SE-DGS
+              </Link>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap gap-2">
+              {REAL_CLOUDS.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => setCloudId(c.id)}
+                  className={`rounded-full px-3.5 py-1.5 text-xs transition cursor-pointer ${
+                    cloudId === c.id
+                      ? 'bg-[#2452d6] text-white font-semibold'
+                      : 'border border-black/15 bg-white/70 text-slate-700 hover:bg-white'
+                  }`}
+                >
+                  <Layers className="w-3.5 h-3.5 inline mr-1" />
+                  {c.label}
+                </button>
+              ))}
+            </div>
+            <span className="at-mono text-xs opacity-75">{activeCloud.meta}</span>
+          </div>
+
+          <div className="h-[460px] overflow-hidden rounded-2xl border border-black/10">
+            <Suspense
+              fallback={
+                <div className="grid h-full place-items-center at-mono text-xs opacity-60">
+                  LOADING GLB POINT CLOUD…
+                </div>
+              }
+            >
+              <PointCloudViewer key={activeCloud.url} url={activeCloud.url} defaultLightBg={isLight} />
+            </Suspense>
+          </div>
+        </div>
+      )}
+    </section>
+  )
+}

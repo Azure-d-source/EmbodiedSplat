@@ -12,7 +12,7 @@ interface ProofMetricRow {
 }
 
 interface ProofPreset {
-  id: 'r7-split' | 'coffee-triptych' | 'corner-triptych'
+  id: 'sedgs-gate' | 'r7-split' | 'coffee-triptych' | 'corner-triptych'
   tab: string
   tag: string
   mode: 'split' | 'triptych'
@@ -32,8 +32,26 @@ interface ProofPreset {
 
 const PROOF_PRESETS: ProofPreset[] = [
   {
+    id: 'sedgs-gate',
+    tab: '01 · SE-Gate 三态证据过滤',
+    tag: 'SE-DGS v1.5 · B1 三态路由 + 2B/Opt B 实证消融 (62 GPU RUNS)',
+    mode: 'triptych',
+    title: '有符号多视证据分流：精准拦截高反光与透明冲突',
+    summary: '左→右：原图 | DA3 深度 | 原生置信度 | SE-Gate 三态图。DA3 原生置信度会将反光地面与透明水瓶标高；SE-Gate 自动标红屏蔽（REJECTED），2B 强行放行会导致 PSNR 暴跌 -1.98 dB，sim_corner 8v 实跑净胜 +1.45 dB。',
+    deltaBadge: '+1.45 dB / -43.2% MAE',
+    triptychImage: '/lab-data/se-dgs/se_gate_selfcap_speaker.png',
+    triptychLabels: ['原图 + DA3 深度', 'DA3 原生置信度（误标高光）', 'SE-Gate 三态图（绿度量/黄序数/红否决）'],
+    metrics: [
+      { label: 'sim_corner 8v PSNR', baseline: '22.20 dB (G1)', ours: '23.66 dB (G5)', basePct: 68, oursPct: 92, delta: '+1.45 dB' },
+      { label: 'sim_corner 深度 MAE', baseline: '0.1091 m', ours: '0.0620 m', basePct: 88, oursPct: 50, delta: '-43.2%' },
+      { label: '自采 2B 反证实验', baseline: '19.07 dB (放行)', ours: '21.05 dB (否决)', basePct: 55, oursPct: 86, delta: '避免 -1.98 dB' },
+    ],
+    ctaLabel: '进入科研评测台查看 62 组消融',
+    ctaTo: '/lab',
+  },
+  {
     id: 'r7-split',
-    tab: '01 · R7 主动环拍滑杆对比',
+    tab: '02 · R7 主动环拍滑杆对比',
     tag: 'EMBODIED NBV · 172.5° 背面留出视角',
     mode: 'split',
     title: '9 视点前拍基线 vs 24 视点主动环拍',
@@ -53,7 +71,7 @@ const PROOF_PRESETS: ProofPreset[] = [
   },
   {
     id: 'coffee-triptych',
-    tab: '02 · Coffee Room 真实室内',
+    tab: '03 · Coffee Room 真实室内',
     tag: 'H200 实测 · MUSHROOM 跨高度 169 留出视角',
     mode: 'triptych',
     title: '真实室内双高度：原始 3DGS vs DN-Splatter',
@@ -71,7 +89,7 @@ const PROOF_PRESETS: ProofPreset[] = [
   },
   {
     id: 'corner-triptych',
-    tab: '03 · Sim-Corner 双高度保边',
+    tab: '04 · Sim-Corner 双高度保边',
     tag: 'H200 实测 · MIXED-16 混合高度协议',
     mode: 'triptych',
     title: '16 稀疏视点下的强边缘几何保真',
@@ -90,7 +108,7 @@ const PROOF_PRESETS: ProofPreset[] = [
 ]
 
 export function HomeEmpiricalShowcase() {
-  const [presetId, setPresetId] = useState<ProofPreset['id']>('r7-split')
+  const [presetId, setPresetId] = useState<ProofPreset['id']>('sedgs-gate')
   const [splitPct, setSplitPct] = useState(48)
   const [dragging, setDragging] = useState(false)
   const [zoomImg, setZoomImg] = useState<{ src: string; caption: string } | null>(null)

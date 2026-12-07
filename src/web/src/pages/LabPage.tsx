@@ -16,6 +16,8 @@ import { AssetVaultSection } from '../features/lab/AssetVaultSection'
 import { AnalyticsMatrixSection } from '../features/lab/AnalyticsMatrixSection'
 import { DarkroomGallerySection } from '../features/lab/DarkroomGallerySection'
 import { AcademicTableSection } from '../features/lab/AcademicTableSection'
+import { SeDgsPro6000Section } from '../features/lab/SeDgsPro6000Section'
+import { LiveBenchmarkPanel } from '../features/lab/LiveBenchmarkPanel'
 import { SpecimenDrawer } from '../features/lab/SpecimenDrawer'
 import { LoupeLightbox } from '../features/lab/LoupeLightbox'
 import {
@@ -46,8 +48,8 @@ export function LabPage() {
   const [round2, setRound2] = useState<Round2Highlights | null>(null)
   const [loading, setLoading] = useState(true)
 
-  // Cabin navigation + Panorama mode
-  const [activeCabin, setActiveCabin] = useState<LabCabinId>('vault')
+  // Cabin navigation + Panorama mode (lead with SE-DGS core algorithmic contribution!)
+  const [activeCabin, setActiveCabin] = useState<LabCabinId>('sedgs')
   const [panoramaMode, setPanoramaMode] = useState(false)
 
   // Shared cross-cabin focus state
@@ -180,10 +182,11 @@ export function LabPage() {
   ]
 
   const cabins: { id: LabCabinId; idx: string; label: string; count: string; icon: typeof Box }[] = [
-    { id: 'vault', idx: '01', label: '多模态 3D 资产金库', count: '6 实景', icon: Box },
-    { id: 'analytics', idx: '02', label: '定量实验仪控矩阵', count: `${kpis.slices} 切片`, icon: BarChart3 },
-    { id: 'darkroom', idx: '03', label: '视觉暗室与论文图版', count: `${comparisons.length + 2} 图版`, icon: Eye },
-    { id: 'table', idx: '04', label: '三线学术总表与导出', count: 'LaTeX/CSV', icon: Table2 },
+    { id: 'sedgs', idx: '01', label: 'SE-DGS 核心消融', count: '62 实跑', icon: Sparkles },
+    { id: 'vault', idx: '02', label: '多模态 3D 资产金库', count: '6 实景', icon: Box },
+    { id: 'analytics', idx: '03', label: 'H200 定量仪控矩阵', count: `${kpis.slices} 切片`, icon: BarChart3 },
+    { id: 'darkroom', idx: '04', label: '视觉暗室与论文图版', count: `${comparisons.length + 2} 图版`, icon: Eye },
+    { id: 'table', idx: '05', label: '三线学术总表与实测对比', count: 'API/LaTeX', icon: Table2 },
   ]
 
   return (
@@ -195,12 +198,12 @@ export function LabPage() {
         <header className="lb-masthead">
           <div className="lb-masthead__grid">
             <div>
-              <span className="lb-kicker">行视棱境 ASSET VAULT · 4× NVIDIA H200 SXM (564 GB HBM3e) CLUSTER WORKBENCH</span>
+              <span className="lb-kicker">行视棱境 RESEARCH &amp; BENCHMARK LAB · SE-DGS 62 RUNS + 4× H200 (91 RUNS)</span>
               <h1 className="mt-3">
-                科研资产工作台 · <em>全格式实证金库</em>
+                科研评测与实验台 · <em>核心模型消融与资产金库</em>
               </h1>
               <p className="lb-masthead__desc">
-                依托 <b>4× NVIDIA H200 SXM（4×141 GB = 564 GB HBM3e）四卡并行集群</b>完成第一轮 <b>{kpis.jobs} 项正式实验作业（{kpis.gpuHours.toFixed(1)} GPU·h，四卡满载约 {(kpis.gpuHours / 4).toFixed(1)}h）</b>，统一承载 6 套真实可交互 3DGS（.SOG）/ 点云（.GLB）资产、{comparisons.length + 2} 张多方法留出对比图版与团队自建实拍全链路实测数据。
+                汇总 <b>SE-DGS v1.5（B1 SE-Gate + Opt A + B2 协同退火 + C DMOS）62 组 RTX PRO 6000 / T4 消融实跑</b>与 <b>4× NVIDIA H200（{kpis.jobs} 作业 / {kpis.slices} 切片）</b>定量基准，统一连接 6 套真实 3DGS（.SOG）/ 点云（.GLB）资产与团队实跑评测 API。
               </p>
             </div>
 
@@ -307,6 +310,36 @@ export function LabPage() {
             type="button"
             className="lb-finding"
             style={{
+              ['--fc' as string]: '#0d9488',
+              ['--fc-end' as string]: '#34d399',
+              ['--fc-glow' as string]: 'rgba(13, 148, 136, 0.18)',
+            }}
+            onClick={() => {
+              jumpToCabin('sedgs')
+              toast.info('已定位至 SE-DGS 62 组真实消融与反证实验舱')
+            }}
+          >
+            <div className="lb-finding__kicker">
+              <span>01 · SE-DGS 三态门控与 DMOS</span>
+              <ArrowUpRight className="w-3.5 h-3.5" />
+            </div>
+            <div className="lb-finding__num">
+              +1.45<small>dB · -43% MAE</small>
+            </div>
+            <p className="lb-finding__desc">
+              强遮挡 <code>sim_corner</code> 6 次实跑全胜 G1，<b>2B</b> 放行冲突反证暴跌 <b>-1.98 dB</b>。
+            </p>
+            <div className="lb-finding__bar">
+              <span>62 GPU RUNS</span>
+              <span className="lb-finding__track"><i style={{ width: '94%' }} /></span>
+            </div>
+            <span className="lb-finding__cta">查看 SE-DGS 消融与三态图 →</span>
+          </button>
+
+          <button
+            type="button"
+            className="lb-finding"
+            style={{
               ['--fc' as string]: '#2563eb',
               ['--fc-end' as string]: '#38bdf8',
               ['--fc-glow' as string]: 'rgba(37, 99, 235, 0.18)',
@@ -318,50 +351,20 @@ export function LabPage() {
             }}
           >
             <div className="lb-finding__kicker">
-              <span>01 · 几何深度跃升</span>
+              <span>02 · 跨高度几何精度 &amp; SOG</span>
               <ArrowUpRight className="w-3.5 h-3.5" />
             </div>
             <div className="lb-finding__num">
-              3.68×<small>Z-MAE 降幅</small>
+              83.7×<small>4.57 cm Z-MAE</small>
             </div>
             <p className="lb-finding__desc">
-              Coffee Room 深度误差由 3DGS 的 16.81 cm 压降至 <b>4.57 cm</b>，5 cm 命中率跃升至 <b>77.9%</b>。
+              226.1 MB PLY 无损压缩至 <b>2.7 MB SOG</b>，Coffee Room 深度误差降至 <b>4.57 cm</b>。
             </p>
             <div className="lb-finding__bar">
-              <span>77.9% HIT</span>
-              <span className="lb-finding__track"><i style={{ width: '78%' }} /></span>
-            </div>
-            <span className="lb-finding__cta">查看 H200 3DGS 资产 →</span>
-          </button>
-
-          <button
-            type="button"
-            className="lb-finding"
-            style={{
-              ['--fc' as string]: '#0d9488',
-              ['--fc-end' as string]: '#34d399',
-              ['--fc-glow' as string]: 'rgba(13, 148, 136, 0.18)',
-            }}
-            onClick={() => {
-              setSelectedVaultAssetId('coffee-dn')
-              jumpToCabin('vault')
-            }}
-          >
-            <div className="lb-finding__kicker">
-              <span>02 · 极致轻量化封装</span>
-              <ArrowUpRight className="w-3.5 h-3.5" />
-            </div>
-            <div className="lb-finding__num">
-              83.7×<small>PLY → SOG</small>
-            </div>
-            <p className="lb-finding__desc">
-              H200 实训 <b>226.1 MB</b> 原始高斯权重无损压制为 <b>2.7 MB SOG</b>（相对 3DGS 1 GB 更减容 371×），浏览器极速漫游。
-            </p>
-            <div className="lb-finding__bar">
-              <span>2.7 MB</span>
+              <span>2.7 MB SOG</span>
               <span className="lb-finding__track"><i style={{ width: '92%' }} /></span>
             </div>
-            <span className="lb-finding__cta">检视压缩比尺与血缘 →</span>
+            <span className="lb-finding__cta">查看 3DGS 资产与压缩尺 →</span>
           </button>
 
           <button
@@ -471,6 +474,13 @@ export function LabPage() {
           </div>
         ) : (
           <div className="space-y-6">
+            {(panoramaMode || activeCabin === 'sedgs') && (
+              <div id="lab-cabin-sedgs" className="space-y-6">
+                <SeDgsPro6000Section />
+                <LiveBenchmarkPanel />
+              </div>
+            )}
+
             {(panoramaMode || activeCabin === 'vault') && (
               <div id="lab-cabin-vault">
                 <AssetVaultSection

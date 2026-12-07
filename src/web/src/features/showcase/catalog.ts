@@ -399,6 +399,20 @@ export const FRONTIER_TRACKS: { id: FrontierTrackId; label: string; code: string
 
 export const FRONTIER_EXHIBITS: FrontierExhibit[] = [
   {
+    id: 'se-dgs-v15',
+    track: 'radiance',
+    year: '2026',
+    venue: 'EmbodiedSplat 自研核心',
+    title: 'SE-DGS v1.5 (SE-Gate + DMOS)',
+    subtitle: '有符号多视证据解耦与双粒度 3DGS',
+    representation: '冻结先验 + 三态路由 + 在线退火 DMOS',
+    breakthrough: '解决单目深度先验在遮挡穿模、高反光与透明材质处的误导问题，区分度量证实/序数约束/自由空间冲突否决，并在 62 组 GPU 消融中实证有效。',
+    formula: 'L = L_rgb + λ_m L_huber(CORR) + λ_o L_ord(UNCONF) + λ_s L_norm',
+    meridianRelation: '本系统核心模型层创新：已全栈接入 se-dgs-gsplat-v1 配方，支持 RTX 4060 本地实时重现与 SE-Gate 三态可视化。',
+    tags: ['自研创新', '0 参数门控', '62 组消融'],
+    accent: 'lime',
+  },
+  {
     id: '3dgs-2023',
     track: 'radiance',
     year: '2023',

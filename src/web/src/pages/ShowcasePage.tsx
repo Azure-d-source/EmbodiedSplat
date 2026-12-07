@@ -55,11 +55,7 @@ import {
 import '../styles/showcase.css'
 
 const PointCloudViewer = lazy(() => import('../engine3d/PointCloudViewer'))
-const VisualModalityPavilion = lazy(() =>
-  import('../features/showcase/VisualModalityPavilion').then(({ VisualModalityPavilion }) => ({
-    default: VisualModalityPavilion,
-  })),
-)
+import { SeDgsEvidencePavilion } from '../features/showcase/SeDgsEvidencePavilion'
 
 type StageMode = 'splat' | 'point_cloud' | 'capture' | 'sim'
 
@@ -87,7 +83,7 @@ const GALLERY_THEMES: { id: ShowcaseTheme; label: string; dot: string }[] = [
 const FLOORPLAN = [
   { href: '#pavilion-rotunda', idx: '01', label: '主展台 · 3DGS' },
   { href: '#pavilion-vault', idx: '02', label: '训练资产珍藏库' },
-  { href: '#pavilion-modalities', idx: '03', label: '视觉形态交互馆' },
+  { href: '#pavilion-modalities', idx: '03', label: 'SE-Gate 核心解析' },
   { href: '#pavilion-frontier', idx: '04', label: '前沿视觉谱系' },
   { href: '#pavilion-evidence', idx: '05', label: '消融与实景图鉴' },
   { href: '#pavilion-archive', idx: '06', label: '团队公开档案' },
@@ -748,8 +744,8 @@ export function ShowcasePage() {
                     >
                       藏品技术档案 <ArrowUpRight />
                     </button>
-                    <Link to="/platform?station=gallery" className="at-btn sh-btn-outline justify-center">
-                      系统平台
+                    <Link to="/studio" className="at-btn sh-btn-outline justify-center">
+                      空间工作台
                     </Link>
                   </div>
                 </>
@@ -908,16 +904,8 @@ export function ShowcasePage() {
           )}
         </section>
 
-        {/* ══ PAVILION 03: INTERACTIVE 6-MODALITY WEBGL PAVILION ══ */}
-        <Suspense
-          fallback={
-            <section id="pavilion-modalities" className="sh-section">
-              <div className="sh-archive-notice at-mono">正在初始化多模态 WebGL 三维视觉展馆…</div>
-            </section>
-          }
-        >
-          <VisualModalityPavilion isLight={showcaseTheme !== 'gallery'} />
-        </Suspense>
+        {/* ══ PAVILION 03: SE-DGS EVIDENCE & REAL GLB POINT CLOUDS ══ */}
+        <SeDgsEvidencePavilion isLight={showcaseTheme !== 'gallery'} />
 
         {/* ══ PAVILION 04: FRONTIER SPATIAL VISION ATLAS & RADAR ══ */}
         <FrontierAtlasSection isLight={showcaseTheme !== 'gallery'} />
@@ -935,8 +923,8 @@ export function ShowcasePage() {
                 滑动中线逐像素对比「局域稀疏采集」与「跨高度全局覆盖」的重建鸿沟，并放大检视多方法算法图版与自建实拍原片。
               </p>
             </div>
-            <Link to="/benchmarks" className="sh-text-link">
-              打开学术评测台 <ArrowUpRight className="w-4 h-4" />
+            <Link to="/lab" className="sh-text-link">
+              打开科研评测台 <ArrowUpRight className="w-4 h-4" />
             </Link>
           </div>
 
@@ -1315,18 +1303,18 @@ export function ShowcasePage() {
               <span className="at-kicker"><b>CONTINUE EXPLORING</b> 行视棱境 ECOSYSTEM</span>
               <h3 className="at-display text-3xl mt-2">从公开展厅步入<em>科研与创作现场</em></h3>
               <p className="mt-2 text-sm opacity-75 max-w-2xl">
-                前往系统平台体验机械臂与平衡小车实时采集、在资产工作台查阅 91 项 H200 量化图表，或进入空间工作台亲手上传您的实拍素材生成专属 3DGS。
+                前往空间工作台实跑 Embodied-NBV 与 SE-DGS 重建闭环，或在科研评测台查阅 62 组 SE-DGS 消融与 91 项 H200 量化报表。
               </p>
             </div>
             <div className="sh-closing__actions">
-              <Link to="/platform" className="at-btn at-btn--ember at-btn--lg">
-                进入系统平台 <ArrowUpRight />
-              </Link>
-              <Link to="/studio" className="at-btn at-btn--lg sh-btn-outline">
+              <Link to="/studio" className="at-btn at-btn--ember at-btn--lg">
                 打开空间工作台 <Shapes />
               </Link>
-              <Link to="/models" className="sh-text-link">
-                模型与算力中心 <Cpu className="w-4 h-4" />
+              <Link to="/lab" className="at-btn at-btn--lg sh-btn-outline">
+                科研评测实验台 <ArrowUpRight />
+              </Link>
+              <Link to="/studio?panel=models" className="sh-text-link">
+                模型配方与算力中心 <Cpu className="w-4 h-4" />
               </Link>
             </div>
           </div>

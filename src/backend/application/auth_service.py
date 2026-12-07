@@ -88,8 +88,8 @@ class AuthService:
                     scene=scene,
                     category="public_exhibit",
                     summary="公开 32 视角实景三维重建样例（141,300 高斯，2.50 MiB SOG）",
-                    preview_glb_url=None,
-                    preview_sog_url=None,
+                    preview_glb_url="/showcase-media/dl3dv/points.glb",
+                    preview_sog_url="/showcase-media/dl3dv/scene.sog",
                     metrics_summary={
                         "registered_views": "32/32",
                         "gaussians": 141300,

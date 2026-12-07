@@ -121,15 +121,22 @@ function formatMetricChips(job: JobRunItem): string[] {
   const chips: string[] = []
   if (typeof m.psnr_mean === 'number') chips.push(`PSNR ${m.psnr_mean.toFixed(2)} dB`)
   if (typeof m.ssim_mean === 'number') chips.push(`SSIM ${m.ssim_mean.toFixed(3)}`)
+  if (typeof m.corroborated_ratio === 'number') {
+    chips.push(`度量证实 ${(m.corroborated_ratio * 100).toFixed(1)}%`)
+  }
+  if (typeof m.rejected_ratio === 'number') {
+    chips.push(`冲突屏蔽 ${(m.rejected_ratio * 100).toFixed(1)}%`)
+  }
   if (typeof m.edge_mae_mean === 'number') chips.push(`Edge MAE ${m.edge_mae_mean.toFixed(3)}`)
   if (typeof m.edge_retention_pct === 'number') chips.push(`保边 ${m.edge_retention_pct.toFixed(1)}%`)
-  if (typeof m.purified_points === 'number') chips.push(`${m.purified_points.toLocaleString()} 点`)
+  if (typeof m.gaussians === 'number') chips.push(`${m.gaussians.toLocaleString()} GS`)
+  else if (typeof m.purified_points === 'number') chips.push(`${m.purified_points.toLocaleString()} 点`)
   else if (typeof m.point_count === 'number') chips.push(`${m.point_count.toLocaleString()} 点`)
   const mainArt = job.artifacts.find((a) => a.filename.endsWith('.sog') || a.filename.endsWith('.glb'))
   if (mainArt && mainArt.size_bytes >= 1024) {
     chips.push(`${(mainArt.size_bytes / 1024).toFixed(0)} KB`)
   }
-  return chips.slice(0, 3)
+  return chips.slice(0, 4)
 }
 
 interface GuidedWorkflowPanelProps {
@@ -151,6 +158,8 @@ interface GuidedWorkflowPanelProps {
   onBatchDeleteAssets: () => Promise<void>
   onDeleteJob: (job: JobRunItem) => Promise<void>
   batchDeleting?: boolean
+  onOpenModelRegistry?: () => void
+  selectedRecipeOverride?: string | null
 }
 
 export function GuidedWorkflowPanel({
@@ -172,6 +181,8 @@ export function GuidedWorkflowPanel({
   onBatchDeleteAssets,
   onDeleteJob,
   batchDeleting = false,
+  onOpenModelRegistry,
+  selectedRecipeOverride,
 }: GuidedWorkflowPanelProps) {
   const sceneId = scene.scene_id
   const invalidate = useInvalidateScene(sceneId)
@@ -214,11 +225,30 @@ export function GuidedWorkflowPanel({
   const [autoProgress, setAutoProgress] = useState<{ current: number; total: number } | null>(null)
   const cancelAutoRef = useRef(false)
 
-  const [selectedRecipeId, setSelectedRecipeId] = useState('mock-point-cloud-v1')
+  const [selectedRecipeId, setSelectedRecipeId] = useState('se-dgs-gsplat-v1')
   const [jobBusy, setJobBusy] = useState(false)
+  const [zoomSeGateUrl, setZoomSeGateUrl] = useState<{ url: string; name: string } | null>(null)
+
+  useEffect(() => {
+    if (selectedRecipeOverride) {
+      setSelectedRecipeId(selectedRecipeOverride)
+    }
+  }, [selectedRecipeOverride])
 
   const currentRevId = activeRevisionId || revisions[0]?.revision_id || ''
   const selectableRecipes = filterReconstructionRecipes(recipes)
+
+  useEffect(() => {
+    if (selectableRecipes.length === 0) return
+    const exists = selectableRecipes.some((r) => r.recipe_id === selectedRecipeId)
+    if (!exists) {
+      const preferred =
+        selectableRecipes.find((r) => r.recipe_id === 'se-dgs-gsplat-v1') ??
+        selectableRecipes.find((r) => r.engine_key !== 'mock_pipeline') ??
+        selectableRecipes[0]
+      if (preferred) setSelectedRecipeId(preferred.recipe_id)
+    }
+  }, [selectableRecipes, selectedRecipeId])
   const hasQueuedJobs = jobs.some((j) => j.status === 'queued')
   const hasSucceededJobs = jobs.some((j) => j.status === 'succeeded')
   const activeNbvStep = nbvPlan?.steps[activeStep]
@@ -982,7 +1012,18 @@ export function GuidedWorkflowPanel({
 
               {/* Clean Visual Recipe Cards */}
               <div className="space-y-1.5">
-                <label className="block text-[10.5px] text-[var(--st-sub)]">选择重建引擎配方</label>
+                <div className="flex items-center justify-between gap-2">
+                  <label className="block text-[10.5px] text-[var(--st-sub)]">选择重建引擎配方</label>
+                  {onOpenModelRegistry && (
+                    <button
+                      type="button"
+                      onClick={onOpenModelRegistry}
+                      className="font-mono text-[10px] text-[var(--st-ice)] hover:underline"
+                    >
+                      配方规格与算力节点 →
+                    </button>
+                  )}
+                </div>
                 <div className="st-scroll max-h-56 space-y-1.5 overflow-y-auto pr-0.5">
                   {selectableRecipes.map((r) => {
                     const active = selectedRecipeId === r.recipe_id
@@ -1016,6 +1057,15 @@ export function GuidedWorkflowPanel({
                     )
                   })}
                 </div>
+                {(() => {
+                  const chosen = selectableRecipes.find((r) => r.recipe_id === selectedRecipeId)
+                  if (!chosen?.description) return null
+                  return (
+                    <div className="rounded-lg border border-[var(--st-line)] bg-[var(--st-input)] p-2 text-[10.5px] leading-relaxed text-[var(--st-sub)]">
+                      {chosen.description}
+                    </div>
+                  )
+                })()}
               </div>
 
               <button
@@ -1210,7 +1260,7 @@ export function GuidedWorkflowPanel({
                   )}
                 </div>
                 {formatMetricChips(inspectedJob).length > 0 && (
-                  <div className="grid grid-cols-3 gap-1.5 text-center font-mono tabular-nums">
+                  <div className="grid grid-cols-2 gap-1.5 text-center font-mono tabular-nums">
                     {formatMetricChips(inspectedJob).map((chip) => (
                       <div
                         key={chip}
@@ -1221,6 +1271,74 @@ export function GuidedWorkflowPanel({
                     ))}
                   </div>
                 )}
+                {(() => {
+                  const m = inspectedJob.metrics ?? {}
+                  const seGatePanels = inspectedJob.artifacts.filter(
+                    (a) => a.kind === 'se_gate_panel' || a.filename.startsWith('se_gate_'),
+                  )
+                  const hasSeMetrics =
+                    typeof m.corroborated_ratio === 'number' || typeof m.rejected_ratio === 'number'
+                  if (!hasSeMetrics && seGatePanels.length === 0) return null
+                  const corrPct =
+                    typeof m.corroborated_ratio === 'number' ? (m.corroborated_ratio * 100).toFixed(1) : null
+                  const unconfPct =
+                    typeof m.unconfirmed_ratio === 'number' ? (m.unconfirmed_ratio * 100).toFixed(1) : null
+                  const rejPct =
+                    typeof m.rejected_ratio === 'number' ? (m.rejected_ratio * 100).toFixed(1) : null
+                  return (
+                    <div className="space-y-2 rounded-xl border border-[var(--st-ice)]/30 bg-[var(--st-ice-soft)] p-2.5">
+                      <div className="flex items-center justify-between font-mono text-[9.5px] uppercase tracking-wider text-[var(--st-ice)]">
+                        <span>B1 SE-GATE 三态证据路由</span>
+                        {m.vis_norm_triggered === 1 && (
+                          <span className="rounded bg-[var(--st-accent-soft)] px-1.5 py-0.5 text-[9px] text-[var(--st-accent-ink)]">
+                            OPT-A 低重叠已激活
+                          </span>
+                        )}
+                      </div>
+                      {hasSeMetrics && (
+                        <div className="grid grid-cols-3 gap-1 text-center font-mono text-[9.5px] tabular-nums">
+                          <div className="rounded border border-emerald-400/30 bg-emerald-500/10 px-1 py-1 text-emerald-300">
+                            <div>度量证实</div>
+                            <div className="font-bold">{corrPct ?? '—'}%</div>
+                          </div>
+                          <div className="rounded border border-amber-400/30 bg-amber-500/10 px-1 py-1 text-amber-300">
+                            <div>序数约束</div>
+                            <div className="font-bold">{unconfPct ?? '—'}%</div>
+                          </div>
+                          <div className="rounded border border-rose-400/30 bg-rose-500/10 px-1 py-1 text-rose-300">
+                            <div>冲突否决</div>
+                            <div className="font-bold">{rejPct ?? '—'}%</div>
+                          </div>
+                        </div>
+                      )}
+                      {seGatePanels.length > 0 && (
+                        <div className="space-y-1">
+                          <div className="text-[9.5px] text-[var(--st-sub)]">
+                            RGB | 深度 | 置信度 | SE-Gate 三态图（点击放大）
+                          </div>
+                          <div className="grid grid-cols-2 gap-1.5">
+                            {seGatePanels.slice(0, 4).map((panel) => (
+                              <button
+                                key={panel.artifact_id}
+                                type="button"
+                                onClick={() =>
+                                  setZoomSeGateUrl({ url: panel.download_url, name: panel.filename })
+                                }
+                                className="overflow-hidden rounded-lg border border-[var(--st-line)] bg-black/40 transition hover:border-[var(--st-ice)]"
+                              >
+                                <img
+                                  src={panel.download_url}
+                                  alt={panel.filename}
+                                  className="h-16 w-full object-cover"
+                                />
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )
+                })()}
                 {inspectedJob.artifacts.length > 0 && (
                   <div className="flex flex-wrap gap-1.5">
                     {inspectedJob.artifacts.map((art) => (
@@ -1437,6 +1555,29 @@ export function GuidedWorkflowPanel({
               </button>
             </div>
           )}
+        </div>
+      )}
+      {zoomSeGateUrl && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-xs"
+          onClick={() => setZoomSeGateUrl(null)}
+        >
+          <div
+            className="max-w-4xl space-y-2 rounded-2xl border border-white/15 bg-slate-950 p-4 text-white"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between font-mono text-xs">
+              <span>SE-Gate 三态证据图 · {zoomSeGateUrl.name}（RGB | Depth | Conf | 绿=度量/黄=序数/红=否决）</span>
+              <button
+                type="button"
+                onClick={() => setZoomSeGateUrl(null)}
+                className="rounded px-2 py-1 text-slate-300 hover:bg-white/10"
+              >
+                关闭
+              </button>
+            </div>
+            <img src={zoomSeGateUrl.url} alt={zoomSeGateUrl.name} className="max-h-[75vh] w-full object-contain rounded-lg" />
+          </div>
         </div>
       )}
     </div>

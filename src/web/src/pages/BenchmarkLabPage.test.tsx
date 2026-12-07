@@ -1,7 +1,8 @@
 import '@testing-library/jest-dom/vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { SplitSliderDiff } from './BenchmarkLabPage'
+import { SplitSliderDiff } from '../shared/ui/SplitSliderDiff'
+import { SeDgsPro6000Section } from '../features/lab/SeDgsPro6000Section'
 import { SourceBadge } from '../shared/ui/SourceBadge'
 
 describe('SplitSliderDiff academic component', () => {
@@ -64,5 +65,22 @@ describe('SourceBadge provenance indicator', () => {
     )
     expect(screen.getByText('仿真 · STM32 平衡小车')).toBeInTheDocument()
     expect(screen.getByText('实拍 · 多视角照片')).toBeInTheDocument()
+  })
+})
+
+describe('SeDgsPro6000Section real ablation showcase', () => {
+  it('renders 62-run Pro 6000 + T4 SE-DGS results and switches scenes and visual tabs', () => {
+    render(<SeDgsPro6000Section />)
+    expect(screen.getByText(/62 \/ 62 Real GPU Runs/)).toBeInTheDocument()
+    expect(screen.getByText(/23\.658/)).toBeInTheDocument()
+
+    fireEvent.click(screen.getByText('自采双高度 28v'))
+    expect(screen.getByText(/反证 2B/)).toBeInTheDocument()
+
+    fireEvent.click(screen.getByText('T4 层级 2 (Opt A/B)'))
+    expect(screen.getByText(/Opt B 证伪对比/)).toBeInTheDocument()
+
+    fireEvent.click(screen.getByText('SE-Gate 三态热图'))
+    expect(screen.getByText(/绿=度量一致/)).toBeInTheDocument()
   })
 })

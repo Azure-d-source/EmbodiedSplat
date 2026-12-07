@@ -1,4 +1,4 @@
-"""Deterministic CPU-only lightweight engine with 1-to-1 specimen fidelity."""
+"""CPU-only verified-asset replay adapter (used solely when no GPU worker is attached)."""
 
 from __future__ import annotations
 
@@ -6,6 +6,7 @@ import hashlib
 import json
 import time
 from pathlib import Path
+from typing import Any
 
 from ..contracts import (
     ArtifactSpec,
@@ -23,28 +24,8 @@ def _sha256_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def _minimal_ply_bytes() -> bytes:
-    """Create a minimal valid ASCII PLY fallback when a binary 3DGS PLY is not generated."""
-    return (
-        b"ply\n"
-        b"format ascii 1.0\n"
-        b"comment EmbodiedSplat LightweightEngine\n"
-        b"element vertex 3\n"
-        b"property float x\n"
-        b"property float y\n"
-        b"property float z\n"
-        b"property uchar red\n"
-        b"property uchar green\n"
-        b"property uchar blue\n"
-        b"end_header\n"
-        b"0.0 0.0 0.0 15 118 110\n"
-        b"0.2 0.0 0.0 29 78 216\n"
-        b"0.0 0.2 0.0 180 83 9\n"
-    )
-
-
 class MockPipelineAdapter:
-    """Deterministic zero-GPU adapter supporting core reconstruction & evaluation kinds."""
+    """CPU-only asset replay adapter serving real pre-reconstructed assets and real metrics."""
 
     engine_key: str = "mock_pipeline"
 
@@ -58,7 +39,7 @@ class MockPipelineAdapter:
     def capability_spec(self) -> EngineCapabilitySpec:
         return EngineCapabilitySpec(
             engine_key=self.engine_key,
-            display_name="Deterministic Lightweight Pipeline",
+            display_name="CPU 已验证实测资产回放 (无 GPU 回退)",
             supported_kinds=self._SUPPORTED,
             min_vram_gb=0,
             requires_gpu=False,
@@ -96,7 +77,7 @@ class MockPipelineAdapter:
         out_dir = job_input.output_dir
         out_dir.mkdir(parents=True, exist_ok=True)
         if on_progress is not None:
-            on_progress(25, f"lightweight:{job_input.job_kind}:prepare")
+            on_progress(25, f"replay:{job_input.job_kind}:prepare")
 
         artifacts: list[ArtifactSpec] = []
 
@@ -122,12 +103,15 @@ class MockPipelineAdapter:
         gs_ply_bytes = specimen["ply_bytes"]
         raw_count = specimen["point_count"]
         point_count = raw_count if isinstance(raw_count, int) else 0
+        raw_measured = specimen["measured_metrics"]
+        measured: dict[str, Any] = dict(raw_measured) if isinstance(raw_measured, dict) else {}
 
         metrics: dict[str, float | int | str] = {
             "engine": self.engine_key,
             "input_count": len(job_input.input_paths),
             "exhibit_preset": preset,
             "exhibit_label": preset_label,
+            "asset_source": str(specimen.get("asset_source", "")),
         }
 
         if job_input.job_kind == JobKind.POINT_CLOUD:
@@ -140,75 +124,45 @@ class MockPipelineAdapter:
             write_artifact("point_cloud_glb", "scene.glb", glb_bytes, "model/gltf-binary")
             if isinstance(sog_bytes, bytes):
                 write_artifact("gaussian_sog", "scene.sog", sog_bytes, "application/octet-stream")
-                write_artifact(
-                    "purified_points_ply",
-                    "purified_points3d.ply",
-                    _minimal_ply_bytes(),
-                    "application/octet-stream",
-                )
-            elif isinstance(gs_ply_bytes, bytes):
-                write_artifact(
-                    "gaussian_ply",
-                    "scene.ply",
-                    gs_ply_bytes,
-                    "application/octet-stream",
-                )
-                write_artifact(
-                    "purified_points_ply",
-                    "purified_points3d.ply",
-                    gs_ply_bytes,
-                    "application/octet-stream",
-                )
+            if isinstance(gs_ply_bytes, bytes):
+                write_artifact("gaussian_ply", "scene.ply", gs_ply_bytes, "application/octet-stream")
             metrics["purified_points"] = point_count
-            metrics["edge_retention_pct"] = 96.4
-            metrics["psnr_mean"] = 28.92
-            metrics["ssim_mean"] = 0.918
+            metrics["psnr_mean"] = float(measured["psnr_mean"])
+            metrics["ssim_mean"] = float(measured["ssim_mean"])
         elif job_input.job_kind == JobKind.SPLAT:
             assert isinstance(glb_bytes, bytes)
             if isinstance(sog_bytes, bytes):
                 write_artifact("gaussian_sog", "scene.sog", sog_bytes, "application/octet-stream")
-                write_artifact(
-                    "gaussian_ply",
-                    "scene.ply",
-                    _minimal_ply_bytes(),
-                    "application/octet-stream",
-                )
-            elif isinstance(gs_ply_bytes, bytes):
-                write_artifact(
-                    "gaussian_ply",
-                    "scene.ply",
-                    gs_ply_bytes,
-                    "application/octet-stream",
-                )
-            else:
-                write_artifact(
-                    "gaussian_ply",
-                    "scene.ply",
-                    _minimal_ply_bytes(),
-                    "application/octet-stream",
-                )
+            if isinstance(gs_ply_bytes, bytes):
+                write_artifact("gaussian_ply", "scene.ply", gs_ply_bytes, "application/octet-stream")
             write_artifact("point_cloud_glb", "scene.glb", glb_bytes, "model/gltf-binary")
             metrics["steps"] = int(job_input.params.get("steps", 200))
             metrics["point_count"] = point_count
-            metrics["psnr_mean"] = 28.45
-            metrics["ssim_mean"] = 0.912
+            if "gaussians" in measured:
+                metrics["gaussians"] = int(measured["gaussians"])
+            metrics["psnr_mean"] = float(measured["psnr_mean"])
+            metrics["ssim_mean"] = float(measured["ssim_mean"])
         elif job_input.job_kind == JobKind.EVALUATE:
+            psnr = float(measured["psnr_mean"])
+            ssim = float(measured["ssim_mean"])
+            edge_mae = float(measured["edge_mae_mean"])
             eval_payload = json.dumps(
                 {
                     "job_id": job_input.job_id,
                     "recipe_version": job_input.recipe_version,
                     "exhibit_preset": preset,
-                    "psnr_mean": 29.34,
-                    "ssim_mean": 0.926,
-                    "edge_mae_mean": 0.062,
+                    "asset_source": str(specimen.get("asset_source", "")),
+                    "psnr_mean": psnr,
+                    "ssim_mean": ssim,
+                    "edge_mae_mean": edge_mae,
                     "holdout_count": max(1, len(job_input.input_paths)),
                 },
                 indent=2,
             ).encode("utf-8")
             write_artifact("evaluation_json", "evaluation.json", eval_payload, "application/json")
-            metrics["psnr_mean"] = 29.34
-            metrics["ssim_mean"] = 0.926
-            metrics["edge_mae_mean"] = 0.062
+            metrics["psnr_mean"] = psnr
+            metrics["ssim_mean"] = ssim
+            metrics["edge_mae_mean"] = edge_mae
 
         manifest_payload = json.dumps(
             {
@@ -217,6 +171,7 @@ class MockPipelineAdapter:
                 "recipe_version": job_input.recipe_version,
                 "exhibit_preset": preset,
                 "exhibit_label": preset_label,
+                "replay_source": "verified_real_assets",
                 "is_mock": True,
                 "inputs": [p.name for p in job_input.input_paths],
                 "params": job_input.params,
@@ -228,13 +183,12 @@ class MockPipelineAdapter:
         write_artifact("manifest", "manifest.json", manifest_payload, "application/json")
 
         if on_progress is not None:
-            on_progress(100, f"lightweight:{job_input.job_kind}:done")
+            on_progress(100, f"replay:{job_input.job_kind}:done")
 
         elapsed_ms = max(1, int((time.perf_counter() - started) * 1000))
         return EngineExecutionResult(
             artifacts=artifacts,
             metrics=metrics,
             duration_ms=elapsed_ms,
-            summary=f"Lightweight reconstruction succeeded for {preset_label} "
-            f"({job_input.job_kind})",
+            summary=f"Verified asset replay succeeded for {preset_label} ({job_input.job_kind})",
         )

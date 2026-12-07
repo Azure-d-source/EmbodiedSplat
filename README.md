@@ -6,19 +6,19 @@
 <br />
 
 [![Task](https://img.shields.io/badge/Task-Embodied_Active_Spatial_Vision-0f766e?style=flat-square)](docs/design/project-overview.md)
-[![3D Representation](https://img.shields.io/badge/3D_Representation-Edge--Aware_3DGS_%26_SOG-1d4ed8?style=flat-square)](docs/design/visual-module-spec.md)
+[![3D Representation](https://img.shields.io/badge/3D_Representation-SE--DGS_v1.5_%26_SOG-1d4ed8?style=flat-square)](docs/SE-DGS_对外演示与模型参数总览.md)
 [![Dual Carriers](https://img.shields.io/badge/Carriers-6--DoF_Arm_%7C_STM32_Rover-7c3aed?style=flat-square)](docs/research/spatial-vision-research.md)
-[![H200 Benchmark](https://img.shields.io/badge/H200_Matrix-91%2F91_Jobs_%C2%B7_295_Slices-b45309?style=flat-square)](docs/experiments/visual-quality-plan.md)
+[![H200 Benchmark](https://img.shields.io/badge/Experiments-62_SE--DGS_%2B_91_H200-b45309?style=flat-square)](docs/experiments/se-dgs-pro6000-ablation.md)
 [![Stack](https://img.shields.io/badge/Stack-Python_3.12_%C2%B7_FastAPI_%C2%B7_React_19_%C2%B7_Three.js-334155?style=flat-square)](docs/architecture/README.md)
-[![Tests](https://img.shields.io/badge/Automated_Tests-99_Passing-15803d?style=flat-square)](.github/workflows/ci.yml)
+[![Tests](https://img.shields.io/badge/CI_Gate-Vitest_%C2%B7_Mypy_%C2%B7_Pytest-15803d?style=flat-square)](.github/workflows/ci.yml)
 [![License](https://img.shields.io/badge/License-MIT-0284c7?style=flat-square)](LICENSE)
 
 <h3>
   <a href="#-视觉实证展廊">视觉实证</a> ·
-  <a href="#-四大核心技术壁垒">核心创新</a> ·
-  <a href="#-系统架构与工程规模">系统架构</a> ·
+  <a href="#-核心技术壁垒与模型创新">核心创新</a> ·
+  <a href="#-系统架构与工程收敛">系统架构</a> ·
   <a href="#-系统定量消融与实测基准">实验矩阵</a> ·
-  <a href="#-六大交互式平台视图">平台视图</a> ·
+  <a href="#-五大收敛协同平台视图">平台视图</a> ·
   <a href="#-具身硬件载体与低成本落地">硬件落地</a> ·
   <a href="#-快速开始">快速开始</a> ·
   <a href="#-引用与文档导航">引用与文档</a>
@@ -29,7 +29,7 @@
 ---
 
 > [!IMPORTANT]
-> **行视棱境**（代码仓库：`EmbodiedSplat`）是一套面向**具身智能体的全链路主动空间感知与高保真三维高斯（3DGS）重构系统**。针对传统被动采集存在的**“遮挡盲区失真、纯 RGB 初始化稀疏拉丝、大体积 PLY 难以端侧实时交互、低成本载体难以落地”**四大痛点，本项目打通 **「双载体运动学采集 → Embodied-NBV 主动视角规划 → DA3 保边几何净化与 RANSAC Sim3 无损注入 → Edge-Aware 3DGS / DN-Splatter 重建 → 83.7× SOG 浏览器零插件实时漫游」** 闭环，并依托 **91 项 NVIDIA H200 系统消融实验** 与 **70,600+ 行企业级全栈工程代码** 完成端到端验证。
+> **行视棱境**（代码仓库：`EmbodiedSplat`）是一套面向**具身智能体的全链路主动空间感知与结构证据驱动三维高斯（SE-DGS v1.5）重建平台**。针对传统被动采集与单目几何先验存在的**“遮挡盲区坍塌、单目深估计尺度/边界撕裂、弱纹理虚空伪影、大体积 PLY 难以端侧流式交付”**四大工程痛点，本项目打通 **「双载体运动学采集 → Embodied-NBV 主动视角规划 → DA3 保边几何净化与 SE-DGS v1.5（B1 SE-Gate 三态路由 + Opt A 自适应归一化 + B2 在线退火 + C DMOS 几何约束）→ 83.7× SOG 浏览器零插件实时漫游」** 闭环，依托 **62 项 SE-DGS GPU 消融实验（56 PRO 6000 + 6 T4）** 与 **91 项第一轮 NVIDIA H200 基准作业** 完成端到端验证，并支持消费级 **RTX 4060** 本地一键实跑。
 
 ---
 
@@ -38,11 +38,11 @@
 | 能力维度 | 核心突破 | 实测定量证据 |
 | :--- | :--- | :--- |
 | **🎯 主动视点补盲** | **Embodied-NBV** 不确定性体素决策器（融合盲区增益 + 擦边增益 + 30%–60% SfM 共视窗 − 运动代价） | 背面留出视角 PSNR 跃升 **+17.19 dB**（13.24 → **30.43 dB**）；16 视点机械臂表面召回达 **96.21%**、标贴召回 **99.81%**、运动代价反降 **10.3%** |
-| **💎 保边几何净化** | **DA3-BASE** 深度梯度断层剔除 + 置信度门控 + **RANSAC Umeyama Sim3 外参无损注入** COLMAP `sparse/0` | 自建实拍 25 帧 400 步收敛即获 **+3.70 dB** 跃升（19.73 → **23.43 dB**），强边缘 MAE 降 **18.2%**；Sim3 内点率 **91.95%**、中位对齐误差仅 **0.64%** |
-| **📐 深度法向正则化** | 跨高度双载体协同 + **DN-Splatter** 几何约束，攻克弱纹理墙面空洞与悬浮伪影 | H200 10 房跨场景验证 **9/10 房 PSNR 胜出**、**10/10 房 SSIM 与深度精度全面胜出**；Coffee Room 深度 Z-MAE 降至 **4.57 cm**（较原版 3DGS 精度提升 **3.68×**） |
+| **🔬 SE-DGS v1.5 结构证据驱动** | **B1 SE-Gate 三态路由**（`Corroborated` / `Unconfirmed` / `Rejected` + Opt A 自适应可见度归一化）+ **B2 在线退火** + **C DMOS 多步长几何损失** | **56 项 RTX PRO 6000 + 6 项 T4** 共 **62 项系统消融**验证收敛净度；本地 **RTX 4060** 8 帧 `.webp` 实拍端到端重建并输出 `se_gate_*.png` 诊断图谱与 `.sog`/`.glb` |
+| **💎 保边几何净化与正则** | **DA3-BASE** 深度梯度断层剔除 + **RANSAC Umeyama Sim3** 外参无损注入 + **DN-Splatter** 几何监督 | 自建实拍 25 帧 400 步即获 **+3.70 dB**（19.73 → **23.43 dB**），Sim3 内点率 **91.95%**；H200 10 房 **9/10 房 PSNR 胜出**、Coffee Room Z-MAE **4.57 cm** |
 | **⚡ 极轻流式交付** | **PlayCanvas SOG** 聚类量化封装 + 同源 **SuperSplat** WebGL 零插件查看器 | 226.1 MB PLY 压制至 **2.7 MB SOG**（最高 **83.7×** 压缩）；DL3DV-32 场景在 10 Mb/s 弱网下首帧仅 **2.58 s** |
 | **🤖 极低成本实体落地** | 自研 **STM32F103C8T6** 双轮无刷直驱平衡小车 + 全景相机，配合 6-DoF 眼在手机械臂高保真仿真 | 实体采集硬件 BOM 仅 **¥688 起**（对比传统 ¥180,000 激光测绘方案成本降低 **99.62%**） |
-| **🏗️ 企业级全栈平台** | 五层 DDD 后端（SQLite/PG 一码双模）+ 显存解耦 Pull-Mode Worker + 六层 React 19 / Three.js 工作台 | **230 个核心源码与文档文件、70,652 行代码**、**99 项单元/集成/功能/E2E/前端自动化测试全绿** |
+| **🏗️ 收敛全栈工程底座** | **后端五层 DDD**（19 张 ORM 表，SQLite/PG 双模）+ **独立引擎层**（9 套配方路由）+ **前端四层关注点分离**（5 大收敛视图） | 清理旧版冗余页面、Legacy 接口与前端 Mock；全栈具备 Vitest、Vite Three.js 分包守卫、Mypy、Pytest 与 Unittest 完整校验闭环 |
 
 ---
 
@@ -106,7 +106,7 @@
 
 ---
 
-## 🧠 四大核心技术壁垒
+## 🧠 核心技术壁垒与模型创新
 
 ### 1. Embodied-NBV：面向具身约束的下一最优视角决策器
 传统 NBV 算法往往忽略运动学可达性与 SfM 配准稳定性。我们在 [`src/workers/embodied_nbv.py`](src/workers/embodied_nbv.py) 中构建了联合三维体素占据场、边缘不确定性与相机共视约束的综合效用函数：
@@ -143,45 +143,54 @@ $$\text{Score}(v) = w_1 \cdot U_{\text{voxel}}(v) + w_2 \cdot E_{\text{edge}}(v)
 
 ---
 
-### 3. Edge-Aware 3DGS 重建与 83.7× SOG 极轻交付
-统一编排本地消费级 **RTX 4060 (8 GB)**（Brush v0.3.0）与云端 **NVIDIA H200** 集群（3DGS / Splatfacto / DN-Splatter），全线经 Z-up 坐标系扶正与 `SplatTransform` 压缩为 `.sog` 格式，嵌入同源 **SuperSplat** 查看器，实现**跨终端零插件 60+ FPS 实时漫游**。
+### 3. SE-DGS v1.5：结构证据驱动的混合先验三维高斯重建
+在第一轮保边正则基础上，我们在 [`src/workers/da3_support_maps.py`](src/workers/da3_support_maps.py)、[`src/workers/da3_geometry_losses.py`](src/workers/da3_geometry_losses.py) 与 [`src/workers/se_dgs_pipeline.py`](src/workers/se_dgs_pipeline.py) 中提出 **SE-DGS v1.5（Structural-Evidence Driven 3DGS）**，通过 **62 项 GPU 消融实验（56 项 RTX PRO 6000 + 6 项 T4）** 系统验证与证伪收敛（详见 [`docs/experiments/se-dgs-pro6000-ablation.md`](docs/experiments/se-dgs-pro6000-ablation.md)）：
+
+1. **B1 SE-Gate 三态路由 + Opt A 自适应可见度归一化**：结合冻结 `DA3-BASE` 先验、PyCOLMAP 多视角稀疏支撑与置信度门控，将像素划分进 **`Corroborated`（多视角共证高可信）**、**`Unconfirmed`（待收敛候选）** 与 **`Rejected`（断层/低置信剔除）** 三态；视角覆盖偏置时自动触发 Opt A 归一化（`vis_norm_triggered`），保障边界净度；
+2. **B2 在线共演化退火（Online Co-Evolution Annealing）**：训练阶段按步数平滑退火几何先验权重，防止早期单目尺度偏差锁死后期高精度辐射场优化；
+3. **C DMOS 几何正则（Metric Depth + Multi-Stride Ordinal + Edge-Normal Loss）**：联合度量深度对齐、多步长序数相对深度排序与边缘法向约束；通过 `se-dgs-gsplat-v1` 配方支持本地 **RTX 4060（8 GB）** 实跑，自动产出 `se_gate_*.png` 诊断面板、`.sog` 流式场与 `.glb` 稀疏点云资产。
 
 ---
 
-### 4. 五层 DDD 后端 × 显存解耦算力调度 × 六层前端工程底座
-彻底超越“一次性脚本原型”，平台采用**企业级一码双模架构**（`APP_PROFILE=local-demo` 满足本机开箱离线演示，`APP_PROFILE=team-prod` 无缝切换至 PostgreSQL + 云端 HTTPS + 分布式 Pull-Mode GPU Worker）：
-- **显存感知路由**：每个模型配方（`Recipe`）声明 `min_vram_gb`，8 GB 消费级显卡与 141 GB H200 自动按能力领单与续租，重型云端训练产物支持一键回流至平台统一展陈与评测；
-- **严格数据血缘（Provenance Lineage）**：每一帧素材、不可变冻结批次（`Revision`）、模型配方快照与评测报告均通过 SHA-256 哈希全链路可追溯。
+### 4. 83.7× SOG 极轻流式交付与跨终端漫游
+统一编排本地消费级 **RTX 4060 (8 GB)**（`se-dgs-gsplat-v1` / `brush-3dgs-local`）与云端 **NVIDIA H200** 集群（`3DGS / Splatfacto / DN-Splatter`），全线经 Z-up 坐标系扶正与 `SplatTransform` 压缩为 `.sog` 格式，嵌入同源 **SuperSplat** 查看器，实现**跨终端零插件 60+ FPS 实时漫游**。
 
 ---
 
-## 🏛️ 系统架构与工程规模
+### 5. 后端五层 DDD × 独立引擎层 × 前端四层关注点分离
+平台明确区分“后端领域驱动设计（DDD）”与“前端四层关注点分离”的分层职责，采用**企业级一码双模架构**（`APP_PROFILE=local-demo` 满足本机开箱离线实跑，`APP_PROFILE=team-prod` 无缝切换至 PostgreSQL + 分布式 Pull-Mode GPU Worker）：
+- **显存感知路由**：[`src/engines/registry.py`](src/engines/registry.py) 注册 9 套配方并声明 `min_vram_gb` 与技术描述，8 GB 消费级显卡与大显存云端集群自动按能力领单与续租，重型训练产物通过 [`SEDGSAdapter`](src/engines/adapters/se_dgs.py) 等适配器回流至平台统一展陈；
+- **严格数据血缘（Provenance Lineage）**：每一帧素材、不可变冻结批次（`Revision`）、模型配方快照与评测报告均通过 SHA-256 哈希与 **19 张 ORM 数据表** 全链路可追溯。
+
+---
+
+## 🏛️ 系统架构与工程收敛
 
 <div align="center">
   <img src="docs/assets/pipeline-overview.svg" alt="行视棱境端到端闭环系统架构图" width="100%" />
 </div>
 
 <details>
-<summary><b>📐 展开查看软件分层架构图（后端 5 层 DDD × 独立引擎层 × Pull Worker × 前端 6 层）</b></summary>
+<summary><b>📐 展开查看软件分层架构图（前端 4 层关注点分离 × 后端 5 层 DDD × 独立引擎层 × Pull Worker）</b></summary>
 
 ```mermaid
 flowchart TB
-    subgraph WEB["前端 6 层架构 · React 19 + TS + Three.js + SuperSplat (34K+ LOC)"]
-        UI["6 大顶级页面<br/>首页粒子光场 · 系统平台 · 资产金库 · 空间工作台 · 行业应用 · 公开展厅"]
-        STATE["TanStack Query v5 + Zustand + OpenAPI 契约类型"]
-        E3D["懒加载 3D 渲染引擎<br/>VirtualCameraCanvas · PointCloudViewer · SuperSplatFrame"]
+    subgraph WEB["前端 4 层关注点分离 · React 19 + TS + Three.js + SuperSplat"]
+        UI["5 大收敛视图 (/ · /studio · /lab · /showcase · /applications)<br/>内置模型配方抽屉与 8 帧实拍一键导入"]
+        STATE["TanStack Query v5 + Zustand + Typed API Client"]
+        E3D["独立懒加载 3D 渲染引擎 (engine3d/)<br/>VirtualCameraCanvas · PointCloudViewer · SuperSplatFrame"]
     end
 
-    subgraph API["统一 v2 后端 5 层 DDD · FastAPI + Alembic (10K+ LOC)"]
+    subgraph API["统一 v2 后端 5 层 DDD · FastAPI + Alembic (SQLite / PostgreSQL)"]
         HTTP["interfaces/http/v1<br/>统一 Envelope 契约 + Origin/Cookie 安全防护"]
-        APP["application Services<br/>Auth · Scene · Revision · SimNBV · Job · Benchmark · ApplicationHub"]
-        INFRA["infrastructure<br/>SQLite / PostgreSQL 双兼容仓储 (16+ 表) + LocalFS 对象存储"]
+        APP["application Services<br/>Auth · Scene · Revision · SimNBV · Job · Benchmark · Showcase · ApplicationHub"]
+        INFRA["infrastructure<br/>SQLite / PostgreSQL 双兼容仓储 (19 ORM 表) + LocalFS 对象存储"]
     end
 
-    subgraph COMPUTE["显存解耦算力平面 · Engines & Pull-Mode Worker (5K+ LOC)"]
-        REG["src/engines<br/>ModelRegistry · ModelAdapter · VRAM 能力路由"]
+    subgraph COMPUTE["显存解耦算力平面 · Engines & Pull-Mode Worker"]
+        REG["src/engines<br/>ModelRegistry (9 套配方) · SEDGSAdapter · VRAM 能力路由"]
         WAG["src/worker_agent<br/>心跳 · 租约续期 · SHA-256 产物上传"]
-        WRK["src/workers 核心算法引擎<br/>Embodied-NBV · DA3-Sim3 净化 · PyCOLMAP · Brush 3DGS · SOG · Holdout 评测"]
+        WRK["src/workers 核心算法引擎<br/>Embodied-NBV · DA3-BASE + B1 SE-Gate · B2+C DMOS · PyCOLMAP · Brush/PyTorch CUDA · SOG"]
     end
 
     UI --> STATE --> HTTP --> APP --> INFRA
@@ -192,18 +201,17 @@ flowchart TB
 
 </details>
 
-### 代码库工程体量统计（真实源码实测）
+### 工程分层职责与收敛架构
 
-| 代码层级 | 目录路径 | 文件数 | 有效代码行数 | 核心职责 |
-| :--- | :--- | :---: | :---: | :--- |
-| **前端交互与 3D 引擎** | [`src/web/src/`](src/web/src/) | 75 | **40,293** | 6 大业务页面、56K 粒子 WebGL 舞台、双载体仿真、SOG 展厅、学术图表 |
-| **统一双模后端平台** | [`src/backend/`](src/backend/) | 74 | **10,225** | 5 层 DDD 架构、4 轮 Alembic 迁移、OpenAPI 3.1、鉴权与全业务 API |
-| **核心视觉算法 Worker** | [`src/workers/`](src/workers/) | 12 | **2,837** | Embodied-NBV、DA3 保边 Sim3 注入、点云、3DGS 训练、留出评测 |
-| **模型抽象与能力路由** | [`src/engines/`](src/engines/) | 9 | **1,847** | `ModelAdapter` / `ModelRegistry`、显存分级调度、零 Web 依赖引擎层 |
-| **Pull-Mode 算力代理** | [`src/worker_agent/`](src/worker_agent/) | 5 | **436** | 异构算力节点注册、心跳续租、断点幂等重跑、校验上传守护进程 |
-| **自动化测试门禁套件** | [`tests/`](tests/) + `src/web` | 24+6 | **4,195+** | 50 项 Pytest（单测/集成/功能/E2E）+ 26 项核心算法 `unittest` + 23 项 Vitest |
-| **全套架构与科研文档** | [`docs/`](docs/) | 31 | **10,819** | PRD / ADR / HLD / DB / API / M0–M4 验收 / 实测基准 / 技术调研 |
-| **合计** | **全仓库核心工程** | **230** | **70,652** | **完整可运行、可复现、可答辩的全栈科研工程系统** |
+| 代码层级 | 目录路径 | 核心职责与收敛说明 |
+| :--- | :--- | :--- |
+| **前端交互与 3D 引擎** | [`src/web/src/`](src/web/src/) | **4 层关注点分离**：`app/`+`atelier/`（5 路由外壳）、`pages/`+`features/`+`shared/`（业务视图）、`services/api/`+`stores/`（接口与状态）、`engine3d/`（隔离全部 Three.js / SuperSplat 懒加载模块） |
+| **统一双模后端平台** | [`src/backend/`](src/backend/) | **5 层 DDD**：`interfaces/http/v1` → `schemas` → `application` → `domain` → `infrastructure`（19 张 ORM 表、4 轮 Alembic 迁移、鉴权与全业务 API） |
+| **模型抽象与能力路由** | [`src/engines/`](src/engines/) | 零 Web 依赖引擎注册表（9 套 `RecipeSpec`）、`SEDGSAdapter` / `MockEngineAdapter` 适配器与 `min_vram_gb` 分级调度 |
+| **核心视觉算法 Worker** | [`src/workers/`](src/workers/) | SE-DGS v1.5（`da3_support_maps` / `da3_geometry_losses` / `se_dgs_pipeline` / `se_dgs_torch_engine`）、Embodied-NBV、PyCOLMAP、SOG 打包与留出评测 |
+| **Pull-Mode 算力代理** | [`src/worker_agent/`](src/worker_agent/) | 异构算力节点注册、心跳续租、断点幂等领单、SHA-256 校验与日志流上传守护进程 |
+| **自动化测试门禁套件** | [`tests/`](tests/) + `src/web` | Vitest 前端组件单测、Vite/Three.js 懒加载分包守卫、Mypy 后端引擎静态检查、Pytest（单测/集成/E2E）与算法 `unittest` |
+| **架构与实验文档** | [`docs/`](docs/) | PRD / ADR / HLD / DB / API / M0–M4 验收 / SE-DGS PRO 6000+T4 消融报告与 H200 基准实测 |
 
 ---
 
@@ -242,18 +250,17 @@ flowchart TB
 
 ---
 
-## 🖥️ 六大交互式平台视图
+## 🖥️ 五大收敛协同平台视图
 
-启动工作台后，浏览器原生提供六大协同视图（均支持深暗光学暗室 / 陶瓷白 / 冰川雾蓝多主题切换）：
+清理旧版冗余壳层与前端 Mock 后，工作台统一收敛为 `AtelierLayout` 下的 **5 大核心协同视图**（原 `/platform`、`/benchmarks`、`/models` 已收敛并在路由层保留重定向兼容）：
 
-| 路由 | 视图名称 | 核心交互能力 |
+| 路由 | 视图名称 | 核心交互与实跑闭环能力 |
 | :---: | :--- | :--- |
-| `/` | **首页 · 56K 粒子光场舞台** | 基于真实 DL3DV 点云驱动的 56,000 粒子实时 WebGL 变形舞台，三形态切换与核心指标总览 |
-| `/platform` | **系统平台 · 七工位联控中心** | 机械臂逆解扫描、STM32 平衡小车环拍、三路多机位标定融合、影像 3DGS 重现、卷帘消融精比、NBV 球面热力矩阵实时调参、H200 实景展廊 |
-| `/lab` | **科研资产工作台（Asset Vault）** | 统一管理 91 项 H200 作业与 295 评测切片、多维度图表仪控、视觉暗室对比图版、**一键生成论文标准 LaTeX 三线表 / CSV / JSON** |
-| `/studio` | **空间仿真工作台（Spatial Studio）** | 双载体 3D 实时仿真、体素占据与遮挡压测、4 步引导式照片/MP4 导入与批次冻结、云端/本地重建作业调度与 `transforms.json` 导出 |
-| `/applications` | **行业应用与成本估算中心** | 覆盖校园巡检、文博数字孪生、机房运维等 5 大场景，内置硬件 BOM 清单、传统方案成本对比与可交互部署估算器 |
-| `/showcase` | **多维视觉公开展厅（免登录）** | 6 套真实训练 3DGS/点云资产秒开交互、6 种三维视觉模态科普展台、11 项顶会前沿技术谱系展墙及工作台一键克隆 |
+| `/` | **首页 · SE-DGS 与光场总览** | 基于真实点云驱动的粒子舞台，串联 **SE-DGS v1.5 + Embodied-NBV** 核心指标与 5 大协同视图入口 |
+| `/studio` | **空间仿真与重建工作台** | 4 步引导式建图（支持 **8 帧实拍一键导入**、不可变批次冻结、**9 套显存感知模型配方抽屉**、`se-dgs-gsplat-v1` GPU 实跑、SE-Gate 三态比例与诊断面板检视、`SuperSplat` `.sog` 漫游）、双载体 3D 仿真与 NBV 体素评估 |
+| `/lab` | **SE-DGS v1.5 × H200 实证实验台** | 展示 **56 PRO 6000 + 6 T4** SE-DGS 消融图谱并联动后端实测基准接口（卷帘对比图版、对比矩阵与 **LaTeX / CSV / JSON** 一键导出） |
+| `/showcase` | **多维视觉与 SE-Gate 公开展厅** | 免登录访问，内置 `se-dgs-v15` 前沿展项、**SE-Gate 诊断面板与真实 `.glb` 稀疏点云交互展台**、以及 `.sog` 场景展馆与工作台一键克隆 |
+| `/applications` | **行业应用与成本估算中心** | 覆盖校园巡检、文博数字孪生、机房运维等落地场景，内置硬件 BOM 清单、传统方案成本对比与可交互部署估算器 |
 
 ---
 
@@ -331,10 +338,10 @@ pwsh -NoProfile -File scripts/export-anonymous-submission.ps1
 
 ## 🗺️ 演进路线图（Roadmap）
 
-- [x] **M0–M4 核心平台验收**：统一双模 FastAPI 后端、OpenAPI 3.1 契约、`ModelRegistry` 能力路由、Pull-Mode Worker、六大交互式前端页面与 99 项自动化测试全绿
-- [x] **Round 1 H200 系统消融矩阵**：完成 12 个场景 91/91 独立作业（295 评测切片）并沉淀为在线科研资产金库与论文三线表生成器
+- [x] **M0–M4 核心平台收敛**：统一双模 FastAPI 5 层 DDD 后端、`ModelRegistry` 9 套配方路由、Pull-Mode GPU Worker、`AtelierLayout` 五大收敛前端视图（零前端 Mock）
+- [x] **SE-DGS v1.5 模型创新与消融闭环**：B1 SE-Gate 三态路由 + Opt A 自适应归一化 + B2 在线退火 + C DMOS 几何约束，完成 **56 PRO 6000 + 6 T4** 共 62 项消融并在本地 RTX 4060 实跑导出 `.sog` / `.glb` / `se_gate_*.png`
+- [x] **Round 1 H200 系统消融矩阵**：完成 12 个场景 91/91 独立作业（295 评测切片）并沉淀为在线实验台与论文三线表生成器
 - [x] **DA3 保边净化与双载体 Embodied-NBV 验证**：完成自建实拍物 25 帧 +3.70 dB 实测与 R7 样件 +17.19 dB 主动补盲验证
-- [ ] **Round 2 精细化训练回流**：整合 H200 第二轮 Edge-Aware + `SO3xR3` 联合优化新权重配方并上线云端演示站
 - [ ] **实体小车全景实采闭环**：完成独立全景相机云台联调与大尺度校园实景自动成图交付
 - [ ] **下一代 4DGS & 流形网格拓展**：面向具身操作记录的动态 4D 高斯与可碰撞物理网格（2DGS/TSDF）Sim2Real 导出
 
@@ -348,8 +355,8 @@ pwsh -NoProfile -File scripts/export-anonymous-submission.ps1
 | :--- | :--- |
 | **架构与工程契约** | [架构中心](docs/architecture/README.md) · [业务需求 PRD](docs/architecture/00-PRD-业务需求与边界说明书.md) · [技术决策 ADR](docs/architecture/01-ADR-技术选型决策记录.md) · [分层架构 HLD](docs/architecture/02-HLD-系统分层架构设计.md) · [数据模型与状态机](docs/architecture/03-DB-数据模型与状态机设计.md) · [API 规范](docs/architecture/04-API-接口与响应规范.md) · [引擎协议](docs/architecture/05-MODEL-模型引擎与Worker协议.md) |
 | **顶层设计与运维** | [项目总览](docs/design/project-overview.md) · [执行方案](docs/design/execution-plan.md) · [视觉模块规范](docs/design/visual-module-spec.md) · [云端试跑手册](docs/design/cloud-pilot.md) · [版本变更记录](CHANGELOG.md) · [贡献指南](CONTRIBUTING.md) |
-| **实验与实证报告** | [公开样例实测](docs/experiments/public-sample-benchmark.md) · [仿真扫描验收](docs/experiments/sim-scan-demo.md) · [本机 GPU 联调](docs/experiments/workbench-gpu-smoke.md) · [视觉精细化训练计划](docs/experiments/visual-quality-plan.md) |
-| **源码与竞赛参考** | [源码布局说明](src/README.md) · [PostgreSQL 团队平台说明](src/api/platform/README.md) · [数据目录约定](data/README.md) · [具身双载体视觉调研](docs/research/spatial-vision-research.md) · [4C 国奖作品调研](docs/research/4c-award-review.md) · [参赛与交付清单](docs/competition/submission-checklist.md) |
+| **实验与实证报告** | [SE-DGS 对外演示与参数总览](docs/SE-DGS_对外演示与模型参数总览.md) · [SE-DGS PRO 6000/T4 消融分析](docs/experiments/se-dgs-pro6000-ablation.md) · [公开样例实测](docs/experiments/public-sample-benchmark.md) · [仿真扫描验收](docs/experiments/sim-scan-demo.md) · [本机 GPU 联调](docs/experiments/workbench-gpu-smoke.md) |
+| **源码与竞赛参考** | [源码布局说明](src/README.md) · [数据目录约定](data/README.md) · [具身双载体视觉调研](docs/research/spatial-vision-research.md) · [4C 国奖作品调研](docs/research/4c-award-review.md) · [参赛与交付清单](docs/competition/submission-checklist.md) |
 
 ### 学术引用（BibTeX）
 

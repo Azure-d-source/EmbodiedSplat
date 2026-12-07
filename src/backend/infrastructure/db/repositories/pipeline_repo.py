@@ -56,6 +56,9 @@ class PipelineRepository:
             )
             self._db.add(existing)
             self._db.flush()
+        elif description and not existing.description:
+            existing.description = description
+            self._db.flush()
         return existing
 
     def create_recipe(

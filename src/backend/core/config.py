@@ -34,9 +34,9 @@ class Settings(BaseSettings):
     worker_token: str | None = None
     allow_demo_login: bool | None = None
     auto_create_schema: bool | None = None
-    allow_mock_fallback: bool = True
+    allow_mock_fallback: bool = False
     auto_start_worker: bool = False
-    auto_worker_mode: str = "mock"
+    auto_worker_mode: str = "gpu"
     log_level: str = "INFO"
 
     @model_validator(mode="after")

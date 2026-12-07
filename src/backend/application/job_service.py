@@ -149,6 +149,7 @@ class JobService:
                     engine_key=spec.engine_key,
                     min_vram_gb=spec.min_vram_gb,
                     default_params=spec.default_params,
+                    description=spec.description,
                 )
             repo.upsert_seed_recipe(
                 recipe_id="prebuilt-cloud-import",
