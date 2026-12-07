@@ -106,8 +106,8 @@ class SEDGSAdapter:
         job_input.output_dir.mkdir(parents=True, exist_ok=True)
         requested_steps = int(params.get("steps", 7000))
 
-        # When running the full SE-DGS ablation recipe on a prepared Nerfstudio/COLMAP dataset
-        # with gsplat compiled (cloud Linux A100/Pro6000/T4), invoke scripts/train_se_dgs.py directly.
+        # When running the full SE-DGS ablation recipe on a prepared Nerfstudio/COLMAP
+        # dataset with gsplat compiled (cloud A100/Pro6000/T4), invoke train_se_dgs.py.
         if params.get("scene_dir") and has_gsplat():
             if on_progress is not None:
                 on_progress(10, "se_dgs:gsplat_launch")
@@ -141,7 +141,9 @@ class SEDGSAdapter:
             completed = subprocess.run(cmd, capture_output=True, text=True, check=False)
             if completed.returncode != 0:
                 detail = (completed.stderr or completed.stdout or "").strip()[-800:]
-                raise EngineExecutionError(f"se_dgs_gsplat failed ({completed.returncode}): {detail}")
+                raise EngineExecutionError(
+                    f"se_dgs_gsplat failed ({completed.returncode}): {detail}"
+                )
             if on_progress is not None:
                 on_progress(100, "se_dgs:done")
             return EngineExecutionResult(
@@ -151,7 +153,7 @@ class SEDGSAdapter:
                 summary="SE-DGS v1.5 gsplat reconstruction completed",
             )
 
-        # Full end-to-end pipeline from raw images -> PyCOLMAP -> Prior -> B1/B2/C -> 3DGS -> PLY/SOG/GLB
+        # End-to-end pipeline: images -> PyCOLMAP -> Prior -> B1/B2/C -> 3DGS -> PLY/SOG/GLB
         from src.workers.se_dgs_pipeline import run_se_dgs_pipeline
 
         local_cap = int(params.get("local_max_steps", 450))
@@ -198,6 +200,7 @@ class SEDGSAdapter:
             duration_ms=max(1, int((time.perf_counter() - started) * 1000)),
             summary=(
                 f"SE-DGS v1.5 real reconstruction completed "
-                f"({metrics.get('gaussians', 0)} Gaussians, {metrics.get('rasterizer_backend', 'cuda')})"
+                f"({metrics.get('gaussians', 0)} Gaussians, "
+                f"{metrics.get('rasterizer_backend', 'cuda')})"
             ),
         )

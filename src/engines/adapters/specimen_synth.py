@@ -35,7 +35,8 @@ _VERIFIED_METRICS_FILES: dict[str, Path] = {
     "r7": _T4_RESULTS_DIR / "sim_r7" / "v15_optAB_s42" / "metrics.json",
 }
 
-# Exact fallback metrics measured in Pro 6000 / H200 benchmark logs (only if metrics JSON unavailable)
+# Exact fallback metrics measured in Pro 6000 / H200 benchmark logs
+# (used only if metrics JSON is unavailable).
 _MEASURED_SUMMARY_METRICS: dict[str, dict[str, float]] = {
     "calibration": {"psnr_mean": 23.658, "ssim_mean": 0.8103, "edge_mae_mean": 0.17164},
     "cad": {"psnr_mean": 24.420, "ssim_mean": 0.8580, "edge_mae_mean": 0.04900},
@@ -49,13 +50,17 @@ _ASSET_PATHS: dict[str, dict[str, Path]] = {
         "glb": _PUBLIC_DIR / "applications" / "assets" / "hybrid-real-to-sim-twin" / "points.glb",
         "sog": _PUBLIC_DIR / "applications" / "assets" / "hybrid-real-to-sim-twin" / "scene.sog",
         "ply": _BENCHMARKS_DIR / "hybrid-real-to-sim-twin" / "gs" / "scene.ply",
-        "manifest": _PUBLIC_DIR / "applications" / "assets" / "hybrid-real-to-sim-twin" / "provenance.json",
+        "manifest": (
+            _PUBLIC_DIR / "applications" / "assets" / "hybrid-real-to-sim-twin" / "provenance.json"
+        ),
     },
     "cad": {
         "glb": _PUBLIC_DIR / "applications" / "assets" / "arm-virtual-inspection" / "points.glb",
         "sog": _PUBLIC_DIR / "applications" / "assets" / "arm-virtual-inspection" / "scene.sog",
         "ply": _BENCHMARKS_DIR / "arm-virtual-inspection" / "gs" / "scene.ply",
-        "manifest": _PUBLIC_DIR / "applications" / "assets" / "arm-virtual-inspection" / "provenance.json",
+        "manifest": (
+            _PUBLIC_DIR / "applications" / "assets" / "arm-virtual-inspection" / "provenance.json"
+        ),
     },
     "r7": {
         "glb": _PUBLIC_DIR / "showcase-media" / "r7" / "points.glb",
@@ -103,7 +108,9 @@ def _load_real_metrics(preset: str, manifest_path: Path | None) -> dict[str, Any
         m = json.loads(manifest_path.read_text(encoding="utf-8"))
         if isinstance(m.get("gaussians"), int):
             out["gaussians"] = int(m["gaussians"])
-        elif isinstance(m.get("reconstruction"), dict) and isinstance(m["reconstruction"].get("gaussians"), int):
+        elif isinstance(m.get("reconstruction"), dict) and isinstance(
+            m["reconstruction"].get("gaussians"), int
+        ):
             out["gaussians"] = int(m["reconstruction"]["gaussians"])
     return out
 

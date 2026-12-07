@@ -41,9 +41,14 @@ def test_v1_health_live_and_ready_envelope(tmp_path: Path) -> None:
             "storage": "ok",
             "engines_registered": 7,
         }
-        assert {"mock_pipeline", "embodied_nbv", "brush_3dgs", "da3_pointcloud", "se_dgs_gsplat"} <= set(
-            ready_body["data"]["registered_engines"]
-        )
+        expected_engines = {
+            "mock_pipeline",
+            "embodied_nbv",
+            "brush_3dgs",
+            "da3_pointcloud",
+            "se_dgs_gsplat",
+        }
+        assert expected_engines <= set(ready_body["data"]["registered_engines"])
 
 
 def test_error_envelope_and_origin_protection(tmp_path: Path) -> None:

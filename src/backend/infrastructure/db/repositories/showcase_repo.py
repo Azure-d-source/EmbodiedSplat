@@ -243,7 +243,10 @@ class ShowcaseRepository:
                 ssim_mean=0.8103,
                 edge_mae_mean=0.17164,
                 is_public=True,
-                notes="Pro 6000 实跑：相比 Uniform DA3 PSNR +1.45 dB，深度 MAE 降至 0.0620 m (-43.2%)",
+                notes=(
+                    "Pro 6000 实跑：相比 Uniform DA3 PSNR +1.45 dB，"
+                    "深度 MAE 降至 0.0620 m (-43.2%)"
+                ),
             ),
             BenchmarkSummaryModel(
                 scene_name="sim_r7 (8v/12v)",

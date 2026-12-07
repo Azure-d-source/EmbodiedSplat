@@ -155,7 +155,10 @@ def create_default_registry() -> ModelRegistry:
             engine_key="da3_pointcloud",
             min_vram_gb=4,
             default_params={"with_depth": True, "with_raw": True},
-            description="冻结上游 DA3-BASE 推理多视角相对深度与原生置信度并导出 .glb 点云与 raw.npz。",
+            description=(
+                "冻结上游 DA3-BASE 推理多视角相对深度与原生置信度"
+                "并导出 .glb 点云与 raw.npz。"
+            ),
         ),
         RecipeSpec(
             recipe_id="da3-purify-edge-v1",
@@ -165,7 +168,10 @@ def create_default_registry() -> ModelRegistry:
             engine_key="da3_purify_sim3",
             min_vram_gb=2,
             default_params={"mode": "edge-preserving", "target_points": 25000, "seed": 42},
-            description="深度梯度断层剔除 + 置信度门控 + RANSAC Umeyama Sim3 无损写入 COLMAP sparse/0。",
+            description=(
+                "深度梯度断层剔除 + 置信度门控 + RANSAC Umeyama Sim3 "
+                "无损写入 COLMAP sparse/0。"
+            ),
         ),
         RecipeSpec(
             recipe_id="brush-3dgs-local-v1",
@@ -201,8 +207,10 @@ def create_default_registry() -> ModelRegistry:
                 "ordinal_strides": [4, 8, 16],
             },
             description=(
-                "核心自研模型层：B1 SE-Gate 三态证据路由（有向残差+视差带通+光度一致性+Opt A 低重叠自适应）"
-                " + B2 在线协同退火 + C DMOS 三路解耦几何损失（Metric Huber / Multi-stride Ordinal / Edge-Normal），"
+                "核心自研模型层：B1 SE-Gate 三态证据路由"
+                "（有向残差+视差带通+光度一致性+Opt A 低重叠自适应）"
+                " + B2 在线协同退火 + C DMOS 三路解耦几何损失"
+                "（Metric Huber / Multi-stride Ordinal / Edge-Normal），"
                 "同时产出 .sog/.glb 与 SE-Gate 三态可视化图。"
             ),
         ),
@@ -239,7 +247,10 @@ def create_default_registry() -> ModelRegistry:
             engine_key="embodied_nbv",
             min_vram_gb=0,
             default_params={"carrier": "rover", "total_budget": 12, "plan_stride": 4},
-            description="联合未观测体素增益、入射角不确定性、25%-70% SfM 共视窗与机械臂/小车运动学代价的贪心视角规划。",
+            description=(
+                "联合未观测体素增益、入射角不确定性、25%-70% SfM 共视窗"
+                "与机械臂/小车运动学代价的贪心视角规划。"
+            ),
         ),
     ]
     for recipe in seed_recipes:

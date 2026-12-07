@@ -125,7 +125,9 @@ class MockPipelineAdapter:
             if isinstance(sog_bytes, bytes):
                 write_artifact("gaussian_sog", "scene.sog", sog_bytes, "application/octet-stream")
             if isinstance(gs_ply_bytes, bytes):
-                write_artifact("gaussian_ply", "scene.ply", gs_ply_bytes, "application/octet-stream")
+                write_artifact(
+                    "gaussian_ply", "scene.ply", gs_ply_bytes, "application/octet-stream"
+                )
             metrics["purified_points"] = point_count
             metrics["psnr_mean"] = float(measured["psnr_mean"])
             metrics["ssim_mean"] = float(measured["ssim_mean"])
@@ -134,7 +136,9 @@ class MockPipelineAdapter:
             if isinstance(sog_bytes, bytes):
                 write_artifact("gaussian_sog", "scene.sog", sog_bytes, "application/octet-stream")
             if isinstance(gs_ply_bytes, bytes):
-                write_artifact("gaussian_ply", "scene.ply", gs_ply_bytes, "application/octet-stream")
+                write_artifact(
+                    "gaussian_ply", "scene.ply", gs_ply_bytes, "application/octet-stream"
+                )
             write_artifact("point_cloud_glb", "scene.glb", glb_bytes, "model/gltf-binary")
             metrics["steps"] = int(job_input.params.get("steps", 200))
             metrics["point_count"] = point_count

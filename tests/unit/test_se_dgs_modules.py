@@ -184,7 +184,7 @@ def test_tier2_opt_a_vis_normalized_corroboration_rescues_low_overlap_and_keeps_
         offsets_x=(0.0, 0.3, -0.3),
         colors=((0.5, 0.5, 0.5),) * 3,
     )
-    # View 1 depth=1.0 projects in front of view 0's surface=2.0 (at u=2.0 inside width=11) -> REJECTED.
+    # View 1 depth=1.0 projects in front of view 0's surface=2.0 -> REJECTED.
     opt_a_conflict = build_se_evidence_maps(*conflict_rig, use_vis_normalized_corroboration=True)
     assert opt_a_conflict["state"][(1, 4, 5)] == SupportState.REJECTED
     assert opt_a_conflict["absolute_weight"][(1, 4, 5)] == 0.0
