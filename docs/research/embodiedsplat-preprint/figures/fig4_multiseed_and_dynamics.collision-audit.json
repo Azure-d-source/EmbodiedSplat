@@ -1,0 +1,144 @@
+{
+  "pdf": "docs\\research\\embodiedsplat-preprint\\figures\\fig4_multiseed_and_dynamics.pdf",
+  "auditable": true,
+  "verdict": "REVIEW REQUIRED",
+  "page_count": 1,
+  "visible_text_box_count": 81,
+  "text_trace_count": 102,
+  "stroke_path_count": 155,
+  "filled_region_count": 125,
+  "image_region_count": 0,
+  "summary": {
+    "fail": 0,
+    "warn": 5,
+    "contained_fill_overlays": 17,
+    "contained_image_overlays": 0
+  },
+  "thresholds": {
+    "text_inset_pt": 0.6,
+    "min_overlap_ratio": 0.05,
+    "clipping_tolerance_pt": 0.5
+  },
+  "findings": [
+    {
+      "severity": "WARN",
+      "kind": "text-fill-edge",
+      "page": 1,
+      "message": "Text partially overlaps the edge of 1 filled region(s)",
+      "text": "0.1k",
+      "text_bbox": [
+        297.7320251464844,
+        367.2274475097656,
+        309.44232177734375,
+        373.42742919921875
+      ],
+      "other_text": null,
+      "other_bbox": [
+        303.5757751464844,
+        318.11376953125,
+        503.1779479980469,
+        368.3960266113281
+      ],
+      "object_count": 1,
+      "object_indexes": [
+        147
+      ]
+    },
+    {
+      "severity": "WARN",
+      "kind": "text-fill-edge",
+      "page": 1,
+      "message": "Text partially overlaps the edge of 1 filled region(s)",
+      "text": "2k",
+      "text_bbox": [
+        355.2730712890625,
+        367.2274475097656,
+        361.81658935546875,
+        373.42742919921875
+      ],
+      "other_text": null,
+      "other_bbox": [
+        303.5757751464844,
+        318.11376953125,
+        503.1779479980469,
+        368.3960266113281
+      ],
+      "object_count": 1,
+      "object_indexes": [
+        147
+      ]
+    },
+    {
+      "severity": "WARN",
+      "kind": "text-fill-edge",
+      "page": 1,
+      "message": "Text partially overlaps the edge of 1 filled region(s)",
+      "text": "4k",
+      "text_bbox": [
+        413.1287536621094,
+        367.2274475097656,
+        419.6722717285156,
+        373.42742919921875
+      ],
+      "other_text": null,
+      "other_bbox": [
+        303.5757751464844,
+        318.11376953125,
+        503.1779479980469,
+        368.3960266113281
+      ],
+      "object_count": 1,
+      "object_indexes": [
+        147
+      ]
+    },
+    {
+      "severity": "WARN",
+      "kind": "text-fill-edge",
+      "page": 1,
+      "message": "Text partially overlaps the edge of 1 filled region(s)",
+      "text": "6k",
+      "text_bbox": [
+        470.9844665527344,
+        367.2274475097656,
+        477.5279846191406,
+        373.42742919921875
+      ],
+      "other_text": null,
+      "other_bbox": [
+        303.5757751464844,
+        318.11376953125,
+        503.1779479980469,
+        368.3960266113281
+      ],
+      "object_count": 1,
+      "object_indexes": [
+        147
+      ]
+    },
+    {
+      "severity": "WARN",
+      "kind": "text-fill-edge",
+      "page": 1,
+      "message": "Text partially overlaps the edge of 1 filled region(s)",
+      "text": "7k",
+      "text_bbox": [
+        499.9123229980469,
+        367.2274475097656,
+        506.4558410644531,
+        373.42742919921875
+      ],
+      "other_text": null,
+      "other_bbox": [
+        303.5757751464844,
+        318.11376953125,
+        503.1779479980469,
+        368.3960266113281
+      ],
+      "object_count": 1,
+      "object_indexes": [
+        147
+      ]
+    }
+  ]
+}

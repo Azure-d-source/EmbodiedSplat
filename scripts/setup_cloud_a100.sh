@@ -6,8 +6,10 @@ nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv
 python3 -c "import torch; print('PyTorch:', torch.__version__, 'CUDA:', torch.version.cuda, 'Avail:', torch.cuda.is_available())"
 
 echo "=== [2/4] Installing gsplat, analysis and visualization dependencies ==="
-pip install --upgrade pip
-pip install gsplat scipy pillow lpips matplotlib
+if [ "${1:-}" != "--check-only" ]; then
+  python3 -m pip install --upgrade pip
+  python3 -m pip install gsplat scipy pillow lpips matplotlib
+fi
 
 echo "=== [3/4] Checking cached DA3 priors ==="
 if [ -d "da3_cache" ]; then

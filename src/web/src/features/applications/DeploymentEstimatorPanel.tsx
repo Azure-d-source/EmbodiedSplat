@@ -617,13 +617,13 @@ export function DeploymentEstimatorPanel({
                 <div className="rounded-xl p-3.5 border" style={{ background: 'var(--ap-bg)', borderColor: 'var(--ap-line)' }}>
                   <div className="flex items-center gap-1.5 text-[11px]" style={{ color: 'var(--ap-mute)' }}>
                     <Target className="h-3.5 w-3.5" style={{ color: 'var(--ap-accent)' }} />
-                    预期重建画质
+                    经验估算画质范围（非实测）
                   </div>
                   <div className="mt-1 font-mono text-lg font-bold tabular-nums" style={{ color: 'var(--ap-accent)' }}>
-                    {estimate.expected_psnr_db} dB
+                    约 {(estimate.expected_psnr_db - 1.0).toFixed(1)}–{(estimate.expected_psnr_db + 1.0).toFixed(1)} dB
                   </div>
                   <div className="text-[11px] font-mono" style={{ color: 'var(--ap-sub)' }}>
-                    SSIM {estimate.expected_ssim}
+                    估算 SSIM ≈ {estimate.expected_ssim.toFixed(2)}（按视角密度换算）
                   </div>
                 </div>
 

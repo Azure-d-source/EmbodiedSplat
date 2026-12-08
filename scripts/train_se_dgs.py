@@ -949,16 +949,24 @@ def train_and_evaluate(args: argparse.Namespace) -> dict[str, Any]:
         "steps": args.steps,
         "train_views": len(train_frames),
         "test_views": len(test_frames),
+        "train_names": [frame.name for frame in train_frames],
         "num_gaussians": int(len(params["means"])),
         "train_seconds": round(train_seconds, 2),
         "ply_bytes": ply_out.stat().st_size,
         "ply_sha256": hashlib.sha256(ply_out.read_bytes()).hexdigest(),
         "evidence_stats": evidence_stats,
         "config": {
+            "max_side": args.max_side,
+            "geo_start_step": args.geo_start_step,
             "lambda_metric": args.lambda_metric,
             "lambda_ordinal": args.lambda_ordinal,
             "lambda_surface": args.lambda_surface,
             "eta_max": args.eta_max,
+            "photo_sigma": args.photo_sigma,
+            "min_parallax_deg": args.min_parallax_deg,
+            "max_good_deg": args.max_good_deg,
+            "min_agree_score": args.min_agree_score,
+            "max_conflict_score": args.max_conflict_score,
             "vis_norm_mode": "always" if args.vis_norm_corr else args.vis_norm_mode,
             "auto_corr_floor": args.auto_corr_floor,
             "min_vis_score": args.min_vis_score,
@@ -977,7 +985,10 @@ def train_and_evaluate(args: argparse.Namespace) -> dict[str, Any]:
         },
         "per_view": per_view,
     }
-    (args.output_dir / "metrics.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
+    metrics_path = args.output_dir / "metrics.json"
+    temporary_path = metrics_path.with_suffix(".json.tmp")
+    temporary_path.write_text(json.dumps(result, indent=2), encoding="utf-8")
+    temporary_path.replace(metrics_path)
     print(f"[DONE] {args.scene_dir.name} | {args.mode} | mean={result['mean']} | {train_seconds:.1f}s")
     return result
 

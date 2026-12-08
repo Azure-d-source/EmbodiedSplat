@@ -50,7 +50,7 @@ export function ScenarioMiniViewer({
         <div className="flex flex-wrap items-center gap-2">
           <span className="ap-badge ap-badge--hybrid">
             <Sparkles className="h-3 w-3" />
-            模型实测真三维资产
+            SE-DGS v1.5 × DA3 (ICLR 2026)
           </span>
           <span className="text-xs font-semibold" style={{ color: 'var(--ap-ink)' }}>
             {datasetName || scenarioTitle}
@@ -79,7 +79,7 @@ export function ScenarioMiniViewer({
               onClick={() => setActiveMode('glb')}
             >
               <Layers className="h-3.5 w-3.5" />
-              DA3 保边点云 (GLB)
+              DA3-BASE (ICLR 2026) 点云 (GLB)
             </button>
           )}
           {activeMode !== 'closed' && (
@@ -132,7 +132,7 @@ export function ScenarioMiniViewer({
         <div className="space-y-1.5">
           <div className="flex items-center gap-1.5 text-[11px] font-medium" style={{ color: 'var(--ap-mute)' }}>
             <Images className="h-3.5 w-3.5" style={{ color: 'var(--ap-accent)' }} />
-            <span>本场景真实输入多视角原图采样（直接送入 DA3-BASE + pycolmap + Brush 3DGS 管线复现）</span>
+            <span>本场景真实输入多视角原图采样（依托公开/实采输入，经 DA3-BASE [ICLR 2026] 点云先验 + 自研 SE-DGS v1.5 [B1 SE-Gate 三态路由 + DMOS] 在 RTX 4060 实测复现）</span>
           </div>
           <div className="grid grid-cols-3 gap-2">
             {sourceImages.slice(0, 3).map((src, idx) => (
@@ -146,7 +146,7 @@ export function ScenarioMiniViewer({
                 }}
               >
                 <img
-                  src={src}
+                  src={`${src}?v=20261208-3`}
                   alt={`${scenarioTitle} 真实多视角输入帧 0${idx + 1}`}
                   loading="lazy"
                   className="h-full w-full object-cover"
@@ -176,7 +176,7 @@ export function ScenarioMiniViewer({
           <div className="flex items-center gap-2.5" style={{ color: 'var(--ap-sub)' }}>
             <Box className="h-4 w-4 shrink-0" style={{ color: 'var(--ap-accent)' }} />
             <span>
-              上方输入原图已在本机 RTX 4060 通过 DA3-BASE 与 Brush 3DGS 实测重建，点击右上角按钮即可 360° 交互检视一一对应的三维场景与点云。
+              上方输入原图已在本机 RTX 4060 通过 DA3-BASE (ICLR 2026) 点云先验与自研 SE-DGS v1.5 管线实测重建，点击右上角按钮即可交互检视 3DGS 场景与点云。
             </span>
           </div>
         </div>
@@ -191,7 +191,7 @@ export function ScenarioMiniViewer({
         >
           {activeMode === 'sog' && sogUrl ? (
             <SuperSplatFrame
-              urls={[sogUrl]}
+              urls={[`${sogUrl}?v=20261208-3`]}
               clean
               lightBg={useLightBg}
             />

@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import {
   BookOpen,
+  Box,
   Camera,
   ChevronDown,
   ChevronRight,
@@ -13,7 +14,7 @@ import {
   Sparkles,
   Trophy,
 } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import SuperSplatFrame from '../engine3d/SuperSplatFrame'
 import { LiteratureVaultPanel } from '../features/applications/LiteratureVaultPanel'
 import { RoverHardwareExplorer } from '../features/applications/RoverHardwareExplorer'
 import { ScenarioBlueprintPanel } from '../features/applications/ScenarioBlueprintPanel'
@@ -79,6 +80,7 @@ export function ApplicationsPage() {
   const applicationsTheme = useStudioStore((state) => state.applicationsTheme)
   const setApplicationsTheme = useStudioStore((state) => state.setApplicationsTheme)
   const [photoIndex, setPhotoIndex] = useState(0)
+  const [heroTwinActive, setHeroTwinActive] = useState(false)
   const [activeSection, setActiveSection] = useState<SectionId>('scenarios')
   const [sectionToFocus, setSectionToFocus] = useState<{ id: string }>()
   const [panoramaMode, setPanoramaMode] = useState(false)
@@ -169,14 +171,25 @@ export function ApplicationsPage() {
 
           <figure className="ap-hero__figure">
             <div className="ap-hero__image">
-              <img src={photo.src} alt={photo.alt} width={photo.width} height={photo.height} fetchPriority="high" />
+              {heroTwinActive && activeScenario?.preview_sog_url ? (
+                <div className="h-[320px] w-full overflow-hidden rounded-xl sm:h-[360px]">
+                  <SuperSplatFrame
+                    key={activeScenario.preview_sog_url}
+                    urls={[activeScenario.preview_sog_url]}
+                    clean
+                    lightBg={applicationsTheme !== 'obsidian'}
+                  />
+                </div>
+              ) : (
+                <img src={photo.src} alt={photo.alt} width={photo.width} height={photo.height} fetchPriority="high" />
+              )}
             </div>
             <figcaption>
               <div className="ap-hero__caption">
-                <Camera size={17} aria-hidden="true" />
+                {heroTwinActive ? <Box size={17} aria-hidden="true" /> : <Camera size={17} aria-hidden="true" />}
                 <div>
-                  <strong>YuXBai 参考底盘</strong>
-                  <span>硬件资料 · 装配实拍</span>
+                  <strong>{heroTwinActive ? (activeScenario?.domain_label ?? '行业 3D 孪生') : 'YuXBai 参考底盘'}</strong>
+                  <span>{heroTwinActive ? '实时 3DGS 数字孪生 (.SOG)' : '硬件资料 · 装配实拍 · ¥688 降本 99.6%'}</span>
                 </div>
               </div>
               <div className="ap-hero__photos" role="group" aria-label="参考底盘照片">
@@ -184,34 +197,28 @@ export function ApplicationsPage() {
                   <button
                     key={label}
                     type="button"
-                    aria-pressed={photoIndex === index}
-                    onClick={() => setPhotoIndex(index)}
+                    aria-pressed={!heroTwinActive && photoIndex === index}
+                    onClick={() => {
+                      setHeroTwinActive(false)
+                      setPhotoIndex(index)
+                    }}
                   >
                     {label}
                   </button>
                 ))}
+                {activeScenario?.preview_sog_url && (
+                  <button
+                    type="button"
+                    aria-pressed={heroTwinActive}
+                    onClick={() => setHeroTwinActive((v) => !v)}
+                  >
+                    3D 孪生
+                  </button>
+                )}
               </div>
             </figcaption>
           </figure>
         </header>
-
-        <div className="ap-evidence" role="group" aria-label="项目进展">
-          <button type="button" onClick={() => openScenarios()}>
-            <Layers3 aria-hidden="true" />
-            <span><strong>场景方案{catalog && <small> {catalog.length} 项</small>}</strong><span>小车巡检、实采建图与仿真</span></span>
-            <ChevronRight className="ap-evidence__chevron" aria-hidden="true" />
-          </button>
-          <Link to="/lab">
-            <Camera aria-hidden="true" />
-            <span><strong>91 项实验作业</strong><span>首轮重建对照与消融</span></span>
-            <ChevronRight className="ap-evidence__chevron" aria-hidden="true" />
-          </Link>
-          <button type="button" onClick={() => openScenarios('arm_virtual')}>
-            <Cpu aria-hidden="true" />
-            <span><strong>六轴机械臂仿真</strong><span>眼在手视角规划与虚拟预演</span></span>
-            <ChevronRight className="ap-evidence__chevron" aria-hidden="true" />
-          </button>
-        </div>
 
         <div className="ap-module-bar">
           <nav className="ap-module-nav" aria-label="应用模块功能分区">
@@ -312,6 +319,16 @@ export function ApplicationsPage() {
                             {item.domain_label}
                           </span>
                           <strong>{item.title}</strong>
+                          {item.preview_source_images?.[0] && (
+                            <div className="mt-1.5 overflow-hidden rounded-lg border border-black/10">
+                              <img
+                                src={`${item.preview_source_images[0]}?v=20261208-3`}
+                                alt={`${item.domain_label} 实景缩略`}
+                                className="h-14 w-full object-cover"
+                                loading="lazy"
+                              />
+                            </div>
+                          )}
                           <span className="ap-scenario-option__meta">
                             {item.physical_ready
                               ? `${item.recommended_views} 视角 · ${item.recommended_area_sqm} m²`
@@ -354,8 +371,8 @@ export function ApplicationsPage() {
           <section id="apps-cabin-estimator" className="ap-section" aria-labelledby="ap-estimator-title" tabIndex={-1}>
             <div className="ap-section-heading">
               <div>
-                <h2 id="ap-estimator-title">平台核心价值与 Round-2 新范式</h2>
-                <p>沉淀首轮 91 项消融实证结论，展示第二轮 Active-Purified-GS 模块重组新范式，并按场景与算力预演空间重建指标。</p>
+                <h2 id="ap-estimator-title">工程部署预算与重建范围估算（经验估算器）</h2>
+                <p>按硬件载体与采集视角密度给出经验公式估算范围（非实车现场实测数值），用于项目规划阶段参考。</p>
               </div>
             </div>
             {!catalog ? catalogStatus : catalog.length ? (

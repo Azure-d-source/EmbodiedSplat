@@ -46,9 +46,19 @@ class WorkbenchStaticFiles(StaticFiles):
                 and "." not in Path(path).name
             )
             if is_spa_route and await run_in_threadpool(self.index.is_file):
-                return await super().get_response("index.html", scope)
+                response = await super().get_response("index.html", scope)
+                response.headers["cache-control"] = "no-cache, must-revalidate"
+                return response
             raise
 
-        if Path(path).suffix.lower() == ".wasm" and response.status_code in {200, 206}:
+        normalized = path.replace("\\", "/").lstrip("/")
+        lower = normalized.lower()
+        if lower.endswith(".wasm") and response.status_code in {200, 206}:
             response.headers["content-type"] = "application/wasm"
+        if response.status_code in {200, 206, 304} and (
+            lower.endswith(".html")
+            or lower.startswith("supersplat/")
+            or lower.startswith("applications/assets/")
+        ):
+            response.headers["cache-control"] = "no-store, must-revalidate"
         return response

@@ -1,0 +1,118 @@
+{
+  "campaign": "se-dgs-v15-multiseed",
+  "seeds": [
+    42,
+    123,
+    2026
+  ],
+  "modes": [
+    "G1_uniform",
+    "G5_se_dgs"
+  ],
+  "steps": 7000,
+  "train_args": {
+    "max_side": null,
+    "geo_start_step": 100,
+    "lambda_metric": 0.2,
+    "lambda_ordinal": 0.05,
+    "lambda_surface": 0.01,
+    "eta_max": 0.7,
+    "photo_sigma": 0.1,
+    "min_parallax_deg": 12.0,
+    "max_good_deg": 75.0,
+    "min_agree_score": 1.2,
+    "max_conflict_score": 0.35,
+    "vis_norm_mode": "auto",
+    "auto_corr_floor": 0.25,
+    "min_vis_score": 0.6,
+    "min_vis_agree_ratio": 0.55,
+    "surface_alpha_thresh": 0.0
+  },
+  "scenes": {
+    "sim_r7": {
+      "train_names": [
+        "train_00_low.png",
+        "train_03_low.png",
+        "train_06_low.png",
+        "train_09_low.png",
+        "train_12_low.png",
+        "train_15_low.png",
+        "train_18_low.png",
+        "train_21_low.png"
+      ],
+      "holdout_names": [
+        "eval_00_low.png",
+        "eval_00_raised.png",
+        "eval_01_low.png",
+        "eval_01_raised.png",
+        "eval_02_low.png",
+        "eval_02_raised.png",
+        "eval_03_low.png",
+        "eval_03_raised.png",
+        "eval_04_low.png",
+        "eval_04_raised.png",
+        "eval_05_low.png",
+        "eval_05_raised.png"
+      ],
+      "input_sha256": "ce0b7cd5c85ae2a092c595f6805b98c6ebd7305f549669dc96caf3ad94f8132c"
+    },
+    "coffee_room": {
+      "train_names": [
+        "frame_00001.png",
+        "frame_00027.png",
+        "frame_00049.png",
+        "frame_00076.png",
+        "frame_00098.png",
+        "frame_00135.png",
+        "frame_00158.png",
+        "frame_00184.png",
+        "frame_00213.png",
+        "frame_00234.png",
+        "frame_00256.png",
+        "frame_00279.png",
+        "frame_00301.png",
+        "frame_00324.png",
+        "frame_00346.png",
+        "frame_00369.png"
+      ],
+      "holdout_names": [
+        "frame_00011.png",
+        "frame_00031.png",
+        "frame_00041.png",
+        "frame_00051.png",
+        "frame_00062.png",
+        "frame_00072.png",
+        "frame_00082.png",
+        "frame_00092.png",
+        "frame_00102.png",
+        "frame_00124.png",
+        "frame_00136.png",
+        "frame_00146.png",
+        "frame_00156.png",
+        "frame_00166.png",
+        "frame_00177.png",
+        "frame_00197.png",
+        "frame_00207.png",
+        "frame_00217.png",
+        "frame_00228.png",
+        "frame_00238.png",
+        "frame_00248.png",
+        "frame_00258.png",
+        "frame_00268.png",
+        "frame_00278.png",
+        "frame_00289.png",
+        "frame_00299.png",
+        "frame_00309.png",
+        "frame_00319.png",
+        "frame_00329.png",
+        "frame_00340.png",
+        "frame_00350.png",
+        "frame_00360.png",
+        "frame_00370.png",
+        "frame_00380.png",
+        "frame_00390.png"
+      ],
+      "input_sha256": "3818230fcc4ab7b5437243556ff99171319e197d0d1ba887206fd2deef6e2d3e"
+    }
+  }
+}

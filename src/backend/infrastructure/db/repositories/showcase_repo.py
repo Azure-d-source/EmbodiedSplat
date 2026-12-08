@@ -244,8 +244,8 @@ class ShowcaseRepository:
                 edge_mae_mean=0.17164,
                 is_public=True,
                 notes=(
-                    "Pro 6000 实跑：相比 Uniform DA3 PSNR +1.45 dB，"
-                    "深度 MAE 降至 0.0620 m (-43.2%)"
+                    "Pro 6000 实跑 (sim_corner 8v/12v)：相比 G1 Uniform DA3 PSNR +1.454 dB，"
+                    "深度 MAE 降至 0.0620 m (-43.2%)；属指定仿真布景收益"
                 ),
             ),
             BenchmarkSummaryModel(
@@ -268,7 +268,10 @@ class ShowcaseRepository:
                 ssim_mean=0.6770,
                 edge_mae_mean=0.32771,
                 is_public=True,
-                notes="Colab T4 实跑：Opt A 将证实率由 16.67% 翻倍至 34.24%，Depth MAE 0.1734 m",
+                notes=(
+                    "Colab T4 独立候选实跑：Opt A 将证实率由 16.67% 升至 34.24%，"
+                    "Depth MAE 0.1734 m（不与 Pro 6000 跨机因果混比）"
+                ),
             ),
             BenchmarkSummaryModel(
                 scene_name="selfcap_dual_height (28v/7v)",

@@ -1,0 +1,631 @@
+\documentclass[10pt,twocolumn,letterpaper]{article}
+
+\usepackage{amsmath}
+\usepackage{newtxtext,newtxmath}
+\usepackage[top=0.80in,bottom=0.82in,left=0.66in,right=0.66in,columnsep=0.26in]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage{caption}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[colorlinks=true,citecolor=TealAccent,linkcolor=NavyAccent,urlcolor=TealAccent]{hyperref}
+
+\definecolor{TealAccent}{HTML}{0E7A65}
+\definecolor{NavyAccent}{HTML}{1C3553}
+\definecolor{MutedGray}{HTML}{5C6873}
+\definecolor{SoftBg}{HTML}{F4F7F9}
+
+\graphicspath{{figures/}}
+
+\hypersetup{
+  pdftitle={EmbodiedSplat: Signed Multi-View Evidence Routing and Reachability-Constrained View Planning for Sparse-View 3D Gaussian Splatting},
+  pdfauthor={EmbodiedSplat Research Team}
+}
+
+% Clean CVPR / arXiv section typography
+\titleformat{\section}{\large\bfseries\color{NavyAccent}}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\normalsize\bfseries\color{NavyAccent}}{\thesubsection}{0.5em}{}
+\titlespacing*{\section}{0pt}{10pt plus 2pt minus 2pt}{4pt plus 1pt}
+\titlespacing*{\subsection}{0pt}{7pt plus 1pt minus 1pt}{3pt plus 1pt}
+
+\captionsetup{
+  font=small,
+  labelfont={bf,color=NavyAccent},
+  labelsep=period,
+  skip=4pt
+}
+
+\pagestyle{fancy}
+\setlength{\headheight}{19pt}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\color{MutedGray}\textit{EmbodiedSplat \& SE-DGS --- Technical Preprint}}
+\fancyhead[R]{\footnotesize\color{MutedGray}\thepage}
+\renewcommand{\headrulewidth}{0.35pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{MutedGray!35}\leaders\hrule height \headrulewidth\hfill}}
+
+% Crisp arXiv/CVPR float placement (prevents trailing float-only pages)
+\renewcommand{\topfraction}{0.92}
+\renewcommand{\bottomfraction}{0.85}
+\renewcommand{\textfraction}{0.06}
+\renewcommand{\floatpagefraction}{0.78}
+\renewcommand{\dbltopfraction}{0.92}
+\renewcommand{\dblfloatpagefraction}{0.78}
+\setcounter{topnumber}{4}
+\setcounter{dbltopnumber}{3}
+\setcounter{totalnumber}{6}
+
+\newcommand{\SE}{\textsc{SE-DGS}}
+\newcommand{\ES}{\textsc{EmbodiedSplat}}
+\newcommand{\NBV}{\textsc{Embodied-NBV}}
+\newcommand{\GZero}{\texttt{G0\_rgb}}
+\newcommand{\GOne}{\texttt{G1\_uniform}}
+\newcommand{\GTwo}{\texttt{G2\_conf}}
+\newcommand{\GThree}{\texttt{G3\_v1}}
+\newcommand{\GFour}{\texttt{G4\_se\_gate}}
+\newcommand{\GFive}{\texttt{G5\_se\_dgs}}
+\newcommand{\GFiveGrad}{\texttt{G5\_grad}}
+\newcommand{\abs}[1]{\left|#1\right|}
+
+\begin{document}
+\thispagestyle{empty}
+
+% ── Two-column arXiv Title Banner + Full-Width Teaser Figure ──────────────────
+\twocolumn[{
+\begin{center}
+  {\LARGE\bfseries\color{NavyAccent}
+  EmbodiedSplat: Signed Multi-View Evidence Routing and Reachability-Constrained View Planning for Sparse-View 3D Gaussian Splatting\par}
+  \vspace{7pt}
+  {\normalsize EmbodiedSplat Research Team\par}
+  \vspace{2pt}
+  {\small\color{MutedGray} Internal Technical Preprint \textbullet{} Manuscript Draft for Review and Competition Documentation \textbullet{} December 8, 2026\par}
+  {\small\color{TealAccent} \url{https://github.com/Azure-d-source/EmbodiedSplat}\par}
+\end{center}
+\vspace{4pt}
+
+\begin{center}
+  \includegraphics[width=\textwidth]{fig1_framework_overview.png}
+  \vspace{-2pt}
+  \captionof{figure}{\textbf{Overview of the \ES{} system and \SE{} reconstruction pipeline.}
+  \textbf{(a) Reachability-Constrained \NBV{} Planning:} Dual embodied carriers (two-wheel balancing rover at $0.18\text{--}0.36$\,m and 6-DoF eye-in-hand robotic arm) score candidate poses by unseen-voxel gain, incidence uncertainty, a $[25\%,70\%]$ SfM co-visibility safety band, and carrier kinematic cost.
+  \textbf{(b) B1 Training-Free SE-Gate:} Frozen \texttt{DA3-BASE} priors undergo cross-view reprojection using the signed log-depth residual $r_{i\to j} = \log z_{i\to j} - \log D_j(q)$, modulated by a saturated parallax band-pass ($12^\circ\text{--}75^\circ$) and photometric consistency weight $w_{\text{photo}}$ to partition pixels into \emph{Corroborated}, \emph{Unconfirmed}, and \emph{Rejected} states with automatic low-overlap compensation ($<25\%$ floor).
+  \textbf{(c) B2 + C Co-Evolutionary DMOS \& 3DGS:} Corroborated pixels drive metric Huber supervision attenuated online by a detached render--prior gate $\eta(t): 0\to 0.70$, unconfirmed pixels supply multi-stride ordinal constraints ($s\in\{4,8,16\}$), and free-space conflicts are hard-vetoed ($w=0$). Combined with RGB and edge-aware normal regularization in \texttt{gsplat} (\texttt{RGB+ED}), the optimized scene exports directly to compact WebGL \texttt{.sog} assets.}
+  \label{fig:framework}
+\end{center}
+\vspace{6pt}
+}]
+
+% ── Abstract ──────────────────────────────────────────────────────────────────
+\begin{abstract}
+Sparse-view 3D Gaussian Splatting (3DGS) frequently achieves plausible photometric fits on training viewpoints while placing primitives at erroneous depths around occlusions, specular highlights, and unobserved elevations. Frozen monocular or multi-view depth foundation models supply dense geometric priors, yet uniform metric supervision indiscriminately transfers boundary bleeding and free-space contradictions into the 3D representation. We present \textbf{\ES{}}, a unified embodied reconstruction framework combining \textbf{\SE{}} (Signed-Evidence Dual-Granularity Gaussian Splatting) with reachability-constrained \textbf{\NBV{}} planning. Our central geometric insight is that the \emph{sign} of cross-view log-depth reprojection residuals separates physically distinct regimes collapsed by unsigned error magnitudes: positive residuals behind a neighboring surface signify benign occlusion, whereas negative residuals projecting in front of an observed surface constitute free-space contradictions. \SE{} introduces a training-free, zero-parameter \textbf{SE-Gate (B1)} combining signed residuals, a $12^\circ\text{--}75^\circ$ parallax band-pass, and photometric consistency to route corroborated pixels to metric Huber supervision, unconfirmed pixels to multi-stride ordinal ranking ($s\in\{4,8,16\}$), and conflicting pixels to a hard veto, augmented by automatic low-overlap compensation and a detached online render--prior co-evolution gate \textbf{(B2)}. Across \textbf{74 full 7,000-step training runs} spanning four scenes and two GPU tiers (56 RTX PRO 6000 runs, 6 Colab T4 Tier-2 hypothesis tests, and 12 paired multi-seed replications), \SE{} reduces Depth MAE by \textbf{43.2\%} ($109.1\to 62.0$\,mm) and improves PSNR by \textbf{$+1.45$\,dB} on strong-occlusion \texttt{sim\_corner}, while counterfactual re-admission of 590k vetoed specular pixels on real self-captured footage collapses PSNR by \textbf{$-1.98$\,dB}. Crucially, elevation-stratified multi-seed analysis on \texttt{sim\_r7} demonstrates simultaneous gains on all four metrics within observed camera elevations ($+0.78$\,dB PSNR, $-23.1\%$ Depth MAE, $-0.30$\,mm Edge MAE), proving that aggregate edge degradation ($+2.63$\,mm) stems exclusively from unobserved elevated viewpoints---directly motivating our dual-carrier \NBV{} planner, which lifts top-surface recall from $14.8\%$ to $48.9\%$ (rover) and $82.3\%$ to $93.4\%$ (6-DoF arm) while lowering kinematic motion cost.
+\end{abstract}
+
+% ── 1. Introduction ───────────────────────────────────────────────────────────
+\section{Introduction}
+\label{sec:intro}
+
+Reconstructing metric, inspectable 3D scenes from a tight budget of RGB observations is a foundational requirement for mobile robotic inspection, virtual cultural preservation, and real-to-sim digital twins. While 3D Gaussian Splatting (3DGS)~\cite{kerbl2023gaussian} enables real-time photorealistic rendering via differentiable tile rasterization, optimizing millions of anisotropic primitives from sparse viewpoints (e.g., 8--16 images) is severely under-constrained. Without reliable geometric regularization, Gaussians overfit training color while drifting into empty space as floaters or collapsing onto inaccurate depth planes~\cite{li2024dngaussian,turkulainen2025dn}.
+
+Recent geometric foundation models such as Depth Anything 3 (\texttt{DA3-BASE})~\cite{lin2025da3} predict dense depth and confidence maps from arbitrary camera collections. A natural strategy is to enforce uniform metric depth supervision across all valid prior pixels. However, dense neural depth priors exhibit structured failure modes that are hardest precisely where sparse-view 3DGS needs help most: foreground-to-background bleeding across occlusion silhouettes, scale drift in low-overlap corridors, and hallucinated surfaces on specular floors or transparent containers. Standard scalar confidence filtering or unsigned residual thresholds fail to distinguish between two fundamentally opposite physical situations:
+\begin{enumerate}[leftmargin=*,itemsep=2pt,topsep=3pt]
+  \item \textbf{Benign occlusion ($r > +\tau_{\text{occ}}$):} A back-projected 3D point from view $i$ falls \emph{behind} the surface observed by neighbor camera $j$. The point is simply occluded from view $j$; its relative depth ordering within view $i$ remains valuable even without absolute multi-view corroboration.
+  \item \textbf{Free-space contradiction ($r < -\tau_{\text{occ}}$):} A back-projected point falls \emph{in front of} the surface observed by view $j$, penetrating rays that view $j$ sees as empty space. Enforcing metric or even ordinal supervision on such contradictory priors actively injects floaters and erodes photometric fidelity.
+\end{enumerate}
+
+Beyond depth supervision alone, sparse-view reconstruction faces a second, often overlooked bottleneck: \emph{geometric observability}. When an embodied platform (such as a low-profile rover) captures images within a narrow elevation band, upper surfaces and occluded cavities remain unseen by every training ray. Understanding where geometric loss routing succeeds---and where active viewpoint acquisition becomes irreplaceable---requires studying reconstruction supervision and embodied view planning within one coherent experimental framework.
+
+To address both challenges, we introduce \textbf{\ES{}}, a full-stack embodied 3D inspection platform anchored by two complementary mechanisms (Fig.~\ref{fig:framework}):
+\begin{itemize}[leftmargin=*,itemsep=2.5pt,topsep=3pt]
+  \item \textbf{Training-Free Signed-Evidence Gate (B1) and Adaptive Low-Overlap Routing:} Using zero learnable parameters, B1 evaluates cross-view signed log-depth residuals modulated by a saturated parallax band-pass ($12^\circ\text{--}75^\circ$) and reprojection photometric consistency. Pixels are partitioned into \emph{Corroborated}, \emph{Unconfirmed}, and \emph{Rejected} states, with an empirically calibrated automatic visibility-normalized fallback (\texttt{auto\_corr\_floor} $= 25\%$) that prevents corroboration starvation in low-overlap indoor rooms without relaxing high-overlap selectivity.
+  \item \textbf{Render--Prior Co-Evolution (B2) and Dual-Granularity Losses (DMOS):} Corroborated pixels receive log-depth Huber metric supervision modulated by a detached online attenuation gate ($\eta(t): 0\to 0.70$) that gradually yields authority once multi-view RGB converges. Unconfirmed pixels contribute multi-stride pairwise ordinal hinge constraints ($s\in\{4,8,16\}$), while rejected pixels are hard-vetoed ($w=0$). An edge-aware depth-normal term suppresses staircasing without blurring RGB boundaries.
+  \item \textbf{Reachability-Constrained Dual-Carrier \NBV{}:} We formulate carrier-aware active view selection for a two-wheel balancing rover ($0.18/0.36$\,m mast) and a 6-DoF eye-in-hand robotic arm ($0.18/0.36/0.56$\,m), jointly balancing unseen voxel discovery, viewing-incidence quality, a $[25\%,70\%]$ SfM co-visibility safety window, and physical kinematic transition cost.
+  \item \textbf{Comprehensive 74-Run Empirical Audit and Elevation Stratification:} Across 56 RTX PRO 6000 runs, 6 Colab T4 Tier-2 hypothesis tests (including formal falsification of opacity-masked normal smoothing), 12 paired multi-seed replications, real-world handheld scans, and local RTX 4060 WebGL \texttt{.sog} deployment, we establish both the clear gains of \SE{} under strong occlusion ($-43.2\%$ Depth MAE, $+1.45$\,dB PSNR on \texttt{sim\_corner}) and its precise elevation-extrapolation boundary on \texttt{sim\_r7}.
+\end{itemize}
+
+% ── 2. Related Work ───────────────────────────────────────────────────────────
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{Depth- and normal-regularized sparse-view 3DGS.}
+Original 3DGS~\cite{kerbl2023gaussian} relies purely on multi-view photometric consistency and Structure-from-Motion (SfM)~\cite{schonberger2016colmap} initialization, which degrades under sparse view counts. Subsequent surface-oriented formulations such as 2DGS~\cite{huang20242dgs} and Mip-Splatting~\cite{yu2024mip} improve geometric fidelity and anti-aliasing but remain vulnerable to sparse-view ambiguity. DNGaussian~\cite{li2024dngaussian} mitigates floaters via global--local depth normalization and separate hard/soft depth regularizers, while DN-Splatter~\cite{turkulainen2025dn} integrates monocular depth and normal priors weighted by RGB image gradients for indoor meshing. FatesGS~\cite{huang2025fates} introduces patch-level depth ranking with depth-feature consistency, VGGS~\cite{xiang2026vggs} leverages VGGT geometric priors with longer-range ordinal constraints, and CoR-GS~\cite{zhang2024corgs} suppresses disagreement across two concurrently optimized radiance fields. Unlike dual-field co-regularization or unsigned gradient weighting, \SE{} operates inside a single scene optimizer with zero auxiliary trainable gate parameters, exploiting the \emph{signed} cross-view reprojection geometry of frozen priors to dispatch distinct metric, ordinal, and veto actions per pixel.
+
+\paragraph{Foundation depth priors and feed-forward 3DGS.}
+Feed-forward sparse-view pipelines such as MVSplat~\cite{chen2024mvsplat} and DepthSplat~\cite{xu2025depthsplat} couple multi-view feature matching with depth prediction to regress Gaussians in a single pass. Depth Anything 3 (\texttt{DA3-BASE})~\cite{lin2025da3} advances general-purpose multi-view depth and camera estimation across arbitrary image collections. In \ES{}, we freeze \texttt{DA3-BASE} strictly as an upstream geometric cache and retain per-scene differentiable optimization via \texttt{gsplat}~\cite{ye2024gsplat} so that scene-specific reflectance, sharp textures, and custom hardware captures remain faithfully represented without retraining the foundation model.
+
+\paragraph{Embodied Next-Best-View planning.}
+Uncertainty-driven active view selection for neural radiance fields and 3DGS has recently been explored through Fisher information scoring in FisherRF~\cite{jiang2024fisherrf} and P-optimality criteria in POp-GS~\cite{wilson2025popgs}. While these methods optimize information gain over unconstrained camera spheres, real robotic carriers impose discrete reachability manifolds, joint-space travel penalties, and minimum inter-view co-visibility required for SfM registration. \NBV{} explicitly embeds carrier kinematics (differential-drive rover and analytical 6-DoF arm IK) alongside a piecewise SfM overlap safety band to study coverage--cost trade-offs under fixed view budgets.
+
+% ── 3. Method ─────────────────────────────────────────────────────────────────
+\section{Methodology}
+\label{sec:method}
+
+\subsection{Problem Formulation and System Overview}
+Given a sparse collection of $N$ calibrated training images $\mathcal{D}_{\text{tr}} = \{(I_i, \mathbf{K}_i, \mathbf{T}_i)\}_{i=1}^{N}$ with intrinsics $\mathbf{K}_i \in \mathbb{R}^{3\times 3}$, world-to-camera extrinsics $\mathbf{T}_i = [\mathbf{R}_i \mid \mathbf{t}_i] \in \mathrm{SE}(3)$, an initial sparse point cloud $\mathcal{P}_0$, and frozen prior depth and confidence maps $(D_i, \kappa_i)$ predicted solely from $\mathcal{D}_{\text{tr}}$ by \texttt{DA3-BASE}, our objective is to optimize a set of 3D Gaussians $\mathcal{G} = \{(\boldsymbol{\mu}_k, \mathbf{\Sigma}_k, \alpha_k, \mathbf{c}_k)\}_{k=1}^{K}$ using differentiable expected-depth rasterization (\texttt{RGB+ED})~\cite{ye2024gsplat}. In the complementary acquisition stage (\S\ref{sec:nbv}), a carrier-constrained planner selects $B$ reachable poses to maximize surface coverage prior to reconstruction.
+
+\subsection{B1: Training-Free Signed-Evidence Gate (SE-Gate)}
+\label{sec:se_gate}
+Let $\Omega_i = \{p : D_i(p) > 10^{-6} \wedge \text{finite}(D_i(p), \kappa_i(p)) \wedge \neg\text{sky}_i(p)\}$ denote the valid pixels in source view $i$. To prevent unreliable sampling directly on target-view depth jumps, we define the clean observation mask $\widetilde{\Omega}_j = \Omega_j \setminus \mathcal{E}_j$, where $\mathcal{E}_j$ is the 1-pixel eroded depth-discontinuity mask of $D_j$.
+
+For each source pixel $p \in \Omega_i$, we back-project its 3D world point $\mathbf{X}_i(p) = \mathbf{R}_i^\top (D_i(p)\mathbf{K}_i^{-1}\tilde{\mathbf{p}} - \mathbf{t}_i)$ and project it into every neighbor camera $j \neq i$:
+\begin{equation}
+  \mathbf{x}_{i\to j}(p) = \mathbf{R}_j \mathbf{X}_i(p) + \mathbf{t}_j, \quad
+  q = \pi(\mathbf{K}_j \mathbf{x}_{i\to j}(p)),
+\end{equation}
+retaining only in-bounds projections with positive depth $z_{i\to j}(p) = [\mathbf{x}_{i\to j}(p)]_z > 10^{-6}$ whose nearest integer center $q$ satisfies $q \in \widetilde{\Omega}_j$. We then evaluate the \textbf{signed log-depth residual}:
+\begin{equation}
+  r_{i\to j}(p) = \log z_{i\to j}(p) - \log D_j(q).
+  \label{eq:signed_res}
+\end{equation}
+Using tolerances $\tau_{\text{agr}} = 0.03$ and $\tau_{\text{occ}} = 0.06$, each valid cross-view comparison falls into one of three geometric regimes (Fig.~\ref{fig:se_gate}d):
+\begin{itemize}[leftmargin=*,itemsep=1.5pt,topsep=2pt]
+  \item \emph{Agreement}: $|r_{i\to j}(p)| \le \tau_{\text{agr}}$ (consistent surface observation);
+  \item \emph{Free-space conflict}: $r_{i\to j}(p) < -\tau_{\text{occ}}$ (source hypothesis violates neighbor camera's observed free space);
+  \item \emph{Occlusion}: $r_{i\to j}(p) > +\tau_{\text{occ}}$ (source point lies behind the foreground surface observed by camera $j$).
+\end{itemize}
+Residuals in $(\tau_{\text{agr}}, \tau_{\text{occ}}]$ or $[-\tau_{\text{occ}}, -\tau_{\text{agr}})$ remain neutral.
+
+\paragraph{Parallax band-pass and photometric modulation.}
+Near-collinear neighbor views share correlated monocular depth errors, whereas extreme grazing views suffer foreshortening noise. Letting $\theta_{i,j}(p) = \arccos(\hat{\mathbf{d}}_i(p)\cdot\hat{\mathbf{d}}_j(p))$ denote the viewing-ray parallax angle between camera centers $\mathbf{o}_i, \mathbf{o}_j$ and $\mathbf{X}_i(p)$, we apply a saturated parallax band-pass gate (Fig.~\ref{fig:se_gate}e) with $\theta_{\min}=12^\circ$ and $\theta_{\max}=75^\circ$:
+\begin{equation}
+  w_{\text{par}}(\theta) =
+  \mathrm{clip}\!\left(\frac{\theta}{\theta_{\min}}, 0, 1\right)
+  \cdot
+  \begin{cases}
+    1, & \theta \le \theta_{\max},\\
+    \mathrm{clip}\!\left(\dfrac{\pi - \theta}{\pi - \theta_{\max}}, 0, 1\right), & \theta > \theta_{\max}.
+  \end{cases}
+  \label{eq:parallax}
+\end{equation}
+To suppress accidental geometric coincidences (e.g., projecting through a wall onto a differently colored surface), agreements are additionally modulated by reprojection photometric consistency with $\sigma_{\text{photo}} = 0.10$:
+\begin{equation}
+  w_{\text{photo}}(p, q) = \exp\!\left(-\frac{\|I_i(p) - I_j(q)\|_1}{3\,\sigma_{\text{photo}}}\right).
+  \label{eq:photo}
+\end{equation}
+Accumulating across all neighbors $j \neq i$ yields four continuous evidence maps:
+\begin{align}
+  A_i(p) &= \sum_{j\neq i} \mathbb{I}[|r_{i\to j}| \le \tau_{\text{agr}}]\, w_{\text{par}}\, w_{\text{photo}}, \\
+  C_i(p) &= \sum_{j\neq i} \mathbb{I}[r_{i\to j} < -\tau_{\text{occ}}]\, w_{\text{par}}, \\
+  V_i(p) &= \sum_{j\neq i} \mathbb{I}[r_{i\to j} \le \tau_{\text{occ}}]\, w_{\text{par}},
+\end{align}
+where occluded observations ($r_{i\to j} > \tau_{\text{occ}}$) are deliberately excluded from visible support $V_i(p)$ so that legitimate occlusion never penalizes visibility-normalized support.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig2_se_gate_diagnostics.pdf}
+  \caption{\textbf{Cross-domain B1 SE-Gate diagnostics and mathematical operating kernels.}
+  \textbf{(a--c)} Real 4-column visual outputs (Input RGB, frozen \texttt{DA3-BASE} depth, DA3 confidence, and B1 SE-Gate tri-state overlay) across synthetic strong occlusion (\texttt{sim\_corner}), real low-overlap indoor (\texttt{coffee\_room}), and real specular/transparent self-capture (\texttt{selfcap\_28}: speaker and water bottle). On specular floor tiles and transparent bottle edges in (c), B1 automatically identifies and vetoes conflicting depth estimates (red) that raw DA3 confidence scores highly.
+  \textbf{(d)} Signed log-depth residual indicator separating free-space conflict ($r < -0.06$), on-surface agreement ($|r| \le 0.03$), and benign occlusion ($r > +0.06$).
+  \textbf{(e)} Saturated parallax band-pass kernel $w_{\text{par}}(\theta)$ ($12^\circ\text{--}75^\circ$ stereo plateau) modulated by reprojection photometric consistency $w_{\text{photo}}$ ($\sigma_{\text{photo}}=0.10$).}
+  \label{fig:se_gate}
+\end{figure*}
+
+\paragraph{Tri-state routing and adaptive low-overlap compensation (v1.5).}
+Each valid pixel $p \in \Omega_i$ is classified by a strict conflict veto ($C_i(p) \ge \tau_C = 0.35$) followed by corroboration ($A_i(p) \ge \tau_A = 1.20$). In sparse wide-room captures such as \texttt{coffee\_room}, few neighbors co-observe any given surface, causing the base corroborated fraction $\rho_{\text{base}}$ to drop below $25\%$ (corroboration starvation). Under our v1.5 automatic low-overlap gate (\texttt{vis\_norm\_mode="auto"}), whenever $\rho_{\text{base}} < \rho_{\text{floor}} = 0.25$, corroboration expands to include non-conflicting pixels with sufficient visible baseline and agreement ratio ($V_i(p) \ge 0.60$ and $A_i(p)/(V_i(p)+10^{-6}) \ge 0.55$). Crucially, the conflict veto $C_i(p) \ge 0.35$ remains unconditionally enforced:
+\begin{equation}
+  S_i(p) =
+  \begin{cases}
+    \text{\small\textsc{Rejected}}, & C_i(p) \ge 0.35,\\
+    \text{\small\textsc{Corroborated}}, & C_i(p) < 0.35 \;\wedge\; \text{Corr}_i(p),\\
+    \text{\small\textsc{Unconfirmed}}, & \text{otherwise.}
+  \end{cases}
+  \label{eq:tristate}
+\end{equation}
+Corroborated pixels receive continuous saturating static metric weights $w_0(p) = 1 - \exp(-A_i(p)/s_w)$ with $s_w = 1.5$, whereas unconfirmed and rejected pixels receive $w_0(p) = 0$.
+
+\subsection{B2 + C: Render--Prior Co-Evolution and DMOS Losses}
+\label{sec:dmos}
+Even corroborated frozen priors can contain subtle edge blurring relative to sharp multi-view photometric consensus once 3DGS converges. \textbf{Module B2} computes an online, autograd-detached attenuation factor at iteration $t$:
+\begin{equation}
+\begin{aligned}
+  w_t(p) &= w_0(p)\Bigl(1 - \min\bigl(0.95,\\
+         &\qquad \eta(t)\, e^{-e_I(p)/\sigma_I}\bigl[1 - e^{-e_D(p)/\sigma_D}\bigr]\bigr)\Bigr),
+\end{aligned}
+  \label{eq:b2_gate}
+\end{equation}
+where $e_I(p) = \frac{1}{3}\|\hat{I}(p) - I(p)\|_1$ is the rendered RGB error ($\sigma_I=0.05$), $e_D(p) = |\log\hat{D}(p) - \log D(p)|$ is the rendered-to-prior log-depth discrepancy ($\sigma_D=0.08$), and $\eta(t)$ remains $0$ for the first $35\%$ of training (anchoring early geometry), ramps linearly to $\eta_{\max}=0.70$ from $35\%$ to $70\%$, and stays constant thereafter.
+
+\paragraph{Dual-granularity supervision.}
+The metric term applies a weighted Huber penalty ($\delta_H = 0.10$) strictly on corroborated pixels:
+\begin{equation}
+  \mathcal{L}_{\text{metric}} = \frac{\sum_{p \in \Omega_i} w_t(p)\, \mathcal{H}_{\delta_H}\!\bigl(\log \hat{D}_i(p) - \log D_i(p)\bigr)}{\max\bigl(\sum_{p\in\Omega_i} w_t(p),\; 1\bigr)}.
+\end{equation}
+For pixels classified as \textsc{Unconfirmed} (occluded or weakly observed, yet conflict-free), enforcing absolute depth risks introducing scale bias; instead, we preserve local relative ordering via a \textbf{multi-stride pairwise ordinal hinge loss} across horizontal and vertical pixel pairs $(p, q)$ at strides $s \in \{4, 8, 16\}$. Letting $\Delta = \log D(q) - \log D(p)$ and $\hat{\Delta} = \log\hat{D}(q) - \log\hat{D}(p)$, a pair is eligible if both endpoints are non-rejected, at least one endpoint is \textsc{Unconfirmed}, and $|\Delta| \ge 0.02$:
+\begin{equation}
+  \ell_{\text{ord}}(p,q) = \max\!\bigl(0,\; \min(|\Delta|, 0.10) - \mathrm{sgn}(\Delta)\hat{\Delta}\bigr),
+\end{equation}
+weighted by $\omega_{pq} = \sqrt{\tilde{\kappa}(p)\tilde{\kappa}(q)}\cdot\mathrm{clip}(|\Delta|/0.10,\, 0.25,\, 1.0)$, where $\tilde{\kappa} \in [0.1,1.0]$ is the within-view midrank quantile of DA3 confidence.
+
+\paragraph{Edge-aware surface normal consistency and total objective.}
+From rendered depth $\hat{D}$ and intrinsics $\mathbf{K}$, we back-project camera-space 3D points and compute differentiable unit normals $\hat{\mathbf{n}}(p)$ via finite-difference cross products. To remove surface staircasing without smearing object silhouettes, $\mathcal{L}_{\text{normal}}$ penalizes $1 - \hat{\mathbf{n}}(p)\cdot\hat{\mathbf{n}}(p')$ across 4-connected neighbors weighted by $\exp(-\|\nabla I\|/\sigma_e)$ ($\sigma_e=0.08$) and masked wherever rendered log-depth jumps exceed $0.05$. Combining with standard 3DGS photometric loss yields:
+\begin{equation}
+  \mathcal{L} = 0.8\,\mathcal{L}_1 + 0.2\,(1-\mathrm{SSIM})
+  + \lambda_m\mathcal{L}_{\text{metric}} + \lambda_o\mathcal{L}_{\text{ord}} + \lambda_n\mathcal{L}_{\text{normal}},
+  \label{eq:total_loss}
+\end{equation}
+with frozen v1.5 weights $\lambda_m=0.20$, $\lambda_o=0.05$, $\lambda_n=0.01$, activating geometry terms at step $100$ (Algorithm~\ref{alg:sedgs}).
+
+\begin{algorithm}[t]
+\caption{SE-DGS v1.5 Training-Free Gating \& Optimization}
+\label{alg:sedgs}
+\footnotesize
+\begin{algorithmic}[1]
+\Require Sparse training views $\{(I_i, \mathbf{K}_i, \mathbf{T}_i)\}_{i=1}^N$, frozen DA3 priors $\{(D_i, \kappa_i)\}$, initial point cloud $\mathcal{P}_0$, total steps $T=7000$.
+\Ensure Optimized 3D Gaussians $\mathcal{G}$ and WebGL \texttt{.sog} asset.
+\State \textbf{// Stage B1: Offline Training-Free SE-Gate (0 learnable params)}
+\For{each source view $i \in \{1,\dots,N\}$ and neighbor $j \neq i$}
+  \State Unproject $\Omega_i$ to 3D and project into $\widetilde{\Omega}_j$ (edge-eroded)
+  \State Compute signed residual $r_{i\to j} = \log z_{i\to j} - \log D_j(q)$
+  \State Compute $w_{\text{par}}(\theta)$ [Eq.~\eqref{eq:parallax}] and $w_{\text{photo}}$ [Eq.~\eqref{eq:photo}]
+  \State Accumulate $A_i, C_i, V_i$ (excluding occluded $r > 0.06$ from $V_i$)
+\EndFor
+\State Compute base corroborated fraction $\rho_{\text{base}}$; if $\rho_{\text{base}} < 0.25$, activate visibility-normalized corroboration ($V \ge 0.60, A/V \ge 0.55$)
+\State Assign tri-state masks $S_i$ [Eq.~\eqref{eq:tristate}] and static weights $w_0 = 1 - e^{-A/1.5}$
+\State \textbf{// Stage B2+C: Co-Evolutionary 3DGS Optimization}
+\State Initialize Gaussians $\mathcal{G} \leftarrow \mathcal{P}_0$
+\For{$t = 1$ to $T$}
+  \State Sample view $i$; render $(\hat{I}_i, \hat{D}_i)$ via \texttt{gsplat} (\texttt{RGB+ED})
+  \State Compute $\mathcal{L}_{\text{RGB}} = 0.8\mathcal{L}_1 + 0.2(1-\mathrm{SSIM})$
+  \If{$t \ge 100$}
+    \State Update $\eta(t) = 0.70 \cdot \mathrm{clip}\bigl(\frac{t/T - 0.35}{0.35}, 0, 1\bigr)$
+    \State Compute detached online weights $w_t$ via Eq.~\eqref{eq:b2_gate}
+    \State Evaluate $\mathcal{L}_{\text{metric}}$ (corroborated), $\mathcal{L}_{\text{ord}}$ (unconfirmed, $s\in\{4,8,16\}$), and $\mathcal{L}_{\text{normal}}$
+    \State $\mathcal{L} \leftarrow \mathcal{L}_{\text{RGB}} + 0.20\mathcal{L}_{\text{metric}} + 0.05\mathcal{L}_{\text{ord}} + 0.01\mathcal{L}_{\text{normal}}$
+  \EndIf
+  \State Backpropagate $\nabla_{\mathcal{G}}\mathcal{L}$; densify/prune every 100 steps ($500 \le t \le 4550$)
+\EndFor
+\State Export $\mathcal{G}$ to \texttt{.ply} and compressed WebGL \texttt{.sog}
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Reachability-Constrained Embodied-NBV Planning}
+\label{sec:nbv}
+Sparse reconstruction quality is fundamentally bounded by which surfaces are physically observed. We model two embodied inspection carriers in a common voxelized workspace ($\Delta v = 8$\,mm):
+\begin{enumerate}[leftmargin=*,itemsep=1.5pt,topsep=2pt]
+  \item \textbf{Two-Wheel Balancing Rover:} 32 reachable poses across 16 azimuths ($\Delta\phi = 22.5^\circ$, radius $0.79$\,m) at low ($0.18$\,m) and telescoping-mast raised ($0.36$\,m) elevations. Transition cost penalizes orbital arc travel, differential-drive turning/stopping ($0.12$), and mast elevation ($0.25\Delta h$ in place, $0.18\Delta h$ while driving).
+  \item \textbf{6-DoF Eye-in-Hand Robotic Arm:} 48 reachable poses across 16 azimuths and three elevation tiers---low ($0.18$\,m, $r=0.79$\,m), mid ($0.36$\,m, $r=0.79$\,m), and overhead ($0.56$\,m, $r=0.62$\,m)---mapped via analytical elbow-up inverse kinematics $\mathbf{q} \in \mathbb{R}^6$, with proximal-heavy joint transition cost $\sum_{k=1}^6 \gamma_k |\Delta q_k|$ ($\boldsymbol{\gamma}=(0.60,0.50,0.40,0.25,0.20,0.10)$).
+\end{enumerate}
+
+At each planning step $m$, given currently observed voxels $\mathcal{V}_{\text{obs}}$ with best incidence quality $q_{\text{obs}}(v) = \max \cos\angle(-\mathbf{d}, \mathbf{n}_v) \in [0.05,1]$, every unvisited candidate pose $c$ with footprint $\mathcal{F}_c$ is scored by:
+\begin{equation}
+  U(c) = \alpha_u G_{\text{unseen}}(c) + \beta_q G_{\text{qual}}(c) + \gamma_o R_{\text{ov}}(\omega_c) - \lambda_c M(c_{\text{prev}}, c),
+  \label{eq:nbv}
+\end{equation}
+with $\alpha_u=1.0$, $\beta_q=0.45$, $\gamma_o=0.35$, $\lambda_c=0.12$, where $G_{\text{unseen}}$ counts newly discovered voxels, $G_{\text{qual}}$ measures incidence-angle refinement on already-seen voxels, $M$ is carrier motion cost, and $R_{\text{ov}}(\omega)$ enforces a piecewise \textbf{SfM co-visibility safety band} ($\omega = |\mathcal{F}_c \cap \mathcal{V}_{\text{obs}}|/|\mathcal{F}_c|$): $R_{\text{ov}}=1$ for $\omega \in [0.25, 0.70]$, steeply penalized as $-4(0.25-\omega)$ when $\omega < 0.25$ (registration failure risk), and linearly tapered above $0.70$ (redundant viewpoints).
+
+% ── 4. Experimental Evaluation ────────────────────────────────────────────────
+\section{Experimental Evaluation}
+\label{sec:eval}
+
+\subsection{Experimental Setup, Benchmarks, and Provenance}
+To thoroughly evaluate \SE{} across geometric regimes, we conduct \textbf{74 complete 7,000-step 3DGS training runs} across four primary reconstruction benchmarks plus a real-world handheld specimen and local edge-GPU verification (Table~\ref{tab:datasets}):
+\begin{itemize}[leftmargin=*,itemsep=1.5pt,topsep=2pt]
+  \item \textbf{\texttt{sim\_corner} (8 train / 12 holdout):} Synthetic multi-object corner scene with severe foreground--background occlusions and exact raytraced metric depth ground truth.
+  \item \textbf{\texttt{sim\_r7} (8 low train / 12 holdout):} Synthetic high-precision object captured strictly from 8 low-elevation views ($0.18$\,m), evaluated on 6 in-plane low views and 6 out-of-distribution elevated views ($0.36$\,m) with exact ground-truth depth.
+  \item \textbf{\texttt{coffee\_room} (16 train / 35 holdout):} Real public indoor scene from DN-Splatter~\cite{turkulainen2025dn} exhibiting wide camera baselines, low cross-view overlap, and noisy iPhone LiDAR sensor depth proxy.
+  \item \textbf{\texttt{selfcap\_28} (28 train / 7 holdout):} Team-captured real dual-height sequence of a black speaker and transparent water bottle over glossy reflective floor tiles (shared SfM poses, RGB evaluation only).
+  \item \textbf{\texttt{cheese\_25} (20 train / 5 holdout):} Real handheld object scan used to validate DA3 dense initialization and end-to-end WebGL \texttt{.sog} export.
+\end{itemize}
+
+All 7,000-step runs use \texttt{gsplat} (\texttt{RGB+ED}, densification steps $500\text{--}4550$, geometry activation at step $100$) with identical initial point clouds, data splits, resolutions, and cached \texttt{DA3-BASE} priors per scene. For the 12-run paired multi-seed replication (Colab Tesla T4, PyTorch 2.14.1+cu130, \texttt{gsplat} 1.5.3), all 1,114 input files passed SHA-256 integrity verification. Depth MAE is computed over finite positive depths ($>1$\,mm), and Edge MAE isolates pixels adjacent to reference log-depth discontinuities ($\ge 0.04$).
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Benchmark datasets and experimental campaign scope.} Depth ground-truth provenance is explicitly separated between raytraced synthetic GT, noisy iPhone LiDAR proxy, and RGB-only real captures.}
+\label{tab:datasets}
+\scriptsize
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Scene & Split (Tr/Te) & Depth Ref. & Dominant Challenge & Runs \\
+\midrule
+\texttt{sim\_corner} & 8 / 12 & Synthetic GT & Severe occlusion & 16 \\
+\texttt{sim\_r7} & 8 / 12 & Synthetic GT & Low$\to$raised OOD & 22 \\
+\texttt{coffee\_room} & 16 / 35 & iPhone proxy & Low overlap (16.7\%) & 18 \\
+\texttt{selfcap\_28} & 28 / 7 & None (RGB) & Specular / transparent & 18 \\
+\texttt{cheese\_25} & 20 / 5 & None (RGB) & Handheld init / WebGL & 3+E2E \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Main Architecture Ladder (RTX PRO 6000, 28 Runs)}
+Table~\ref{tab:pro6000} and Fig.~\ref{fig:ablation}a--b report the 7-arm progressive ablation across all four benchmarks on an NVIDIA RTX PRO 6000 (96\,GB, seed 42): RGB-only (\GZero), uniform metric DA3 (\GOne), raw DA3 confidence weighting (\GTwo), unweighted v1 signed voting (\GThree), parallax--photometric SE-Gate metric-only (\GFour), relative-gradient alternative (\GFiveGrad), full \SE{} (\GFive, $\lambda_n=0.02$), and tuned v1.5 surface weight ($\lambda_n=0.01$).
+
+\begin{table*}[t]
+\centering
+\caption{\textbf{Full 4-scene progressive architecture comparison on RTX PRO 6000 (7,000 steps, seed 42).} Best value per scene in \textbf{bold}. Under strong occlusion (\texttt{sim\_corner}), full \SE{} simultaneously achieves the highest PSNR, SSIM, and LPIPS while cutting Depth MAE by 43.6\% vs.\ uniform depth (\GOne) and 53.6\% vs.\ RGB-only (\GZero). Tuning $\lambda_n$ from $0.02\to 0.01$ further improves PSNR across both synthetic scenes.}
+\label{tab:pro6000}
+\scriptsize
+\setlength{\tabcolsep}{4.8pt}
+\begin{tabular}{@{}llrrrrrrrc@{}}
+\toprule
+Scene & Variant & PSNR $\uparrow$ & SSIM $\uparrow$ & LPIPS $\downarrow$ & Depth MAE (mm) $\downarrow$ & AbsRel $\downarrow$ & Edge MAE (mm) $\downarrow$ & Gaussians & Time (s) \\
+\midrule
+\multirow{8}{*}{\texttt{sim\_corner} (8/12)}
+  & \GZero{} (RGB-only) & 22.359 & 0.7929 & 0.2714 & 132.77 & 0.1750 & 242.01 & 25,925 & 29.3 \\
+  & \GOne{} (Uniform DA3) & 22.204 & 0.7737 & 0.2507 & 109.11 & 0.1272 & 221.31 & 26,393 & 32.9 \\
+  & \GTwo{} (DA3 Conf.) & 21.965 & 0.7702 & 0.3006 & 143.46 & 0.1814 & 256.57 & 27,139 & 32.9 \\
+  & \GThree{} (v1 Signed) & 22.454 & 0.7960 & 0.2273 & 98.19 & 0.1196 & 205.93 & 25,627 & 32.7 \\
+  & \GFour{} (SE-Gate only) & 22.123 & 0.7912 & 0.2528 & 128.56 & 0.1644 & 240.67 & 26,336 & 33.5 \\
+  & \GFiveGrad{} (RelGrad) & 22.616 & 0.7878 & 0.2428 & 69.35 & 0.0734 & 173.85 & 27,292 & 47.6 \\
+  & \GFive{} ($\lambda_n=0.02$) & 23.613 & 0.7976 & 0.2272 & \textbf{61.55} & \textbf{0.0610} & \textbf{163.08} & 27,362 & 49.2 \\
+  & \textbf{\SE{} ($\lambda_n=0.01$)} & \textbf{23.658} & \textbf{0.8103} & \textbf{0.2157} & 61.99 & --- & 171.64 & 27,362 & 49.0 \\
+\midrule
+\multirow{8}{*}{\texttt{sim\_r7} (8/12)}
+  & \GZero{} (RGB-only) & 25.304 & 0.8960 & 0.1302 & 16.04 & 0.0255 & 42.68 & 27,774 & 30.5 \\
+  & \GOne{} (Uniform DA3) & 25.397 & 0.8931 & 0.1334 & 10.49 & 0.0165 & 40.59 & 27,219 & 32.4 \\
+  & \GTwo{} (DA3 Conf.) & \textbf{25.547} & 0.8912 & 0.1315 & 10.69 & 0.0168 & \textbf{39.62} & 27,460 & 32.4 \\
+  & \GThree{} (v1 Signed) & 25.229 & 0.8931 & 0.1298 & 10.64 & 0.0167 & 40.64 & 26,906 & 32.7 \\
+  & \GFour{} (SE-Gate only) & 25.505 & \textbf{0.8968} & \textbf{0.1281} & 11.15 & 0.0176 & 40.17 & 27,266 & 33.5 \\
+  & \GFiveGrad{} (RelGrad) & 25.235 & 0.8598 & 0.1526 & 8.28 & 0.0128 & 41.66 & 28,955 & 47.4 \\
+  & \GFive{} ($\lambda_n=0.02$) & 25.084 & 0.8517 & 0.1532 & \textbf{8.06} & \textbf{0.0123} & 43.09 & 29,054 & 48.9 \\
+  & \textbf{\SE{} ($\lambda_n=0.01$)} & 25.511 & 0.8649 & 0.1471 & 8.26 & --- & 41.02 & 29,054 & 48.8 \\
+\midrule
+\multirow{7}{*}{\texttt{coffee\_room} (16/35)}
+  & \GZero{} (RGB-only) & 17.452 & 0.6664 & 0.3786 & 223.57 & 0.1075 & 362.47 & 1,097,661 & 72.5 \\
+  & \GOne{} (Uniform DA3) & 17.616 & 0.6703 & \textbf{0.3649} & \textbf{171.16} & \textbf{0.0830} & \textbf{333.55} & 1,088,397 & 75.5 \\
+  & \GTwo{} (DA3 Conf.) & 17.544 & 0.6702 & 0.3660 & 176.99 & 0.0886 & 344.17 & 1,096,845 & 76.0 \\
+  & \GThree{} (v1 Signed) & 17.568 & 0.6730 & 0.3727 & 208.33 & 0.1067 & 363.88 & 1,086,492 & 76.1 \\
+  & \GFour{} (SE-Gate only) & 17.499 & 0.6701 & 0.3782 & 219.16 & 0.1086 & 359.11 & 1,094,123 & 76.6 \\
+  & \GFiveGrad{} (RelGrad) & 17.582 & 0.6771 & 0.3701 & 186.42 & 0.0958 & 344.38 & 1,109,054 & 89.7 \\
+  & \textbf{\GFive{} (Pro 6000)} & \textbf{17.743} & \textbf{0.6836} & 0.3675 & 194.78 & 0.1045 & 349.80 & 1,102,885 & 90.9 \\
+\midrule
+\multirow{6}{*}{\texttt{selfcap\_28} (28/7)}
+  & \GZero{} (RGB-only) & 20.261 & 0.8374 & 0.3030 & --- & --- & --- & 537,966 & 94.3 \\
+  & \GOne{} (Uniform DA3) & \textbf{21.382} & \textbf{0.8460} & \textbf{0.2821} & --- & --- & --- & 560,147 & 99.1 \\
+  & \GTwo{} (DA3 Conf.) & 21.096 & 0.8453 & 0.2872 & --- & --- & --- & 555,857 & 99.3 \\
+  & \GThree{} (v1 Signed) & 21.225 & 0.8452 & 0.2891 & --- & --- & --- & 549,545 & 99.1 \\
+  & \GFiveGrad{} (RelGrad) & 20.579 & 0.8393 & 0.3034 & --- & --- & --- & 553,678 & 111.4 \\
+  & \GFive{} (Pro 6000) & 21.050 & 0.8448 & 0.3010 & --- & --- & --- & 551,148 & 112.3 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.95\textwidth]{fig3_pro6000_ablation.pdf}
+  \caption{\textbf{Empirical dissection across 56 RTX PRO 6000 runs and 6 Colab T4 Tier-2 validation tests.}
+  \textbf{(a)} Progressive architecture ladder on strong-occlusion \texttt{sim\_corner} (8 train / 12 test): full \SE{} ($\lambda_n=0.01$) reaches $23.66$\,dB PSNR and $62.0$\,mm Depth MAE ($-43.2\%$ vs.\ \GOne).
+  \textbf{(b)} Depth MAE normalized to RGB-only \GZero{} ($1.00\times$) across three scenes with depth references (*Coffee Room v1.5 denotes T4 Opt A run).
+  \textbf{(c)} Controlled single-factor ablations and counterfactual falsification tests ($\Delta\text{PSNR}$ relative to reference \GFive; $\dagger$ denotes T4 Tier-2 comparison). Re-admitting 590k vetoed specular conflict pixels collapses PSNR by $-1.98$\,dB.
+  \textbf{(d)} Tier-2 hypothesis testing: Opt A rescues low-overlap \texttt{coffee\_room} corroboration ($16.7\%\to 34.2\%$, $-11.0\%$ Depth MAE), whereas Opt B ($\alpha \ge 0.90$) triggers semi-transparent fog and $+89.1\%$ depth error on \texttt{sim\_corner}, leading to its formal rejection.}
+  \label{fig:ablation}
+\end{figure*}
+
+Three clear patterns emerge from Table~\ref{tab:pro6000}:
+\begin{enumerate}[leftmargin=*,itemsep=2pt,topsep=2pt]
+  \item \textbf{Dominant gains under strong occlusion (\texttt{sim\_corner}):} Raw DA3 confidence (\GTwo) actually \emph{worsens} Depth MAE ($109.1\to 143.5$\,mm) because monocular confidence is over-confident on occluded edges. Metric-only gating (\GFour) leaves unconfirmed surfaces unconstrained ($128.6$\,mm). Combining B1 tri-state routing with B2 co-evolution and multi-stride ordinal supervision (\GFive) slashes Depth MAE to \textbf{61.55\,mm ($-43.6\%$ vs.\ \GOne)} and Edge MAE to \textbf{163.08\,mm ($-26.3\%$)} while boosting PSNR by $+1.41$\,dB (reaching $23.658$\,dB and $0.8103$ SSIM at $\lambda_n=0.01$). Replacing pairwise ordinal hinges with relative gradients (\GFiveGrad) drops PSNR by $-1.00$\,dB, confirming that margin-bounded ranking outperforms scale-sensitive gradient regression on unconfirmed pixels.
+  \item \textbf{Substantial metric accuracy on \texttt{sim\_r7}:} \SE{} reduces Depth MAE from $10.49$\,mm (\GOne) to $8.06$\,mm ($-23.2\%$), and lowering $\lambda_n$ from $0.02\to 0.01$ recovers $+0.43$\,dB PSNR ($25.511$\,dB, surpassing \GOne) while maintaining $8.26$\,mm Depth MAE ($-21.3\%$).
+  \item \textbf{Honest operating boundaries on \texttt{coffee\_room} and \texttt{selfcap\_28}:} On wide-baseline \texttt{coffee\_room}, base \GFive{} achieves the highest PSNR ($17.743$\,dB) and SSIM ($0.6836$), but low baseline corroboration ($16.67\%$) leaves sensor Depth MAE higher than \GOne{} ($194.8$ vs.\ $171.2$\,mm), motivating our Tier-2 low-overlap gate below. On denser 28-view \texttt{selfcap\_28} (where $47.2\%$ of glossy tile and glass pixels trigger conflict rejection and no metric depth GT exists), \GOne{} retains a $+0.33$\,dB RGB advantage over \GFive{}, showing that aggressive conflict vetoing trades minor photometric smoothing for geometric cleanliness when view density is already high.
+\end{enumerate}
+
+\subsection{Mechanism Dissection, Counterfactuals, and Tier-2 Falsification (34 Runs)}
+To verify that every component in \SE{} is causally active rather than incidental, we conducted 28 controlled single-factor Pro 6000 ablations and 6 Colab T4 Tier-2 hypothesis tests (Fig.~\ref{fig:ablation}c--d):
+\begin{itemize}[leftmargin=*,itemsep=2pt,topsep=2pt]
+  \item \textbf{Both metric and ordinal routes are indispensable:} Halving $\lambda_m$ ($0.20\to 0.10$) degrades \texttt{sim\_corner} Depth MAE from $61.55\to 91.33$\,mm ($-0.83$\,dB PSNR), while halving $\lambda_o$ ($0.05\to 0.025$) degrades Depth MAE to $101.75$\,mm ($-0.27$\,dB). Neither branch alone suffices.
+  \item \textbf{B2 online co-evolution consistently aids appearance:} Disabling B2 ($\eta_{\max}=0$, variant \texttt{2C\_no\_B2}) lowers PSNR across \emph{all four scenes} ($-0.10$ to $-0.64$\,dB) and raises \texttt{sim\_corner} Depth MAE by $+35.9\%$ ($61.55\to 83.62$\,mm). Notably, on low-overlap \texttt{coffee\_room} without Opt A, disabling B2 lowers sensor Depth MAE ($194.8\to 163.7$\,mm) because early metric anchors are already sparse.
+  \item \textbf{Counterfactual proof of B1 conflict vetoing:} On real \texttt{selfcap\_28}, relaxing the conflict rule to admit $590,296$ previously rejected pixels at full metric weight (\texttt{2B\_ratio\_noweight}) causes PSNR to plummet by \textbf{$-1.98$\,dB} ($21.050\to 19.067$\,dB, LPIPS $0.301\to 0.318$). This directly confirms that B1's vetoed specular floor and transparent bottle regions (red in Fig.~\ref{fig:se_gate}c) correspond to genuinely harmful depth contradictions.
+  \item \textbf{Tier-2 hypothesis testing and formal falsification (T4):} To resolve low-overlap corroboration starvation and inspect top-edge streaking, we tested two candidates on Colab T4 ($\lambda_n=0.01$): \textbf{Opt A} (visibility-normalized corroboration) and \textbf{Opt B} (restricting normal smoothness to foreground opacity $\alpha \ge 0.90$). Opt A doubles \texttt{coffee\_room} corroboration from $16.67\%$ to $34.24\%$ and cuts Depth MAE from $194.8\to 173.4$\,mm ($-11.0\%$), but slightly relaxes noisy edges on already high-overlap \texttt{sim\_corner} ($48.0\%\to 60.5\%$, $-0.27$\,dB). We therefore finalize Opt A as \texttt{vis\_norm\_mode="auto"} with $\rho_{\text{floor}}=25\%$, which triggers exclusively on \texttt{coffee\_room} across all four benchmarks. Conversely, \textbf{Opt B is empirically falsified}: rendered inspection revealed top streaks on \texttt{sim\_r7} consist of opaque ($\alpha \approx 1$) Gaussians unaffected by $\alpha \ge 0.90$, while excluding semi-transparent Gaussians on \texttt{sim\_corner} induced foreground haze that dropped PSNR by \textbf{$-1.08$\,dB} and nearly doubled Depth MAE ($72.0\to 136.2$\,mm, $+89.1\%$). Opt B is permanently disabled ($\alpha_{\text{thresh}}=0.0$).
+\end{itemize}
+
+\subsection{Multi-Seed Paired Replication and Elevation Stratification (12 Runs)}
+\label{sec:multiseed}
+To separate systematic algorithmic effects from optimization stochasticity, we executed 12 matched 7,000-step runs on Colab T4 comparing uniform supervision (\GOne) against finalized \SE{} v1.5 (\GFive) across three seeds ($\{42, 123, 2026\}$) on \texttt{sim\_r7} and \texttt{coffee\_room} (total wall time $75.42$\,min). Table~\ref{tab:paired} and Fig.~\ref{fig:multiseed}a--b report paired within-seed differences (\GFive{} $-$ \GOne) with two-sided 95\% Student-$t$ intervals ($\text{df}=2$).
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Fixed-protocol multi-seed paired replication ($n=3$ seeds: 42, 123, 2026, Colab T4, 7,000 steps).} Differences are \GFive{} minus \GOne{} with two-sided 95\% Student-$t$ confidence intervals.}
+\label{tab:paired}
+\scriptsize
+\setlength{\tabcolsep}{2.6pt}
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+Scene & Metric & G1 & G5 & Diff. & Paired 95\% CI \\
+\midrule
+Sim R7 & Depth MAE (mm) & 10.36 & 8.46 & $-1.90$ & $[-2.37,\,-1.44]$ \\
+Sim R7 & Edge MAE (mm) & 39.76 & 42.39 & $+2.63$ & $[+1.22,\,+4.04]$ \\
+Sim R7 & SSIM & 0.891 & 0.864 & $-0.026$ & $[-0.039,\,-0.014]$ \\
+Sim R7 & PSNR (dB) & 25.53 & 25.36 & $-0.17$ & $[-1.36,\,+1.01]$ \\
+\midrule
+Coffee Room & Depth MAE (mm) & 173.73 & 174.00 & $+0.27$ & $[-39.77,\,+40.31]$ \\
+Coffee Room & Edge MAE (mm) & 332.15 & 330.68 & $-1.47$ & $[-28.55,\,+25.60]$ \\
+Coffee Room & SSIM & 0.672 & 0.678 & $+0.006$ & $[-0.001,\,+0.013]$ \\
+Coffee Room & PSNR (dB) & 17.55 & 17.58 & $+0.03$ & $[-0.21,\,+0.27]$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table*}[t]
+\centering
+\caption{\textbf{Elevation-stratified analysis of \texttt{sim\_r7} across all three paired seeds.} Training uses 8 low-elevation views ($0.18$\,m). Within the observed elevation manifold (in-plane low holdout views), \SE{} outperforms \GOne{} on \emph{every} metric simultaneously; aggregate Edge MAE and SSIM penalties originate exclusively from out-of-distribution elevated viewpoints observing unseen upper geometry.}
+\label{tab:stratified}
+\scriptsize
+\setlength{\tabcolsep}{7pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Holdout Stratum & PSNR (dB) $\uparrow$ [G1 / G5 ($\Delta$)] & SSIM $\uparrow$ [G1 / G5 ($\Delta$)] & Depth MAE (mm) $\downarrow$ [G1 / G5 ($\Delta$)] & Edge MAE (mm) $\downarrow$ [G1 / G5 ($\Delta$)] \\
+\midrule
+In-plane Low (6 views) & 29.69 / \textbf{30.47} ($+0.78$) & 0.949 / \textbf{0.952} ($+0.003$) & 8.40 / \textbf{6.46} ($-1.94$) & 25.55 / \textbf{25.26} ($-0.30$) \\
+Elevated Raised OOD (6 views) & \textbf{21.38} / 20.25 ($-1.13$) & \textbf{0.832} / 0.777 ($-0.056$) & 12.33 / \textbf{10.46} ($-1.87$) & \textbf{53.97} / 59.52 ($+5.56$) \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.95\textwidth]{fig4_multiseed_and_dynamics.pdf}
+  \caption{\textbf{Multi-seed paired statistical inference, elevation-regime discovery, and B2 optimization dynamics ($n=3$ seeds).}
+  \textbf{(a--b)} Paired differences (\GFive{} $-$ \GOne) with 95\% Student-$t$ intervals and open per-seed markers on \texttt{sim\_r7} and \texttt{coffee\_room} (teal: favorable CI excluding zero; crimson: unfavorable CI excluding zero; slate: CI crossing zero).
+  \textbf{(c)} Stratifying \texttt{sim\_r7} holdout views by camera elevation reveals that \SE{} improves \emph{all} metrics on in-plane low views ($+0.78$\,dB PSNR, $-1.94$\,mm Depth MAE, $-0.30$\,mm Edge MAE), whereas elevated OOD views exhibit a $-1.87$\,mm global depth gain offset by $+5.56$\,mm silhouette edge error.
+  \textbf{(d)} Measured step-by-step effective metric supervision coverage (\texttt{train\_log.csv}, mean $\pm$ SD across 3 seeds) overlaid with the B2 linear annealing ramp $\eta(t): 0\to 0.70$ (steps 2,450--4,900), illustrating gradual online prior attenuation as RGB converges.}
+  \label{fig:multiseed}
+\end{figure*}
+
+\paragraph{Aggregate paired behavior.}
+On \texttt{sim\_r7}, \SE{} reduces aggregate Depth MAE consistently across all three seeds from $10.36$ to $8.46$\,mm ($-1.90$\,mm, 95\% CI $[-2.37,-1.44]$\,mm; $-18.4\%$ relative error; Depth RMSE $-1.67$\,mm; AbsRel $-20.2\%$). Simultaneously, aggregate SSIM declines by $-0.0263$ ($[-0.0387,-0.0139]$) and Edge MAE rises by $+2.63$\,mm ($[+1.22,+4.04]$\,mm). On \texttt{coffee\_room}, auto-normalized corroboration reaches $34.24\%$, but all eight paired intervals cross zero (PSNR $+0.03$\,dB $[-0.21,+0.27]$, Depth MAE $+0.27$\,mm $[-39.77,+40.31]$), reflecting high variance against the noisy iPhone LiDAR proxy under $n=3$ seeds.
+
+\paragraph{Key discovery: elevation-manifold stratification.}
+Why does \SE{} cut global Depth MAE by $18.4\%$ on \texttt{sim\_r7} while worsening aggregate Edge MAE by $+2.63$\,mm? Stratifying the 12 holdout views into the 6 \emph{in-plane low} views ($0.18$\,m, matching the training elevation ring) versus the 6 \emph{elevated OOD} views ($0.36$\,m, looking down onto the unobserved top cap) resolves this paradox completely (Table~\ref{tab:stratified} and Fig.~\ref{fig:multiseed}c):
+\begin{itemize}[leftmargin=*,itemsep=1.5pt,topsep=2pt]
+  \item \textbf{In-plane low views ($n=6$):} \SE{} improves \emph{every single metric} across all three seeds---\textbf{$+0.78$\,dB PSNR} ($29.69\to 30.47$\,dB), \textbf{$+0.003$ SSIM} ($0.949\to 0.952$), \textbf{$-23.1\%$ Depth MAE} ($8.40\to 6.46$\,mm), and \textbf{$-0.30$\,mm Edge MAE} ($25.55\to 25.26$\,mm).
+  \item \textbf{Elevated OOD views ($n=6$):} Global Depth MAE still drops by $-15.2\%$ ($12.33\to 10.46$\,mm), yet Edge MAE worsens by $+5.56$\,mm and PSNR drops by $-1.13$\,dB.
+\end{itemize}
+Qualitative inspection with calibrated RGB L1 error maps (Fig.~\ref{fig:qualitative}) confirms this mechanism visually: on \texttt{eval\_01\_low}, \SE{} recovers cleaner ribbed geometry ($+1.44$\,dB, $-3.21$\,mm), whereas on \texttt{eval\_01\_raised}, the upper silhouette unconstrainted by any training ray fans outward into vertical streaks in both methods (and more visibly under reduced \SE{} normal smoothing). On \texttt{coffee\_room} (\texttt{frame\_00051}), \SE{} sharpens vertical blinds and cuts depth error by $-33.1$\,mm ($+0.33$\,dB). Figure~\ref{fig:multiseed}d further verifies B2's online dynamics from the raw 3-seed \texttt{train\_log.csv} trajectories: effective metric coverage steadily declines during the $35\%\text{--}70\%$ $\eta(t)$ ramp as photometric convergence takes over.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.95\textwidth]{fig5_qualitative_renders.pdf}
+  \caption{\textbf{Matched held-out novel-view comparisons with fixed ROI crops and calibrated RGB L1 error maps (seed 42, 7,000 steps).}
+  \textbf{(a)} \texttt{sim\_r7} in-plane low view (\texttt{eval\_01\_low}): \SE{} improves both appearance ($29.57\to 31.01$\,dB) and depth accuracy ($8.2\to 5.0$\,mm).
+  \textbf{(b)} \texttt{sim\_r7} elevated OOD view (\texttt{eval\_01\_raised}): global depth improves ($12.8\to 9.0$\,mm), but the top cap unobserved during low-only capture induces silhouette streaking in both methods.
+  \textbf{(c)} \texttt{coffee\_room} (\texttt{frame\_00051}): \SE{} improves both PSNR ($12.26\to 12.59$\,dB), ROI L1 error ($20.8\%\to 19.1\%$), and depth accuracy ($294.7\to 261.6$\,mm).}
+  \label{fig:qualitative}
+\end{figure*}
+
+\subsection{Dual-Carrier Embodied-NBV Planning}
+\label{sec:nbv_eval}
+The elevation stratification in \S\ref{sec:multiseed} establishes a clear physical principle: depth-prior routing excels within observed viewing manifolds, but cannot invent geometry for surfaces hidden behind elevation blind spots. Table~\ref{tab:nbv} and Fig.~\ref{fig:nbv} evaluate our reachability-constrained \NBV{} planner under a strict 16-view budget across both carriers on \texttt{sim\_corner} and \texttt{sim\_r7} (known-geometry analytical raytracing simulation).
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Dual-carrier \NBV{} evaluation under a fixed 16-view budget (CPU simulation benchmark).} \NBV{} simultaneously raises surface/top-cap recall and reduces cumulative kinematic motion cost relative to fixed sweeps.}
+\label{tab:nbv}
+\scriptsize
+\setlength{\tabcolsep}{3.1pt}
+\begin{tabular}{@{}llcccc@{}}
+\toprule
+Scene & Policy (16 views) & Surf. $\uparrow$ & Badge $\uparrow$ & Top $\uparrow$ & Cost $\downarrow$ \\
+\midrule
+\multirow{5}{*}{\texttt{sim\_corner}}
+  & Arm Fixed-16 & 92.95\% & 94.33\% & 82.33\% & 10.04 \\
+  & \textbf{Arm NBV-16 (Ours)} & \textbf{96.21\%} & \textbf{99.81\%} & \textbf{93.37\%} & \textbf{9.01} \\
+  \cmidrule(lr){2-6}
+  & Rover Low-Only-16 & 70.66\% & 90.36\% & 14.83\% & 12.17 \\
+  & Rover Dual-Height-16 & 80.81\% & 92.44\% & 43.88\% & 10.66 \\
+  & \textbf{Rover NBV-16 (Ours)} & \textbf{82.17\%} & \textbf{94.14\%} & \textbf{48.91\%} & \textbf{10.57} \\
+\midrule
+\multirow{5}{*}{\texttt{sim\_r7}}
+  & Arm Fixed-16 & 92.97\% & 94.33\% & 82.42\% & 10.04 \\
+  & \textbf{Arm NBV-16 (Ours)} & \textbf{95.77\%} & \textbf{98.30\%} & \textbf{91.77\%} & \textbf{8.77} \\
+  \cmidrule(lr){2-6}
+  & Rover Low-Only-16 & 70.80\% & 90.36\% & 15.02\% & 12.17 \\
+  & Rover Dual-Height-16 & 81.47\% & 92.44\% & 45.68\% & 10.66 \\
+  & \textbf{Rover NBV-16 (Ours)} & \textbf{82.00\%} & \textbf{94.52\%} & \textbf{49.52\%} & \textbf{9.61} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.95\textwidth]{fig6_embodied_nbv.pdf}
+  \caption{\textbf{Reachability-constrained dual-carrier \NBV{} active view planning (16-view fixed budget).}
+  \textbf{(a)} Deterministic 6-DoF arm NBV trajectory around the target exhibit colored by elevation tier ($0.18/0.36/0.56$\,m), dynamically ascending to overhead poses once lateral facets saturate.
+  \textbf{(b)} Cumulative surface recall across capture steps 1--16: NBV achieves $>88\%$ arm coverage by step 6 versus step 11 for fixed sweeps.
+  \textbf{(c)} Inter-view SfM overlap stays safely above the $25\%$ registration floor throughout exploration before naturally rising as the object approaches full coverage.
+  \textbf{(d)} Recall--motion cost Pareto frontier on \texttt{sim\_corner}: \NBV{} strictly dominates fixed schedules on both coverage and kinematic cost.}
+  \label{fig:nbv}
+\end{figure*}
+
+Across both layouts, \NBV{} achieves strict Pareto dominance over fixed trajectories (Fig.~\ref{fig:nbv}d). On \texttt{sim\_corner}, the 6-DoF arm raises overall surface recall from $92.95\%$ to \textbf{96.21\%}, near-saturates fine badge recall ($94.33\%\to \textbf{99.81\%}$), and boosts occluded top-surface recall from $82.33\%$ to \textbf{93.37\%} while cutting joint motion cost by \textbf{10.3\%} ($10.04\to 9.01$). Crucially, for the two-wheel rover, pure low-elevation capture leaves $85.2\%$ of the top surface unobserved ($14.83\%$ recall)---mirroring the exact blind spot responsible for \texttt{sim\_r7}'s OOD streaking---whereas dual-height \NBV{} triples top recall to \textbf{48.91\%} ($49.52\%$ on \texttt{sim\_r7}) while cutting driving cost from $12.17\to 10.57$ ($9.61$ on \texttt{sim\_r7}). Step-by-step deterministic trajectories (Fig.~\ref{fig:nbv}b--c) confirm that \NBV{} keeps early inter-view SfM overlap strictly inside the $[25\%,70\%]$ safety band before transitioning to dense refinement.
+
+\subsection{Real-World Handheld Capture and Cross-Hardware Deployment}
+\label{sec:systems}
+To verify end-to-end deployability outside cloud GPUs, Fig.~\ref{fig:real_systems} documents our real-world handheld specimen (\texttt{cheese\_25}: 20 train / 5 holdout views) and local laptop execution:
+\begin{itemize}[leftmargin=*,itemsep=1.5pt,topsep=2pt]
+  \item \textbf{DA3 Dense Initialization Ablation (\texttt{cheese\_25}, 400 Brush steps):} Injecting frozen \texttt{DA3-BASE} dense geometry (\texttt{A1}) lifts early holdout PSNR by \textbf{$+3.70$\,dB} ($19.73\to 23.43$\,dB, SSIM $0.8904\to 0.9207$) and cuts strong-edge MAE by $-18.2\%$ ($0.0434\to 0.0355$) relative to sparse COLMAP initialization (\texttt{A0}), with edge-filtered purification (\texttt{A2}) reaching $22.23$\,dB (Fig.~\ref{fig:real_systems}d). At 2,000 Brush steps, held-out frame \texttt{00010} cleanly reproduces fine surface pores and cast shadows (Fig.~\ref{fig:real_systems}a--b).
+  \item \textbf{Consumer Edge-GPU End-to-End Verification:} On a local NVIDIA RTX 4060 Laptop GPU (8\,GB VRAM, without \texttt{gsplat} kernel compilation), our PyTorch CUDA tile fallback (\texttt{colmap\_stereosgbm\_metric} depth + SE-Gate) completes full ingestion, 18/24 frame SfM registration, 6,000-Gaussian optimization, and \texttt{.ply}/\texttt{.glb}/\texttt{.sog} export in \textbf{37.71\,s}, achieving $17.13$\,dB mean holdout PSNR ($18.39$\,dB on view \texttt{00020}, Fig.~\ref{fig:real_systems}c) and a $91.6$\,KB compressed \texttt{.sog} file ($4.46\times$ smaller than its $408$\,KB \texttt{.ply}).
+  \item \textbf{WebGL Delivery Footprints:} Across all six repository showcase assets rendered in SuperSplat 1.43.3 (Fig.~\ref{fig:real_systems}e), compressed \texttt{.sog} packages span \textbf{0.09\,MB to 10.12\,MB} (\texttt{sim\_r7}: $0.26$\,MB; handheld \texttt{cheese\_25}: $0.45$\,MB; \texttt{coffee\_room}: $2.71$\,MB), enabling browser-native interactive inspection without desktop installs.
+\end{itemize}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.95\textwidth]{fig7_real_capture_and_platform.pdf}
+  \caption{\textbf{Real-world handheld capture validation and cross-hardware WebGL deployment footprint.}
+  \textbf{(a--b)} Held-out real photograph (\texttt{frame\_00010}) vs.\ 3DGS novel-view render (Brush 2k) of the team-captured handheld cheese specimen (20 train / 5 holdout).
+  \textbf{(c)} Local NVIDIA RTX 4060 Laptop (8\,GB) non-mock end-to-end verification triptych (GT, rendered RGB, predicted depth; $18.39$\,dB on view \texttt{00020}, $37.71$\,s total wall time).
+  \textbf{(d)} Early-step initialization ablation on \texttt{cheese\_25} (400 Brush steps): dense \texttt{DA3-BASE} injection boosts PSNR from $19.73\to 23.43$\,dB while reducing strong-edge MAE from $4.34\%$ to $3.55\%$.
+  \textbf{(e)} Measured compressed WebGL \texttt{.sog} file footprints across six deployed repository assets ($0.09\text{--}10.12$\,MB).}
+  \label{fig:real_systems}
+\end{figure*}
+
+% ── 5. Discussion and Limitations ─────────────────────────────────────────────
+\section{Discussion and Limitations}
+\label{sec:discussion}
+
+Our 74-run empirical investigation clarifies \emph{when} signed multi-view evidence routing improves sparse-view 3DGS and \emph{where} its physical limits lie.
+
+\paragraph{Operating regime of signed evidence routing.}
+\SE{} delivers its largest simultaneous geometric and photometric gains ($-43.2\%$ Depth MAE, $+1.45$\,dB PSNR on \texttt{sim\_corner}) when sparse viewpoints encounter severe foreground--background occlusions or strong prior contradictions (such as specular reflections on \texttt{selfcap\_28}, where counterfactual conflict re-admission drops PSNR by $-1.98$\,dB). Within observed elevation bands (\texttt{sim\_r7} low holdout), routing reduces both bulk depth error ($-23.1\%$) and edge error ($-0.30$\,mm) while raising PSNR ($+0.78$\,dB). Conversely, when priors are already dense and globally consistent, or when evaluation depth is measured against noisy sensor proxies (\texttt{coffee\_room} iPhone depth), paired differences shrink within run-to-run variance.
+
+\paragraph{Methodological boundaries and next-stage protocol.}
+Four boundaries constrain the scope of this internal draft and define our immediate experimental roadmap:
+\begin{enumerate}[leftmargin=*,itemsep=2pt,topsep=2pt]
+  \item \textbf{Shared vs.\ train-only registration:} While our training views and DA3 caches maintain strict zero overlap with holdout test frames, our self-captured sequences and workbench short-runs currently perform joint SfM registration prior to holdout splitting. Future public benchmarks must freeze SfM strictly on training images and localize held-out test views onto the frozen map while reporting localization failure counts.
+  \item \textbf{Matched external baselines:} Our controlled multi-seed study isolates the effect of signed routing against uniform depth (\GOne) under identical \texttt{DA3-BASE} priors and \texttt{gsplat} budgets. Re-running published sparse-view baselines (DNGaussian~\cite{li2024dngaussian}, FatesGS~\cite{huang2025fates}, VGGS~\cite{xiang2026vggs}) under identical train-only splits and matched compute budgets remains necessary for external leaderboard claims.
+  \item \textbf{Closing the \NBV{} $\leftrightarrow$ SE-Gate loop online:} Our current \NBV{} results evaluate known-geometry analytical raytracing in simulation; physical rover deployment currently operates via offline batch capture and transfer. A compelling falsifiable hypothesis for next-stage work is \emph{evidence-driven online NBV}: selecting reachable next viewpoints that specifically re-observe B1 \textsc{Unconfirmed} boundary pixels (rather than purely unseen voxels) under equal frame and travel budgets without oracle geometry.
+  \item \textbf{Statistical unit granularity:} Our 3-seed paired Student-$t$ intervals characterize fixed-scene optimizer stability ($\text{df}=2$). Establishing broad cross-scene generalization requires aggregating across $\ge 10$ independent physical scenes per acquisition condition.
+\end{enumerate}
+
+% ── 6. Conclusion ─────────────────────────────────────────────────────────────
+\section{Conclusion}
+\label{sec:conclusion}
+
+We presented \ES{}, an embodied sparse-view 3D reconstruction framework uniting training-free signed multi-view evidence routing (\SE{}) with reachability-constrained active view planning (\NBV{}). By separating benign occlusions from free-space contradictions through the sign of cross-view log-depth residuals, routing corroborated and unconfirmed pixels into metric and multi-stride ordinal losses, and adapting corroboration thresholds automatically in low-overlap rooms, \SE{} cuts depth error by up to $43.6\%$ under strong occlusion without introducing any learnable gate parameters. Furthermore, elevation-stratified multi-seed analysis proves that unobserved viewing angles impose a hard geometric ceiling on passive depth supervision---a ceiling directly addressed by our dual-carrier \NBV{} planner, which triples rover top-surface recall while reducing kinematic motion cost. Together with verified consumer-GPU execution and compact WebGL \texttt{.sog} streaming, \ES{} provides a transparent, reproducible foundation for inspectable embodied 3D spatial reconstruction.
+
+% ── Appendix ──────────────────────────────────────────────────────────────────
+\appendix
+\section{Implementation, Hyperparameters, and Provenance}
+\label{app:details}
+
+Table~\ref{tab:hyperparams} summarizes all frozen \SE{} v1.5 and \NBV{} hyperparameters directly matching the repository implementation (\texttt{src/workers/da3\_support\_maps.py}, \texttt{da3\_geometry\_losses.py}, and \texttt{embodied\_nbv.py}).
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Frozen \SE{} v1.5 and \NBV{} hyperparameters.}}
+\label{tab:hyperparams}
+\scriptsize
+\setlength{\tabcolsep}{2.4pt}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Module & Parameter & Frozen Value \\
+\midrule
+\multirow{7}{*}{B1 Gate}
+  & Agree / occ. tol. ($\tau_{\text{agr}}, \tau_{\text{occ}}$) & $0.03$ / $0.06$ \\
+  & Parallax band ($\theta_{\min}, \theta_{\max}$) & $12.0^\circ$ / $75.0^\circ$ \\
+  & Photo. temp. ($\sigma_{\text{photo}}$) & $0.10$ \\
+  & Corr. / veto ($\tau_A, \tau_C$) & $1.20$ / $0.35$ \\
+  & Weight scale ($s_w$) & $1.50$ \\
+  & Low-overlap mode / floor & \texttt{"auto"} / $0.25$ \\
+  & Vis.-norm ($V_{\min}, (A/V)_{\min}$) & $0.60$ / $0.55$ \\
+\midrule
+\multirow{6}{*}{B2 + C}
+  & Steps / geo start / densify & $7000$ / $100$ / $500\text{--}4550$ \\
+  & Weights ($\lambda_m, \lambda_o, \lambda_n$) & $0.20$ / $0.05$ / $0.01$ \\
+  & Huber $\delta_H$ / strides $s$ & $0.10$ / $\{4, 8, 16\}$ \\
+  & Contrast floor / margin cap & $0.02$ / $0.10$ \\
+  & B2 $\eta_{\max}$ / ramp / $(\sigma_I, \sigma_D)$ & $0.70$ / $35\text{--}70\%$ / $(.05,.08)$ \\
+  & Opt B opacity ($\alpha_{\text{thresh}}$) & $0.0$ (disabled) \\
+\midrule
+\multirow{3}{*}{NBV}
+  & Voxel $\Delta v$ / budget $B$ & $8$\,mm / $16$ views \\
+  & Utility $(\alpha_u,\beta_q,\gamma_o,\lambda_c)$ & $(1.0, 0.45, 0.35, 0.12)$ \\
+  & SfM overlap safety band & $[0.25, 0.70]$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Reproducibility and asset provenance.}
+All source code, training scripts, run manifests, per-seed CSV logs, and figure-generation pipelines reside at \url{https://github.com/Azure-d-source/EmbodiedSplat}. Empirical figures (Figs.~\ref{fig:se_gate}--\ref{fig:real_systems}) and LaTeX tables (Tables~\ref{tab:paired}--\ref{tab:stratified}) are generated programmatically from recorded artifacts without manual transcription, passing automated panel-alignment ($\le 1.5$\,pt), PDF glyph-floor ($\ge 5$\,pt), and zero-collision geometric verification.
+
+{\small
+\bibliographystyle{plainnat}
+\bibliography{references}
+}
+
+\end{document}

@@ -8,7 +8,6 @@ from .applications import router as applications_router
 from .auth import router as auth_router
 from .benchmarks import router as benchmarks_router
 from .health import router as health_router
-from .rover_capture import router as rover_capture_router
 from .internal_workers import router as internal_workers_router
 from .jobs import (
     artifacts_router,
@@ -17,6 +16,7 @@ from .jobs import (
     scene_jobs_router,
     workers_router,
 )
+from .rover_capture import router as rover_capture_router
 from .scenes import assets_router
 from .scenes import router as scenes_router
 from .showcase import router as showcase_router

@@ -90,14 +90,6 @@ export function ScenarioBlueprintPanel({
             进入工作台预演
             <ArrowUpRight className="h-3.5 w-3.5" />
           </button>
-          <button
-            type="button"
-            className="ap-btn-ghost"
-            onClick={() => navigate('/showcase')}
-          >
-            查看实景展品
-            <ArrowUpRight className="h-3.5 w-3.5" />
-          </button>
         </div>
       </div>
 

@@ -1,6 +1,7 @@
 ﻿[CmdletBinding()]
 param(
     [int]$Port = 8000,
+    [string]$ListenHost = "127.0.0.1",
     [int]$DevPort = 5174,
     [switch]$WithMockWorker,
     [switch]$GpuWorker,
@@ -127,15 +128,16 @@ try {
 
     Write-Host ""
     Write-Host "=================================================================" -ForegroundColor Green
-    Write-Host "  EmbodiedSplat · 境纬 MERIDIAN 平台已启动" -ForegroundColor Green
+    Write-Host "  EmbodiedSplat · 行视棱境平台已启动" -ForegroundColor Green
     Write-Host "  访问地址: $TargetUrl" -ForegroundColor Green
-    Write-Host "  行业应用: http://127.0.0.1:$Port/applications" -ForegroundColor Cyan
-    Write-Host "  空间工作台: http://127.0.0.1:$Port/studio" -ForegroundColor Cyan
+    Write-Host "  空间工作台: http://${ListenHost}:$Port/studio" -ForegroundColor Cyan
+    Write-Host "  实证实验台: http://${ListenHost}:$Port/lab" -ForegroundColor Cyan
+    Write-Host "  公开展厅:   http://${ListenHost}:$Port/showcase" -ForegroundColor Cyan
     Write-Host "  按 Ctrl+C 或关闭本窗口即可安全停止全部前后端服务" -ForegroundColor DarkGray
     Write-Host "=================================================================" -ForegroundColor Green
     Write-Host ""
 
-    & $Py -m uvicorn src.backend.main:create_app --factory --host 127.0.0.1 --port $Port
+    & $Py -m uvicorn src.backend.main:create_app --factory --host $ListenHost --port $Port
 } finally {
     if ($BrowserJob) {
         Stop-Job -Job $BrowserJob -ErrorAction SilentlyContinue

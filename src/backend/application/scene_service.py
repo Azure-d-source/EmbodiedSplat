@@ -272,16 +272,48 @@ class SceneService:
                     http_status=404,
                 )
             entry, public_scene = pair
+            source_assets = repo.list_active_assets(public_scene.scene_id)
+            copied_count = len(source_assets)
+            lineage_note = (
+                f"[克隆自公开样例 {entry.showcase_id} · 已复制 {copied_count} 帧原素材]"
+                if copied_count > 0
+                else (
+                    f"[克隆自公开样例 {entry.showcase_id}"
+                    " · 仅克隆场景壳（公开样例未附带原图，请导入新照片/MP4）]"
+                )
+            )
             cloned_title = (title_override or f"{public_scene.title}（工作台克隆）").strip()
             cloned = repo.create_scene(
                 team_id=actor.team_id,
                 creator_id=actor.user_id,
                 title=cloned_title[:160],
-                description=(
-                    f"[源自公开样例 {entry.showcase_id}] {public_scene.description}"
-                ).strip(),
-                source_kind="public_dataset",
+                description=f"{lineage_note} {public_scene.description}".strip(),
+                source_kind=public_scene.source_kind,
             )
+            for idx, src in enumerate(source_assets, start=1):
+                cloned_asset = repo.create_asset(
+                    scene_id=cloned.scene_id,
+                    uploader_id=actor.user_id,
+                    capture_id=f"clone-{src.asset_id}-{idx}",
+                    filename=src.filename,
+                    origin_kind=src.origin_kind,
+                    layout_key=src.layout_key,
+                    view_label=src.view_label,
+                    sha256=src.sha256,
+                    storage_key=src.storage_key,
+                    media_type=src.media_type,
+                    size_bytes=src.size_bytes,
+                    width=src.width,
+                    height=src.height,
+                    sim_pose_json=src.sim_pose_json,
+                )
+                repo.create_asset_upload(
+                    scene_id=cloned.scene_id,
+                    asset_id=cloned_asset.asset_id,
+                    uploader_id=actor.user_id,
+                    capture_id=cloned_asset.capture_id,
+                    view_label=cloned_asset.view_label,
+                )
             db.commit()
             return _to_scene_data(cloned)
 

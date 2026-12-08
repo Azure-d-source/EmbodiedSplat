@@ -39,7 +39,7 @@ const SE_DGS_SCENES: SeDgsSceneData[] = [
     viewsLabel: '8 训练 / 12 留出 · 仿真真值深度',
     hasDepthGt: true,
     finding:
-      'G5 族在全部 6 次独立运行中均大幅胜过 G1_uniform（+1.02~+1.72 dB）。G5 (surf=0.01) 取得全组最佳 PSNR 23.66 dB (+1.45 dB)、SSIM 0.8103、LPIPS 0.2157 及 Depth MAE 0.0620 m (-43.2%)；G5 相对同掩码相对梯度 G5_grad 领先 +1.00 dB。',
+      '首轮配置对照中，G5（表面权重 0.01）达到 23.66 dB，较 G1 高 1.45 dB，深度 MAE 从 0.1091 m 降至 0.0620 m。同掩码比较中，默认 G5 的 PSNR 比 G5_grad 高 1.00 dB。',
     rows: [
       { mode: 'G0_rgb', label: 'G0 · 仅 RGB 3DGS', psnr: 22.359, ssim: 0.7929, lpips: 0.2714, depthMae: 0.13277, edgeMae: 0.24201, gaussians: 25925, seconds: 29.3 },
       { mode: 'G1_uniform', label: 'G1 · 均匀 DA3 深度', psnr: 22.204, ssim: 0.7737, lpips: 0.2507, depthMae: 0.10911, edgeMae: 0.22131, gaussians: 26393, seconds: 32.9 },
@@ -59,7 +59,7 @@ const SE_DGS_SCENES: SeDgsSceneData[] = [
     viewsLabel: '8 训练 / 12 留出 · 仿真真值深度',
     hasDepthGt: true,
     finding:
-      'G5 默认深度 MAE 达全组最低 0.00806 m（误差仅 8 mm，比 G1 低 23.2%），但 surface=0.02 在俯视未观测顶盖产生拉丝拖累 SSIM；将 surface 调整为 0.01 后 PSNR 升至 25.511 dB（反超 G1 25.397）且深度保持 0.00826 m (-21.3%)。逐像素核验同时测得 gsplat 固有原子加方差约 ±0.17 dB。',
+      'G5 默认深度 MAE 达全组最低 0.00806 m（误差仅 8 mm，比 G1 低 23.2%），但 surface=0.02 在俯视未观测顶盖产生拉丝使 PSNR 相对 G1 下降 0.313 dB（SSIM 0.8931→0.8517）；将 surface 调整为 0.01 后 PSNR 升至 25.511 dB（高于 G1 25.397）且深度保持 0.00826 m (-21.3%)。',
     rows: [
       { mode: 'G0_rgb', label: 'G0 · 仅 RGB 3DGS', psnr: 25.304, ssim: 0.8960, lpips: 0.1302, depthMae: 0.01604, edgeMae: 0.04268, gaussians: 27774, seconds: 30.5 },
       { mode: 'G1_uniform', label: 'G1 · 均匀 DA3 深度', psnr: 25.397, ssim: 0.8931, lpips: 0.1334, depthMae: 0.01049, edgeMae: 0.04059, gaussians: 27219, seconds: 32.4 },
@@ -78,7 +78,7 @@ const SE_DGS_SCENES: SeDgsSceneData[] = [
     viewsLabel: '16 训练 / 35 留出 · iPhone 传感器参考深度',
     hasDepthGt: true,
     finding:
-      'G5 默认在真实室内稀疏场景取得全组最高 PSNR 17.743 dB (+0.13 dB vs G1) 与最高 SSIM 0.6836。启用 T4 层级 2 自适应 Opt A 后，证实率由 16.7% 翻倍至 34.2%，参考深度 MAE 由 0.1948 m 降至 0.1734 m（Opt AB 达 0.1672 m / 17.712 dB，全面优于 G1 的 0.1712 m）。',
+      'Pro 6000 首轮 G5 取得最高 PSNR 17.743 dB 与 SSIM 0.6836，但关闭 B2 (2C_no_B2) 深度误差更低 (0.16369 m)，提示大室内稀疏场景应慎重设定 B2 退火阈值。Colab T4 独立候选实跑中，Opt A 将证实率由 16.7% 升至 34.2%（Depth MAE 0.1734 m，不作跨机因果混比；参考深度来自 iPhone 传感器代理）。',
     rows: [
       { mode: 'G0_rgb', label: 'G0 · 仅 RGB 3DGS', psnr: 17.452, ssim: 0.6664, lpips: 0.3786, depthMae: 0.22357, edgeMae: 0.36247, gaussians: 1097661, seconds: 72.5 },
       { mode: 'G1_uniform', label: 'G1 · 均匀 DA3 深度', psnr: 17.616, ssim: 0.6703, lpips: 0.3649, depthMae: 0.17116, edgeMae: 0.33355, gaussians: 1088397, seconds: 75.5 },
@@ -123,7 +123,7 @@ const VISUAL_EVIDENCE = {
     title: '56 组 RTX PRO 6000 全量消融四联归因总览 (300-DPI)',
     src: '/lab-data/se-dgs/se_dgs_pro6000_full_synthesis.png',
     caption:
-      '(A) sim_corner 8 视 PSNR (+1.45 dB) 与深度 MAE (-43.2%)；(B) 多尺度序数 G5 vs 相对梯度 G5_grad；(C) 三深度场景相对 RGB-Only 误差下降；(D) 受控单因素反证实验。',
+      '(A) sim_corner 中，默认 G5 的深度 MAE 降低 43.6%，表面权重 0.01 的 G5 降低 43.2%，且 PSNR 较 G1 高 1.45 dB。(B) G5 与同掩码相对梯度对照。(C) 三场景相对纯 RGB 的深度误差。(D) 单因素对照。',
   },
   tristate: [
     {
@@ -218,7 +218,7 @@ export function SeDgsPro6000Section() {
       scene.rows.map((r) => ({
         name: r.mode.replace('_se_dgs', ' (Ours)').replace('_surf001', ' (s=0.01)'),
         PSNR: Number(r.psnr.toFixed(2)),
-        DepthMAE_cm: r.depthMae !== null ? Number((r.depthMae * 100).toFixed(2)) : 0,
+        DepthMAE_cm: r.depthMae !== null ? Number((r.depthMae * 100).toFixed(2)) : null,
       })),
     [scene],
   )
@@ -231,119 +231,88 @@ export function SeDgsPro6000Section() {
       aria-label="SE-DGS 自研视觉算法 RTX PRO 6000 实测消融模块"
       className="space-y-6 rounded-2xl border border-teal-200/80 bg-gradient-to-b from-teal-50/40 via-white to-white p-5 shadow-xs"
     >
-      {/* Header */}
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-4">
-        <div className="max-w-3xl space-y-1.5">
-          <div className="inline-flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-widest text-teal-800">
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-slate-200 pb-4">
+        <div className="space-y-1.5">
+          <div className="inline-flex items-center gap-2 font-mono text-[11px] font-semibold tracking-wider text-teal-800">
             <Sparkles className="h-3.5 w-3.5" />
-            Core Algorithmic Contribution · SE-DGS (Signed-Evidence Dual-Granularity 3DGS)
+            SE-Gate · DMOS
           </div>
-          <h2 className="text-xl font-bold tracking-tight text-slate-950">
-            自研 SE-Gate + DMOS 双粒度几何监督 · 62 组云端全量实跑消融
+          <h2 className="text-xl font-bold tracking-tight text-slate-950 sm:text-2xl">
+            SE-DGS 消融评测
           </h2>
-          <p className="text-xs leading-relaxed text-slate-600">
-            将 DA3-BASE (ICLR 2026) 严格降级为冻结上游先验，在 RTX PRO 6000 (56 组) 与 Colab T4 (6 组) 共 62 次完整 7,000 步训练下开展 G0→G5 递进消融、G5_grad 竞品对照、自适应低重叠 Opt A 及 Opt B 证伪检验。
+          <p className="text-sm leading-relaxed text-slate-600">
+            冻结 DA3-BASE 深度先验，比较不同门控策略和双粒度监督对重建质量的影响。
           </p>
         </div>
-        <div className="flex flex-wrap gap-1.5 font-mono text-[11px]">
-          <span className="rounded-md border border-teal-200 bg-teal-50 px-2.5 py-1 font-semibold text-teal-900">
-            62 / 62 Real GPU Runs (Pro 6000 + T4)
-          </span>
-          <span className="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-slate-700">
-            Recipe: se-dgs-gsplat-v1 (v1.5.0)
-          </span>
-        </div>
+        <p className="flex flex-wrap gap-x-3 gap-y-1 text-xs font-medium text-slate-600">
+          <span>RTX PRO 6000 · 56 组</span>
+          <span>T4 · 6 组</span>
+        </p>
       </div>
 
-      {/* 4 Honest Highlight Cards */}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-xl border border-slate-200 bg-white p-3.5">
-          <div className="font-mono text-[10px] uppercase tracking-wider text-teal-700">
-            强遮挡冲突场景 · sim_corner (8v)
-          </div>
-          <div className="mt-1 text-lg font-bold tabular-nums text-slate-950">
-            +1.45 dB · -43.2% MAE
-          </div>
-          <div className="mt-0.5 text-[11px] text-slate-500">
-            PSNR 22.20→23.66 dB · Depth 0.109→0.062 m，6 次独立运行全胜 G1
-          </div>
+      <dl className="grid divide-y divide-slate-200 rounded-xl bg-slate-50/80 px-4 md:grid-cols-3 md:divide-x md:divide-y-0 md:px-0">
+        <div className="py-3 md:px-4">
+          <dt className="text-xs font-semibold text-teal-800">序数监督与相对梯度</dt>
+          <dd className="mt-1 text-sm leading-relaxed text-slate-700">
+            同掩码下，G5 在 4 个场景中的 3 个取得更高 PSNR。
+          </dd>
         </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-3.5">
-          <div className="font-mono text-[10px] uppercase tracking-wider text-indigo-700">
-            序数排序 vs 相对梯度 (对标 2026 竞品)
-          </div>
-          <div className="mt-1 text-lg font-bold tabular-nums text-slate-950">
-            3 / 4 场景稳定胜出
-          </div>
-          <div className="mt-0.5 text-[11px] text-slate-500">
-            G5 相对同掩码 G5_grad：Corner +1.00 dB · 自采 +0.47 dB · 室内 +0.16 dB
-          </div>
+        <div className="py-3 md:px-4">
+          <dt className="text-xs font-semibold text-teal-800">冲突像素放行</dt>
+          <dd className="mt-1 text-sm leading-relaxed text-slate-700">
+            自采 28 视场景放行冲突像素后，PSNR 比默认 G5 低 1.98 dB。
+          </dd>
         </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-3.5">
-          <div className="font-mono text-[10px] uppercase tracking-wider text-amber-700">
-            单因素反证闭环 (2B / 2C)
-          </div>
-          <div className="mt-1 text-lg font-bold tabular-nums text-slate-950">
-            -1.98 dB · 4/4 B2 有效
-          </div>
-          <div className="mt-0.5 text-[11px] text-slate-500">
-            放行 59 万反光冲突像素 PSNR 骤降 1.98 dB；关闭 B2 四场景 PSNR 全降
-          </div>
+        <div className="py-3 md:px-4">
+          <dt className="text-xs font-semibold text-teal-800">默认配置的适用边界</dt>
+          <dd className="mt-1 text-sm leading-relaxed text-slate-700">
+            相对 G1，默认 G5 在自采 28 视和 R7 首轮分别低 0.33 和 0.31 dB。
+          </dd>
         </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-3.5">
-          <div className="font-mono text-[10px] uppercase tracking-wider text-slate-600">
-            诚实边界与方差核验
-          </div>
-          <div className="mt-1 text-lg font-bold tabular-nums text-slate-950">
-            ±0.17 dB CUDA 方差
-          </div>
-          <div className="mt-0.5 text-[11px] text-slate-500">
-            逐像素零差异复跑测得原子加方差；较密 28 视环拍下 G1 仍是强 RGB 基线
-          </div>
-        </div>
-      </div>
+      </dl>
 
       {/* Interactive Scene Switcher + Table + Chart */}
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-3">
-            <div className="flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-950">
               <Layers className="h-3.5 w-3.5 text-teal-700" />
-              {tableScope === 'main'
-                ? 'Table 2 · SE-DGS 主消融与 T4 扩展 (RTX PRO 6000 + T4, 7,000 Steps)'
-                : 'Table 3 · 机制拆解与单因素反证实验 (28 组 Pro 6000 受控消融)'}
-            </div>
+              实验数据
+            </h3>
             <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100/80 p-0.5 text-[11px] font-medium">
               <button
                 type="button"
                 onClick={() => setTableScope('main')}
+                aria-pressed={tableScope === 'main'}
                 className={`rounded-md px-2.5 py-1 transition ${
                   tableScope === 'main'
                     ? 'bg-white text-slate-950 shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                主消融矩阵
+                主消融
               </button>
               <button
                 type="button"
                 onClick={() => setTableScope('single')}
+                aria-pressed={tableScope === 'single'}
                 className={`rounded-md px-2.5 py-1 transition ${
                   tableScope === 'single'
                     ? 'bg-white text-slate-950 shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                28 组单因素拆解
+                单因素对照
               </button>
             </div>
           </div>
-          <div className="flex flex-wrap gap-1.5 text-xs">
+          {tableScope === 'main' && <div className="flex flex-wrap gap-1.5 text-xs">
             {SE_DGS_SCENES.map((s) => (
               <button
                 key={s.id}
                 type="button"
                 onClick={() => setActiveSceneId(s.id)}
+                aria-pressed={activeSceneId === s.id}
                 className={`rounded-lg border px-2.5 py-1 font-medium transition ${
                   activeSceneId === s.id
                     ? 'border-teal-700 bg-teal-800 text-white'
@@ -353,14 +322,20 @@ export function SeDgsPro6000Section() {
                 {s.id === 'selfcap_dual_height_28' ? '自采双高度 28v' : s.id}
               </button>
             ))}
-          </div>
+          </div>}
         </div>
 
         <div className="rounded-xl border border-slate-200 bg-white p-4">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 className="text-sm font-bold text-slate-950">{scene.title}</h3>
-              <p className="font-mono text-[11px] text-slate-500">{scene.viewsLabel}</p>
+              <h4 className="text-sm font-bold text-slate-950">
+                {tableScope === 'main' ? scene.title : '单因素对照明细'}
+              </h4>
+              <p className="mt-1 text-xs text-slate-600">
+                {tableScope === 'main'
+                  ? `${scene.viewsLabel} · 每组 7,000 步`
+                  : '表中列出 21 条明细，完整 28 组见实验总览。'}
+              </p>
             </div>
           </div>
 
@@ -498,23 +473,24 @@ export function SeDgsPro6000Section() {
       {/* Real Visual Evidence Gallery */}
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+          <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-950">
             <Eye className="h-3.5 w-3.5 text-teal-700" />
-            Fig. 3 · Real SE-Gate Tri-State Heatmaps &amp; Pro 6000 Holdout Montages
-          </div>
-          <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100/80 p-0.5 text-xs font-medium">
+            定性图版
+          </h3>
+          <div className="flex flex-wrap rounded-lg border border-slate-200 bg-slate-100/80 p-0.5 text-xs font-medium">
             {(
               [
-                ['synthesis', '56 组四联总览图'],
-                ['tier2', 'T4 层级 2 (Opt A/B)'],
-                ['tristate', 'SE-Gate 三态热图'],
-                ['montage', '真实留出蒙太奇'],
+                ['synthesis', '消融总览'],
+                ['tier2', 'T4 候选对照'],
+                ['tristate', '三态门控'],
+                ['montage', '留出渲染'],
               ] as const
             ).map(([key, label]) => (
               <button
                 key={key}
                 type="button"
                 onClick={() => setVisualTab(key)}
+                aria-pressed={visualTab === key}
                 className={`rounded-md px-3 py-1 transition ${
                   visualTab === key
                     ? 'bg-white text-slate-950 shadow-xs'
@@ -529,7 +505,7 @@ export function SeDgsPro6000Section() {
 
         <div className="rounded-xl border border-slate-200 bg-white p-4">
           {visualTab === 'tier2' && (
-            <div className="space-y-2.5">
+            <figure className="space-y-2.5">
               <div className="text-xs font-semibold text-slate-900">{VISUAL_EVIDENCE.tier2.title}</div>
               <img
                 src={VISUAL_EVIDENCE.tier2.src}
@@ -537,12 +513,12 @@ export function SeDgsPro6000Section() {
                 className="w-full rounded-lg border border-slate-200 object-contain"
                 loading="lazy"
               />
-              <p className="text-[11px] leading-relaxed text-slate-600">{VISUAL_EVIDENCE.tier2.caption}</p>
-            </div>
+              <figcaption className="text-xs leading-relaxed text-slate-700">{VISUAL_EVIDENCE.tier2.caption}</figcaption>
+            </figure>
           )}
 
           {visualTab === 'synthesis' && (
-            <div className="space-y-2.5">
+            <figure className="space-y-2.5">
               <div className="text-xs font-semibold text-slate-900">{VISUAL_EVIDENCE.synthesis.title}</div>
               <img
                 src={VISUAL_EVIDENCE.synthesis.src}
@@ -550,8 +526,8 @@ export function SeDgsPro6000Section() {
                 className="w-full rounded-lg border border-slate-200 object-contain"
                 loading="lazy"
               />
-              <p className="text-[11px] leading-relaxed text-slate-600">{VISUAL_EVIDENCE.synthesis.caption}</p>
-            </div>
+              <figcaption className="text-xs leading-relaxed text-slate-700">{VISUAL_EVIDENCE.synthesis.caption}</figcaption>
+            </figure>
           )}
 
           {visualTab === 'tristate' && (
@@ -563,6 +539,7 @@ export function SeDgsPro6000Section() {
                       key={item.id}
                       type="button"
                       onClick={() => setSubTriId(item.id)}
+                      aria-pressed={subTriId === item.id}
                       className={`rounded-md border px-2.5 py-1 transition ${
                         subTriId === item.id
                           ? 'border-teal-700 bg-teal-50 font-semibold text-teal-900'
@@ -573,25 +550,27 @@ export function SeDgsPro6000Section() {
                     </button>
                   ))}
                 </div>
-                <div className="flex items-center gap-3 font-mono text-[11px]">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-700">
                   <span className="inline-flex items-center gap-1">
-                    <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" /> 绿=度量一致
+                    <span className="h-2 w-2 rounded-full bg-emerald-500" /> 证实 · 度量
                   </span>
                   <span className="inline-flex items-center gap-1">
-                    <span className="h-2.5 w-2.5 rounded-full bg-amber-400" /> 黄=遮挡转序数
+                    <span className="h-2 w-2 rounded-full bg-amber-400" /> 未确认 · 序数
                   </span>
                   <span className="inline-flex items-center gap-1">
-                    <span className="h-2.5 w-2.5 rounded-full bg-rose-500" /> 红=穿模屏蔽
+                    <span className="h-2 w-2 rounded-full bg-rose-500" /> 拒绝 · 排除
                   </span>
                 </div>
               </div>
-              <img
-                src={activeTri.src}
-                alt={activeTri.label}
-                className="w-full rounded-lg border border-slate-200 object-contain"
-                loading="lazy"
-              />
-              <p className="text-[11px] leading-relaxed text-slate-600">{activeTri.caption}</p>
+              <figure className="space-y-2">
+                <img
+                  src={activeTri.src}
+                  alt={activeTri.label}
+                  className="w-full rounded-lg border border-slate-200 object-contain"
+                  loading="lazy"
+                />
+                <figcaption className="text-xs leading-relaxed text-slate-700">{activeTri.caption}</figcaption>
+              </figure>
             </div>
           )}
 
@@ -603,6 +582,7 @@ export function SeDgsPro6000Section() {
                     key={item.id}
                     type="button"
                     onClick={() => setSubMonId(item.id as 'sim_r7' | 'selfcap28')}
+                    aria-pressed={subMonId === item.id}
                     className={`rounded-md border px-2.5 py-1 transition ${
                       subMonId === item.id
                         ? 'border-teal-700 bg-teal-50 font-semibold text-teal-900'
@@ -613,13 +593,15 @@ export function SeDgsPro6000Section() {
                   </button>
                 ))}
               </div>
-              <img
-                src={activeMon.src}
-                alt={activeMon.label}
-                className="w-full rounded-lg border border-slate-200 object-contain"
-                loading="lazy"
-              />
-              <p className="text-[11px] leading-relaxed text-slate-600">{activeMon.caption}</p>
+              <figure className="space-y-2">
+                <img
+                  src={activeMon.src}
+                  alt={activeMon.label}
+                  className="w-full rounded-lg border border-slate-200 object-contain"
+                  loading="lazy"
+                />
+                <figcaption className="text-xs leading-relaxed text-slate-700">{activeMon.caption}</figcaption>
+              </figure>
             </div>
           )}
         </div>

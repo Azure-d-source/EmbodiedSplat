@@ -14,18 +14,55 @@ if (isMistBg) {
 const r7Controls = document.getElementById('r7-controls')
 let viewer
 let disposed = false
+let settled = false
 
-function report(status) {
+function report(status, reason) {
   stage.dataset.status = status
   window.parent.postMessage(
-    { type: 'orbitforge:splat', status },
+    reason ? { type: 'orbitforge:splat', status, reason } : { type: 'orbitforge:splat', status },
     location.origin,
   )
 }
 
+function fail(error) {
+  if (disposed || settled) return
+  settled = true
+  removeRuntimeListeners()
+  const message =
+    error instanceof Error
+      ? error.message
+      : typeof error === 'string'
+        ? error
+        : 'SuperSplat could not initialize'
+  console.error('SuperSplat could not initialize', error)
+  report('error', message)
+}
+
+function onWindowError(event) {
+  fail(event?.error ?? event?.message ?? 'Runtime error')
+}
+
+function onUnhandledRejection(event) {
+  fail(event?.reason ?? 'Unhandled promise rejection')
+}
+
+function removeRuntimeListeners() {
+  removeEventListener('error', onWindowError)
+  removeEventListener('unhandledrejection', onUnhandledRejection)
+}
+
+addEventListener('error', onWindowError)
+addEventListener('unhandledrejection', onUnhandledRejection)
+
 function dispose() {
   disposed = true
-  viewer?.destroy()
+  settled = true
+  removeRuntimeListeners()
+  try {
+    viewer?.destroy()
+  } catch {
+    // Ignore teardown errors on already-aborted contexts.
+  }
 }
 
 r7Controls?.querySelector('button')?.addEventListener('click', () => viewer?.resetCamera())
@@ -53,6 +90,9 @@ addEventListener('message', (event) => {
 })
 
 async function readCamera() {
+  if (content.pathname.startsWith('/applications/assets/')) {
+    return null
+  }
   try {
     const response = await fetch(new URL('manifest.json', content))
     if (!response.ok) return null
@@ -77,7 +117,7 @@ async function readCamera() {
   return null
 }
 
-const isShowcaseMedia = /^\/(showcase-media|self-capture)\/.+\.(sog|ply)$/.test(content.pathname)
+const isShowcaseMedia = /^\/(showcase-media|self-capture|applications\/assets)\/.+\.(sog|ply)$/.test(content.pathname)
 const isLegacyArtifact = /^\/api\/artifacts\/[\w-]+\/scene\.(sog|ply)$/.test(content.pathname)
 const isV1Artifact = /^\/api\/v1\/artifacts\/[\w-]+\/download(?:\/[^/]+\.(sog|ply))?$/.test(
   content.pathname,
@@ -110,13 +150,15 @@ try {
       settings,
       contentUrl: content.href,
       contents: Promise.resolve(response),
-      renderer: query.has('webgl') ? 'webgl' : 'webgpu',
+      renderer: query.has('webgpu') ? 'webgpu' : 'webgl',
       lang: 'zh-CN',
       ui: !isR7Exhibit && !query.has('clean'),
       noanim: true,
     })
     function showScene() {
-      if (disposed) return
+      if (disposed || settled) return
+      settled = true
+      removeRuntimeListeners()
       if (camera) viewer.resetCamera()
       else viewer.frameScene()
       if (isR7Exhibit && r7Controls) r7Controls.hidden = false
@@ -127,6 +169,5 @@ try {
     else viewer.events.once('loaded:changed', showScene)
   }
 } catch (error) {
-  console.error('SuperSplat could not initialize', error)
-  if (!disposed) report('error')
+  fail(error)
 }

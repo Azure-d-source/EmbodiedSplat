@@ -16,9 +16,9 @@ const REAL_SPLIT_PRESETS: SplitPreset[] = [
   {
     id: 'r7-nbv-curtain',
     label: 'Embodied-NBV 24v vs 前视 9v (真实渲染)',
-    caption: 'R7 样件 172.5° 留出背面视角实测对比：主动环拍 24 机位彻底消除了前视 9 机位的背面坍塌与拉丝',
-    leftLabel: '前视 9 机位基线 · 13.24 dB',
-    rightLabel: 'Embodied-NBV 24 机位 · 30.43 dB',
+    caption: 'R7 样件 172.5° 背面留出视角。24 机位环拍覆盖了背面，重建可辨认 R7 标牌。',
+    leftLabel: '前视 9 机位 · 13.24 dB',
+    rightLabel: '环拍 24 机位 · 30.43 dB',
     deltaSummary: '+17.19 dB PSNR',
     leftImageUrl: '/showcase-media/r7/comparison-front.webp',
     rightImageUrl: '/showcase-media/r7/comparison-orbit.webp',
@@ -99,23 +99,20 @@ export function LiveBenchmarkPanel() {
 
   return (
     <div className="space-y-6">
-      {/* Real Render Split Curtain */}
-      <SplitSliderDiff
-        leftLabel="前视 9 机位"
-        rightLabel="Embodied-NBV 24 机位"
-        title="真实留出渲染图滑杆精比（非示意图）"
-        presets={REAL_SPLIT_PRESETS}
-      />
+      <div id="lab-nbv-comparison">
+        <SplitSliderDiff
+          leftLabel="前视 9 机位"
+          rightLabel="Embodied-NBV 24 机位"
+          title="R7 留出视角渲染对照"
+          presets={REAL_SPLIT_PRESETS}
+          frameSize={{ width: 480, height: 360 }}
+        />
+      </div>
 
       {/* Backend Public Benchmarks (/api/v1/showcase/benchmarks) */}
       <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3 text-slate-900">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <div className="font-mono text-[10.5px] uppercase tracking-wider text-teal-700">
-              LIVE BACKEND API · /api/v1/showcase/benchmarks
-            </div>
-            <h3 className="text-base font-bold">后端数据库公开基线与 SE-DGS v1.5 实测登记表</h3>
-          </div>
+          <h3 className="text-base font-bold">公开基准与 SE-DGS 实测</h3>
           <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 font-mono text-[11px] text-slate-600">
             {publicBenchmarks.length} 条记录
           </span>
@@ -164,12 +161,7 @@ export function LiveBenchmarkPanel() {
       {/* Live Team Evaluation Reports (/api/v1/benchmarks/*) */}
       <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3 text-slate-900">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <div className="font-mono text-[10.5px] uppercase tracking-wider text-indigo-700">
-              LIVE EVALUATION REPORTS · /api/v1/benchmarks/compare
-            </div>
-            <h3 className="text-base font-bold">团队工作台实跑留出评测对比与导出</h3>
-          </div>
+          <h3 className="text-base font-bold">团队作业留出评测</h3>
           {!user ? (
             <button
               type="button"

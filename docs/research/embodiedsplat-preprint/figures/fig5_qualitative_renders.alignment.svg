@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="518.7401574803149pt" height="363.59999999999997pt" viewBox="0 0 518.7401574803149 363.59999999999997">
+<rect width="100%" height="100%" fill="white"/>
+<rect x="23.343" y="29.088" width="84.966" height="93.014" fill="none" stroke="#2c7bb6" stroke-width="1.2"/>
+<text x="25.343" y="39.088" font-family="Arial, sans-serif" font-size="8" fill="#2c7bb6">r0c0</text>
+<rect x="112.983" y="29.088" width="84.966" height="93.014" fill="none" stroke="#2c7bb6" stroke-width="1.2"/>
+<text x="114.983" y="39.088" font-family="Arial, sans-serif" font-size="8" fill="#2c7bb6">r0c1</text>
+<rect x="202.622" y="29.088" width="84.966" height="93.014" fill="none" stroke="#2c7bb6" stroke-width="1.2"/>
+<text x="204.622" y="39.088" font-family="Arial, sans-serif" font-size="8" fill="#2c7bb6">r0c2</text>
+<rect x="292.261" y="29.088" width="84.966" height="93.014" fill="none" stroke="#2c7bb6" stroke-width="1.2"/>
+<text x="294.261" y="39.088" font-family="Arial, sans-serif" font-size="8" fill="#2c7bb6">r0c3</text>
+<rect x="381.900" y="29.088" width="84.966" height="93.014" fill="none" stroke="#2c7bb6" stroke-width="1.2"/>
+<text x="383.900" y="39.088" font-family="Arial, sans-serif" font-size="8" fill="#2c7bb6">r0c4</text>
+<rect x="23.343" y="142.565" width="84.966" height="93.014" fill="none" stroke="#2c7bb6" stroke-width="1.2"/>
+<text x="25.343" y="152.565" font-family="Arial, sans-serif" font-size="8" fill="#2c7bb6">r1c0</text>
+<rect x="112.983" y="142.565" width="84.966" height="93.014" fill="none" stroke="#2c7bb6" stroke-width="1.2"/>
+<text x="114.983" y="152.565" font-family="Arial, sans-serif" font-size="8" fill="#2c7bb6">r1c1</text>
+<rect x="202.622" y="142.565" width="84.966" height="93.014" fill="none" stroke="#2c7bb6" stroke-width="1.2"/>
+<text x="204.622" y="152.565" font-family="Arial, sans-serif" font-size="8" fill="#2c7bb6">r1c2</text>
+<rect x="292.261" y="142.565" width="84.966" height="93.014" fill="none" stroke="#2c7bb6" stroke-width="1.2"/>
+<text x="294.261" y="152.565" font-family="Arial, sans-serif" font-size="8" fill="#2c7bb6">r1c3</text>
+<rect x="381.900" y="142.565" width="84.966" height="93.014" fill="none" stroke="#2c7bb6" stroke-width="1.2"/>
+<text x="383.900" y="152.565" font-family="Arial, sans-serif" font-size="8" fill="#2c7bb6">r1c4</text>
+<rect x="23.343" y="256.042" width="84.966" height="93.014" fill="none" stroke="#2c7bb6" stroke-width="1.2"/>
+<text x="25.343" y="266.042" font-family="Arial, sans-serif" font-size="8" fill="#2c7bb6">r2c0</text>
+<rect x="112.983" y="256.042" width="84.966" height="93.014" fill="none" stroke="#2c7bb6" stroke-width="1.2"/>
+<text x="114.983" y="266.042" font-family="Arial, sans-serif" font-size="8" fill="#2c7bb6">r2c1</text>
+<rect x="202.622" y="256.042" width="84.966" height="93.014" fill="none" stroke="#2c7bb6" stroke-width="1.2"/>
+<text x="204.622" y="266.042" font-family="Arial, sans-serif" font-size="8" fill="#2c7bb6">r2c2</text>
+<rect x="292.261" y="256.042" width="84.966" height="93.014" fill="none" stroke="#2c7bb6" stroke-width="1.2"/>
+<text x="294.261" y="266.042" font-family="Arial, sans-serif" font-size="8" fill="#2c7bb6">r2c3</text>
+<rect x="381.900" y="256.042" width="84.966" height="93.014" fill="none" stroke="#2c7bb6" stroke-width="1.2"/>
+<text x="383.900" y="266.042" font-family="Arial, sans-serif" font-size="8" fill="#2c7bb6">r2c4</text>
+<text x="4" y="358.600" font-family="Arial, sans-serif" font-size="7" fill="#333">PASS: 0 fail, 0 warn</text>
+</svg>

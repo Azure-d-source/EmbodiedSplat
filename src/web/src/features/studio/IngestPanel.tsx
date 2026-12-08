@@ -5,7 +5,15 @@ import { formatApiError, jobsApi, scenesApi } from '../../services/api/client'
 import type { VideoImport } from '../../services/api/client'
 import { useInvalidateScene, useSceneVideos } from '../../services/api/hooks'
 
-export function IngestPanel({ sceneId, disabled }: { sceneId: string; disabled: boolean }) {
+export function IngestPanel({
+  sceneId,
+  disabled,
+  assetCount = 0,
+}: {
+  sceneId: string
+  disabled: boolean
+  assetCount?: number
+}) {
   const invalidate = useInvalidateScene(sceneId)
   const { data: videos = [] } = useSceneVideos(sceneId)
 
@@ -142,19 +150,48 @@ export function IngestPanel({ sceneId, disabled }: { sceneId: string; disabled: 
     }
   }
 
+  const readinessPct = Math.min(100, Math.round((assetCount / 8) * 100))
+  const readinessTone =
+    assetCount >= 8
+      ? 'border-emerald-400/35 bg-emerald-500/10 text-emerald-300'
+      : assetCount >= 3
+        ? 'border-sky-400/35 bg-sky-500/10 text-sky-300'
+        : 'border-amber-400/35 bg-amber-500/10 text-amber-300'
+  const readinessMsg =
+    assetCount >= 8
+      ? `已采集 ${assetCount} 帧 · 达到推荐视角密度，可前往「② 冻结」`
+      : assetCount >= 3
+        ? `已采集 ${assetCount} 帧 · 满足最低 3 帧门槛（建议 ≥ 8 帧提升 SfM 重叠）`
+        : `当前 ${assetCount} 帧 · 至少需 3 帧才可启动 SfM 注册`
+
   return (
     <div className="space-y-3.5 text-xs text-[var(--st-ink)]">
+      {/* Ingest Readiness Check (P1-06) */}
+      <div className={`rounded-xl border p-2.5 space-y-1.5 ${readinessTone}`}>
+        <div className="flex items-center justify-between font-mono text-[10px]">
+          <span>采集就绪体检 · INGEST READINESS</span>
+          <span>{assetCount} / 8 帧</span>
+        </div>
+        <div className="h-1.5 w-full overflow-hidden rounded-full bg-black/25">
+          <div
+            className="h-full rounded-full bg-current transition-all duration-300"
+            style={{ width: `${readinessPct}%` }}
+          />
+        </div>
+        <div className="text-[10.5px] opacity-90">{readinessMsg}</div>
+      </div>
+
       {/* 0. One-Click Real Self-Capture Sample Pack for Live SE-DGS Run */}
       <div className="st-card space-y-2 border-[var(--st-accent)]/35 bg-[var(--st-accent-soft)] p-3">
         <div className="flex items-center justify-between">
           <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--st-accent-ink)]">
             <Sparkles className="h-3.5 w-3.5" />
-            实跑演示一键导入（8 帧团队真实拍摄）
+            一键载入 8 帧团队手持样例
           </span>
-          <span className="font-mono text-[9.5px] text-[var(--st-sub)]">REAL RGB</span>
+          <span className="font-mono text-[9.5px] text-[var(--st-sub)]">HANDHELD RGB</span>
         </div>
         <p className="text-[10.5px] leading-relaxed text-[var(--st-sub)]">
-          直接向当前场景上传 8 张团队实拍原图，随后冻结批次并提交 <code className="font-mono">se-dgs-gsplat-v1</code>，即可在本地 RTX 4060 上完整实跑 COLMAP → DA3 → SE-Gate → SE-DGS → SOG 闭环。
+          向当前场景上传 8 张团队手持实拍原图（非实车现场），冻结批次后提交 <code className="font-mono">se-dgs-gsplat-v1</code>，即可在本机 NVIDIA RTX 4060 实跑 PyCOLMAP → 深度先验 → B1 SE-Gate → CUDA 3DGS → SOG 闭环。
         </p>
         <button
           type="button"

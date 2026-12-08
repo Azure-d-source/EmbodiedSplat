@@ -189,10 +189,19 @@ class SEDGSAdapter:
         )
 
         metrics = dict(manifest.get("metrics") or {})
+        colmap_info = manifest.get("colmap") or {}
+        metrics["requested_steps"] = requested_steps
         metrics["steps"] = effective_steps
+        metrics["is_degraded"] = 1 if effective_steps < requested_steps else 0
+        metrics["is_mock"] = 0
         metrics["engine"] = self.engine_key
         metrics["prior_source"] = str(manifest.get("prior_source", ""))
         metrics["rasterizer_backend"] = str(manifest.get("rasterizer_backend", ""))
+        metrics["input_count"] = len(job_input.input_paths)
+        metrics["registered_count"] = int(colmap_info.get("registered_images") or 0)
+        metrics["elapsed_sec"] = round(
+            float(manifest.get("total_seconds", time.perf_counter() - started)), 2
+        )
 
         return EngineExecutionResult(
             artifacts=_collect_se_dgs_artifacts(job_input.output_dir),

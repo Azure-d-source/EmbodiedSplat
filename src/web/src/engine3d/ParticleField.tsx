@@ -187,116 +187,167 @@ const frag = /* glsl */ `
 `
 
 /**
- * Sculpted DA3 volumetric depth-field relief + nested architectural harmonic core.
- * Much richer 3D structure and realism than a flat spiral.
+ * Flagship Stage-01 Sculpture: Parametric Trefoil Möbius Ribbon Lattice + Geodesic Crystal Core.
+ * Structured along crisp Frenet-Serret curves and wireframe edges so every fold, ridge,
+ * and interlocking loop has unmistakable architectural silhouette & museum-grade 3D depth.
  */
 function buildDepthField(n: number) {
   const pos = new Float32Array(n * 3)
   const kind = new Float32Array(n)
+
+  // Helper: evaluate (2,3) torus-trefoil centerline at angle t
+  const knotAt = (t: number) => {
+    const x = (Math.sin(t) + 2.0 * Math.sin(2.0 * t)) * 0.42
+    const y = Math.sin(3.0 * t) * 0.38
+    const z = (Math.cos(t) - 2.0 * Math.cos(2.0 * t)) * 0.42
+    return new THREE.Vector3(x, y, z)
+  }
+
+  // Extract crisp wireframe edges from a geodesic icosahedron core
+  const ico = new THREE.IcosahedronGeometry(0.44, 1)
+  const wire = new THREE.EdgesGeometry(ico, 1)
+  const edgeAttr = wire.attributes.position
+  const edgeCount = Math.floor(edgeAttr.count / 2)
+
+  const ribbonCount = Math.floor(n * 0.68)
+  const coreCount = Math.floor(n * 0.88)
+
+  const tmpNext = new THREE.Vector3()
+  const tangent = new THREE.Vector3()
+  const normal = new THREE.Vector3()
+  const binormal = new THREE.Vector3()
+  const upVec = new THREE.Vector3(0, 1, 0)
+
   for (let i = 0; i < n; i++) {
-    const k = Math.random()
-    if (k < 0.48) {
-      // Sculpted 3-arm topographic light-field canopy with real depth relief
-      const r = 0.72 + Math.pow(Math.random(), 0.68) * 2.45
-      const arm = Math.floor(Math.random() * 3)
-      const th = Math.random() * Math.PI * 2
-      const a = th + arm * 2.094 + r * 0.78
-      const waveY = Math.sin(r * 2.45) * 0.22 * Math.cos(a * 2.0) + Math.cos(r * 1.4) * 0.12
-      const spread = 0.28 * (0.45 + r * 0.22)
-      pos[i * 3] = Math.cos(a) * r + (Math.random() - 0.5) * spread
-      pos[i * 3 + 1] = waveY + (Math.random() - 0.5) * 0.16
-      pos[i * 3 + 2] = Math.sin(a) * r + (Math.random() - 0.5) * spread
-      kind[i] = 0.35 + 0.35 * Math.sin(r * 1.8)
-    } else if (k < 0.84) {
-      // Sculpted central 3D architectural harmonic volume (multi-shell volumetric core)
-      const u = Math.random() * Math.PI * 2
-      const v = Math.acos(2 * Math.random() - 1)
-      const shell = Math.random() < 0.65 ? 0.86 : 0.56
-      const sculpt = 1.0 + 0.18 * Math.sin(3 * v) * Math.cos(3 * u) + 0.1 * Math.cos(4 * v)
-      const r = shell * sculpt + (Math.random() - 0.5) * 0.04
-      pos[i * 3] = r * Math.sin(v) * Math.cos(u) * 1.18
-      pos[i * 3 + 1] = r * Math.cos(v) * 0.84 + 0.08
-      pos[i * 3 + 2] = r * Math.sin(v) * Math.sin(u) * 1.18
-      kind[i] = 0.72 + Math.random() * 0.26
+    if (i < ribbonCount) {
+      // Structured longitudinal rails + cross-ribs along the 3D trefoil ribbon
+      const isRail = i % 5 < 3
+      const t = isRail
+        ? ((i / ribbonCount) * Math.PI * 2 * 13.0) % (Math.PI * 2)
+        : (Math.floor((i / ribbonCount) * 180) / 180) * Math.PI * 2
+      const p0 = knotAt(t)
+      tmpNext.copy(knotAt(t + 0.004))
+      tangent.subVectors(tmpNext, p0).normalize()
+      normal.crossVectors(tangent, upVec)
+      if (normal.lengthSq() < 1e-4) normal.set(1, 0, 0)
+      normal.normalize()
+      binormal.crossVectors(tangent, normal).normalize()
+
+      // Ribbon width coordinate s in [-1, 1]; emphasize crisp outer edges + inner lattice
+      const railLane = isRail ? ((i % 7) / 3 - 1.0) : (Math.random() * 2 - 1)
+      const twist = t * 1.5
+      const width = 0.24
+      const thickness = (Math.random() - 0.5) * 0.018
+      const dirX = Math.cos(twist) * normal.x + Math.sin(twist) * binormal.x
+      const dirY = Math.cos(twist) * normal.y + Math.sin(twist) * binormal.y
+      const dirZ = Math.cos(twist) * normal.z + Math.sin(twist) * binormal.z
+
+      pos[i * 3] = p0.x + dirX * railLane * width + binormal.x * thickness
+      pos[i * 3 + 1] = p0.y + dirY * railLane * width + binormal.y * thickness + 0.08
+      pos[i * 3 + 2] = p0.z + dirZ * railLane * width + binormal.z * thickness
+      // Edge rails glow slightly warmer/brighter
+      kind[i] = Math.abs(railLane) > 0.78 ? 0.92 : 0.42 + 0.35 * Math.abs(railLane)
+    } else if (i < coreCount && edgeCount > 0) {
+      // Geodesic polyhedral crystal heart suspended inside the trefoil
+      const e = i % edgeCount
+      const u = Math.random()
+      const ax = edgeAttr.getX(e * 2)
+      const ay = edgeAttr.getY(e * 2)
+      const az = edgeAttr.getZ(e * 2)
+      const bx = edgeAttr.getX(e * 2 + 1)
+      const by = edgeAttr.getY(e * 2 + 1)
+      const bz = edgeAttr.getZ(e * 2 + 1)
+      const j = (Math.random() - 0.5) * 0.008
+      pos[i * 3] = ax + (bx - ax) * u + j
+      pos[i * 3 + 1] = ay + (by - ay) * u + 0.08 + j
+      pos[i * 3 + 2] = az + (bz - az) * u + j
+      kind[i] = 0.95
     } else {
-      // Calibrated meridian rings & volumetric outer field strata
-      const ringIdx = Math.floor(Math.random() * 3)
-      const r = 1.45 + ringIdx * 0.52 + (Math.random() - 0.5) * 0.04
-      const t = Math.random() * Math.PI * 2
-      const tilt = (ringIdx - 1) * 0.24
+      // Precision tilted optical meridian & equatorial calibration rings
+      const isOuter = i % 2 === 0
+      const r = (isOuter ? 1.74 : 1.48) + (Math.random() - 0.5) * 0.01
+      const t =
+        Math.random() < 0.25
+          ? (Math.floor(Math.random() * 36) / 36) * Math.PI * 2
+          : Math.random() * Math.PI * 2
+      const tilt = isOuter ? 0.26 : -0.42
       const x = Math.cos(t) * r
       const z = Math.sin(t) * r
       pos[i * 3] = x
-      pos[i * 3 + 1] = z * Math.sin(tilt) + (Math.random() - 0.5) * 0.05
+      pos[i * 3 + 1] = z * Math.sin(tilt) + 0.08
       pos[i * 3 + 2] = z * Math.cos(tilt)
-      kind[i] = 0.88
+      kind[i] = 0.85
     }
   }
+
+  ico.dispose()
+  wire.dispose()
   return { pos, kind }
 }
 
 /**
- * Dual-height 24-station Embodied NBV orbit:
- * Alternating low/raised rover & arm camera stations + calibrated frustum rays + dense central exhibit volume.
+ * Sculpted Aizawa 3D Strange Attractor manifold + twin tilted optical gyroscope rings:
+ * Silky toroidal vortex ribbons wrapping a central axial plume, evoking multi-view
+ * camera manifolds and continuous volumetric light fields.
  */
 function buildOrbitRing(n: number) {
   const out = new Float32Array(n * 3)
-  const stations = 24
-  for (let i = 0; i < n; i++) {
-    const k = Math.random()
-    if (k < 0.34) {
-      // Dual-height orbital rail (low ring + raised ring)
-      const isRaised = i % 2 === 0
-      const t = Math.random() * Math.PI * 2
-      const rr = (isRaised ? 1.46 : 1.66) + Math.sin(t * 24) * 0.012
-      const y = (isRaised ? 0.56 : 0.14) + Math.sin(t * 3) * 0.03 + (Math.random() - 0.5) * 0.012
-      out.set([Math.cos(t) * rr, y, Math.sin(t) * rr], i * 3)
-    } else if (k < 0.68) {
-      // 24 calibrated NBV camera frustums converging on the target center
-      const s = Math.floor(Math.random() * stations)
-      const isRaised = s % 2 === 0
-      const t = (s / stations) * Math.PI * 2
-      const rr = isRaised ? 1.46 : 1.66
-      const from = new THREE.Vector3(Math.cos(t) * rr, isRaised ? 0.56 : 0.14, Math.sin(t) * rr)
-      const u = Math.random() * 0.52
-      const spread = u * 0.3
-      const to = new THREE.Vector3(0, 0.08, 0).sub(from).normalize()
-      const side = new THREE.Vector3(-to.z, 0, to.x).normalize()
-      const corner = Math.floor(Math.random() * 4)
-      const sx = corner & 1 ? 1 : -1
-      const sy = corner & 2 ? 1 : -1
-      const p = from
-        .clone()
-        .addScaledVector(to, u)
-        .addScaledVector(side, sx * spread * 0.68)
-        .add(new THREE.Vector3(0, sy * spread * 0.48, 0))
-      out.set([p.x, p.y, p.z], i * 3)
-    } else if (k < 0.88) {
-      // Sculpted central exhibit target volume (box + dome silhouette mimicking R7)
-      if (Math.random() < 0.72) {
-        const face = Math.floor(Math.random() * 6)
-        const a = (Math.random() - 0.5) * 0.76
-        const b = (Math.random() - 0.5) * 0.52
-        const c = (Math.random() - 0.5) * 0.62
-        if (face === 0) out.set([0.38, b + 0.06, c], i * 3)
-        else if (face === 1) out.set([-0.38, b + 0.06, c], i * 3)
-        else if (face === 2) out.set([a, 0.32, c], i * 3)
-        else if (face === 3) out.set([a, -0.2, c], i * 3)
-        else if (face === 4) out.set([a, b + 0.06, 0.31], i * 3)
-        else out.set([a, b + 0.06, -0.31], i * 3)
-      } else {
-        // Top sensor dome
-        const u = Math.random() * Math.PI * 2
-        const v = Math.random() * Math.PI * 0.5
-        const r = 0.18
-        out.set([Math.cos(u) * Math.sin(v) * r, 0.32 + Math.cos(v) * r * 0.78, Math.sin(u) * Math.sin(v) * r], i * 3)
-      }
-    } else {
-      // Calibrated floor turntable rings
-      const r = 0.45 + Math.sqrt(Math.random()) * 1.05
-      const t = Math.random() * Math.PI * 2
-      out.set([Math.cos(t) * r, -0.24, Math.sin(t) * r], i * 3)
+  const a = 0.95
+  const b = 0.7
+  const c = 0.6
+  const d = 3.5
+  const e = 0.25
+  const f = 0.1
+  const dt = 0.011
+
+  let x = 0.1
+  let y = 0.0
+  let z = 0.0
+  // Warm up onto the attractor manifold
+  for (let w = 0; w < 600; w++) {
+    const dx = (z - b) * x - d * y
+    const dy = d * x + (z - b) * y
+    const dz = c + a * z - (z * z * z) / 3 - (x * x + y * y) * (1 + e * z) + f * z * x * x * x
+    x += dx * dt
+    y += dy * dt
+    z += dz * dt
+  }
+
+  const attractorCount = Math.floor(n * 0.78)
+  for (let i = 0; i < attractorCount; i++) {
+    const dx = (z - b) * x - d * y
+    const dy = d * x + (z - b) * y
+    const dz = c + a * z - (z * z * z) / 3 - (x * x + y * y) * (1 + e * z) + f * z * x * x * x
+    x += dx * dt
+    y += dy * dt
+    z += dz * dt
+    // Guard against rare numerical drift
+    if (!Number.isFinite(x) || Math.abs(x) > 4 || Math.abs(y) > 4 || Math.abs(z) > 4) {
+      x = 0.1
+      y = 0.0
+      z = 0.0
     }
+    const jitter = (Math.random() - 0.5) * 0.022
+    const scale = 0.88
+    // Map attractor z (vertical axis in standard Aizawa) to Three.js Y
+    out.set([x * scale + jitter, (z - 0.68) * scale * 0.96 + jitter, y * scale + jitter], i * 3)
+  }
+
+  // Remaining 22%: twin tilted optical gyroscope star-rings with 24 nodal stations
+  const stations = 24
+  for (let i = attractorCount; i < n; i++) {
+    const idx = i - attractorCount
+    const isSecondary = idx % 3 === 0
+    const r = (isSecondary ? 1.56 : 1.78) + (Math.random() - 0.5) * 0.025
+    const t =
+      Math.random() < 0.35
+        ? (Math.floor(Math.random() * stations) / stations) * Math.PI * 2 + (Math.random() - 0.5) * 0.025
+        : Math.random() * Math.PI * 2
+    const tilt = isSecondary ? -0.34 : 0.24
+    const rx = Math.cos(t) * r
+    const rz = Math.sin(t) * r
+    const ry = rz * Math.sin(tilt) + (Math.random() - 0.5) * 0.015
+    out.set([rx, ry, rz * Math.cos(tilt)], i * 3)
   }
   return out
 }

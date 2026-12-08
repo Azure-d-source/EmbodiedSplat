@@ -23,7 +23,7 @@ const HOTSPOTS: RoverHotspot[] = [
     yPct: 14,
     spec: '4K 防抖录制 · 仅 ~40g 超轻机身 · 磁吸/背夹快拆 · 本地高速 TF 独立存储',
     roleTag: '~40g 4K 防抖载荷',
-    roleIn3DGS: '完全解耦 MCU 带宽，不破坏两轮直立重心裕度，输出高清无压缩 MP4 直连工作台自动抽帧。',
+    roleIn3DGS: '完全解耦 MCU 带宽，不破坏两轮直立重心裕度，独立录制 MP4 影像并导入工作台自动抽帧。',
   },
   {
     id: 'stm32-pcb',

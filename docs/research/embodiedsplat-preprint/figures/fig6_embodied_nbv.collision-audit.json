@@ -1,0 +1,72 @@
+{
+  "pdf": "docs\\research\\embodiedsplat-preprint\\figures\\fig6_embodied_nbv.pdf",
+  "auditable": true,
+  "verdict": "REVIEW REQUIRED",
+  "page_count": 1,
+  "visible_text_box_count": 76,
+  "text_trace_count": 84,
+  "stroke_path_count": 178,
+  "filled_region_count": 135,
+  "image_region_count": 0,
+  "summary": {
+    "fail": 0,
+    "warn": 2,
+    "contained_fill_overlays": 26,
+    "contained_image_overlays": 0
+  },
+  "thresholds": {
+    "text_inset_pt": 0.6,
+    "min_overlap_ratio": 0.05,
+    "clipping_tolerance_pt": 0.5
+  },
+  "findings": [
+    {
+      "severity": "WARN",
+      "kind": "text-fill-edge",
+      "page": 1,
+      "message": "Text partially overlaps the edge of 1 filled region(s)",
+      "text": "Low (0.18 m)",
+      "text_bbox": [
+        201.2001953125,
+        25.114660263061523,
+        231.57644653320312,
+        30.314659118652344
+      ],
+      "other_text": null,
+      "other_bbox": [
+        41.49921417236328,
+        25.451995849609375,
+        243.35679626464844,
+        150.90902709960938
+      ],
+      "object_count": 1,
+      "object_indexes": [
+        1000
+      ]
+    },
+    {
+      "severity": "WARN",
+      "kind": "text-fill-edge",
+      "page": 1,
+      "message": "Text partially overlaps the edge of 1 filled region(s)",
+      "text": "Overhead (0.56 m)",
+      "text_bbox": [
+        201.2001953125,
+        40.07480239868164,
+        244.8889923095703,
+        45.274803161621094
+      ],
+      "other_text": null,
+      "other_bbox": [
+        41.49921417236328,
+        25.451995849609375,
+        243.35679626464844,
+        150.90902709960938
+      ],
+      "object_count": 1,
+      "object_indexes": [
+        1000
+      ]
+    }
+  ]
+}

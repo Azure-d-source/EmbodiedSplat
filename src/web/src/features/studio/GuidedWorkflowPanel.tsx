@@ -160,6 +160,8 @@ interface GuidedWorkflowPanelProps {
   batchDeleting?: boolean
   onOpenModelRegistry?: () => void
   selectedRecipeOverride?: string | null
+  isDemoPreview?: boolean
+  onClearDemoPreview?: () => void
 }
 
 export function GuidedWorkflowPanel({
@@ -183,6 +185,8 @@ export function GuidedWorkflowPanel({
   batchDeleting = false,
   onOpenModelRegistry,
   selectedRecipeOverride,
+  isDemoPreview = false,
+  onClearDemoPreview,
 }: GuidedWorkflowPanelProps) {
   const sceneId = scene.scene_id
   const invalidate = useInvalidateScene(sceneId)
@@ -217,6 +221,8 @@ export function GuidedWorkflowPanel({
   const currentPresetLabel = EXHIBIT_PRESET_LABELS[simExhibitPreset] ?? simExhibitPreset
 
   const [step1Source, setStep1Source] = useState<'sim' | 'ingest'>('sim')
+  const [seDgsPreset, setSeDgsPreset] = useState<'fast' | 'quality'>('fast')
+  const prevRunningJobIdRef = useRef<string | null>(null)
   const [advancedOpen, setAdvancedOpen] = useState(false)
   const [budget, setBudget] = useState(6)
   const [planning, setPlanning] = useState(false)
@@ -250,6 +256,22 @@ export function GuidedWorkflowPanel({
     }
   }, [selectableRecipes, selectedRecipeId])
   const hasQueuedJobs = jobs.some((j) => j.status === 'queued')
+  const activePipelineJob = jobs.find((j) => j.status === 'running' || j.status === 'queued') ?? null
+
+  // Auto-load newly finished GPU job directly into Step 4 + 3D viewport
+  useEffect(() => {
+    if (activePipelineJob) {
+      prevRunningJobIdRef.current = activePipelineJob.job_id
+      return
+    }
+    const prevId = prevRunningJobIdRef.current
+    if (!prevId) return
+    const finished = jobs.find((j) => j.job_id === prevId && j.status === 'succeeded')
+    if (finished) {
+      prevRunningJobIdRef.current = null
+      onInspectJob(finished)
+    }
+  }, [activePipelineJob, jobs, onInspectJob])
   const hasSucceededJobs = jobs.some((j) => j.status === 'succeeded')
   const activeNbvStep = nbvPlan?.steps[activeStep]
   const overlapPct = activeNbvStep ? Math.round(activeNbvStep.sfm_overlap_ratio * 100) : null
@@ -400,11 +422,23 @@ export function GuidedWorkflowPanel({
     if (!currentRevId || disabled) return
     setJobBusy(true)
     try {
+      const paramsOverride: Record<string, unknown> = { exhibit_preset: simExhibitPreset }
+      if (selectedRecipeId === 'se-dgs-gsplat-v1') {
+        if (seDgsPreset === 'fast') {
+          paramsOverride.steps = 150
+          paramsOverride.local_max_steps = 150
+          paramsOverride.max_side = 192
+        } else {
+          paramsOverride.steps = 450
+          paramsOverride.local_max_steps = 450
+          paramsOverride.max_side = 256
+        }
+      }
       const job = await jobsApi.submit({
         scene_id: sceneId,
         revision_id: currentRevId,
         recipe_id: selectedRecipeId,
-        params_override: { exhibit_preset: simExhibitPreset },
+        params_override: paramsOverride,
       })
       invalidate()
       toast.success(`已提交「${currentPresetLabel}」计算作业 #${job.run_number} (${job.recipe_id})`)
@@ -847,7 +881,7 @@ export function GuidedWorkflowPanel({
                 </div>
               </>
             ) : (
-              <IngestPanel sceneId={sceneId} disabled={disabled} />
+              <IngestPanel sceneId={sceneId} disabled={disabled} assetCount={assets.length} />
             )}
           </>
         )}
@@ -978,6 +1012,68 @@ export function GuidedWorkflowPanel({
         {/* ════════════ STEP 3: RECONSTRUCTION DISPATCH ════════════ */}
         {workflowStep === 3 && (
           <>
+            {activePipelineJob && (() => {
+              const pct = Math.max(0, Math.min(100, activePipelineJob.progress_pct ?? 0))
+              const stage = (activePipelineJob.progress_stage || '').toLowerCase()
+              const stages = [
+                { key: 'sfm', label: '01 SfM 注册', threshold: 15 },
+                { key: 'prior', label: '02 深度先验', threshold: 35 },
+                { key: 'segate', label: '03 SE-Gate', threshold: 52 },
+                { key: 'train', label: '04 CUDA 训练', threshold: 78 },
+                { key: 'export', label: '05 SOG 导出', threshold: 95 },
+              ]
+              const activeStageIdx =
+                stage.includes('export') || stage.includes('sog') || pct >= 88
+                  ? 4
+                  : stage.includes('train') || stage.includes('3dgs') || pct >= 58
+                    ? 3
+                    : stage.includes('gate') || stage.includes('support') || pct >= 40
+                      ? 2
+                      : stage.includes('prior') || stage.includes('depth') || pct >= 20
+                        ? 1
+                        : 0
+              return (
+                <div className="st-card space-y-2.5 border-[var(--st-ice)]/45 bg-[var(--st-ice-soft)] p-3">
+                  <div className="flex items-center justify-between font-mono text-[10px] text-[var(--st-ice)]">
+                    <span className="inline-flex items-center gap-1.5 font-semibold">
+                      <span className="h-2 w-2 animate-pulse rounded-full bg-sky-400 shadow-[0_0_8px_#38bdf8]" />
+                      LIVE PIPELINE · #{activePipelineJob.run_number} ({activePipelineJob.status === 'queued' ? '排队中' : 'GPU 运算中'})
+                    </span>
+                    <span className="tabular-nums font-bold">{pct}%</span>
+                  </div>
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-black/30">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-sky-400 via-cyan-300 to-emerald-400 transition-all duration-500"
+                      style={{ width: `${Math.max(6, pct)}%` }}
+                    />
+                  </div>
+                  <div className="grid grid-cols-5 gap-1 text-center font-mono text-[8.5px]">
+                    {stages.map((st, idx) => {
+                      const done = activePipelineJob.status === 'running' && idx < activeStageIdx
+                      const cur = activePipelineJob.status === 'running' && idx === activeStageIdx
+                      return (
+                        <div
+                          key={st.key}
+                          className={`rounded-md border px-1 py-1 transition ${
+                            done
+                              ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-300'
+                              : cur
+                                ? 'border-sky-400/60 bg-sky-500/20 text-sky-200 font-semibold'
+                                : 'border-[var(--st-line)] bg-[var(--st-input)] text-[var(--st-mute)]'
+                          }`}
+                        >
+                          {st.label}
+                        </div>
+                      )
+                    })}
+                  </div>
+                  <div className="font-mono text-[9.5px] text-[var(--st-sub)]">
+                    当前阶段：{activePipelineJob.progress_stage || '等待 Worker 领单'} · 完成后自动载入主视口
+                  </div>
+                </div>
+              )
+            })()}
+
             <form onSubmit={(e) => void handleSubmitJob(e)} className="st-card space-y-2.5 p-3">
               <div className="flex items-center justify-between">
                 <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--st-accent-ink)]">
@@ -1031,8 +1127,8 @@ export function GuidedWorkflowPanel({
                       r.min_vram_gb === 0
                         ? 'CPU / 极速'
                         : r.min_vram_gb <= 8
-                          ? `${r.min_vram_gb}GB · 本地 4060`
-                          : `${r.min_vram_gb}GB+ · 云端 H200`
+                          ? `${r.min_vram_gb}GB · NVIDIA RTX 4060`
+                          : `${r.min_vram_gb}GB+ · NVIDIA H200`
                     return (
                       <button
                         key={r.recipe_id}
@@ -1066,6 +1162,39 @@ export function GuidedWorkflowPanel({
                     </div>
                   )
                 })()}
+                {selectedRecipeId === 'se-dgs-gsplat-v1' && (
+                  <div className="space-y-1.5 rounded-xl border border-[var(--st-ice)]/30 bg-[var(--st-ice-soft)] p-2.5">
+                    <div className="font-mono text-[9.5px] uppercase tracking-wider text-[var(--st-ice)]">
+                      SE-DGS 实跑档位（NVIDIA RTX 4060 本地闭环）
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setSeDgsPreset('fast')}
+                        className={`rounded-lg border px-2 py-1.5 text-left transition ${
+                          seDgsPreset === 'fast'
+                            ? 'border-[var(--st-accent)] bg-[var(--st-accent-soft)] text-[var(--st-ink)]'
+                            : 'border-[var(--st-line)] bg-[var(--st-input)] text-[var(--st-sub)]'
+                        }`}
+                      >
+                        <div className="text-[10.5px] font-semibold">⚡ 现场极速档</div>
+                        <div className="font-mono text-[9px] opacity-80">150 步 · ~19 秒直出</div>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSeDgsPreset('quality')}
+                        className={`rounded-lg border px-2 py-1.5 text-left transition ${
+                          seDgsPreset === 'quality'
+                            ? 'border-[var(--st-accent)] bg-[var(--st-accent-soft)] text-[var(--st-ink)]'
+                            : 'border-[var(--st-line)] bg-[var(--st-input)] text-[var(--st-sub)]'
+                        }`}
+                      >
+                        <div className="text-[10.5px] font-semibold">💎 标准精训档</div>
+                        <div className="font-mono text-[9px] opacity-80">450 步 · 更高细节</div>
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
 
               <button
@@ -1078,32 +1207,33 @@ export function GuidedWorkflowPanel({
               </button>
             </form>
 
-            {/* Friendly Demo Fallback when jobs are queued without a local GPU worker */}
-            <div className="st-card space-y-2 p-3">
-              <div className="flex items-center justify-between font-mono text-[10px] text-[var(--st-lime)]">
-                <span>⚡ 现场答辩 / 无 GPU 实时演练</span>
-                {hasQueuedJobs && <span className="text-[var(--st-accent-ink)]">检测到排队作业</span>}
+            <details className="st-card border-amber-400/25 p-2.5">
+              <summary className="flex cursor-pointer items-center justify-between font-mono text-[10px] text-amber-300/90">
+                <span>⚠ 备用回放 · 无 GPU / 超时应急预置（非本次作业）</span>
+                {hasQueuedJobs && <span className="text-[var(--st-accent-ink)]">排队中</span>}
+              </summary>
+              <div className="mt-2 space-y-2">
+                <p className="text-[10px] leading-relaxed text-[var(--st-sub)]">
+                  仅在无 GPU Worker 或现场超时时应急装载；激活后视口将明确挂出「公开预置回放」警告且不可发布为本场景成果：
+                </p>
+                <div className="grid grid-cols-2 gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => onDemoPreview('point_cloud')}
+                    className="st-btn-ghost py-1.5 text-[10.5px] font-medium"
+                  >
+                    回放预置点云 .GLB
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onDemoPreview('splat')}
+                    className="st-btn-ghost py-1.5 text-[10.5px] font-medium text-amber-300"
+                  >
+                    回放预置 3DGS .SOG
+                  </button>
+                </div>
               </div>
-              <p className="text-[10.5px] leading-relaxed text-[var(--st-sub)]">
-                本地演示模式若未挂起后台 GPU Worker，可直接一键装载内置高精度标定成果进入「④ 成果验收」：
-              </p>
-              <div className="grid grid-cols-2 gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => onDemoPreview('point_cloud')}
-                  className="st-btn-ghost py-1.5 text-[10.5px] font-medium"
-                >
-                  演练装载点云 .GLB
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onDemoPreview('splat')}
-                  className="st-btn-ghost py-1.5 text-[10.5px] font-medium text-[var(--st-accent-ink)]"
-                >
-                  演练装载 3DGS .SOG
-                </button>
-              </div>
-            </div>
+            </details>
 
             {/* Job Queue List (with crisp high-contrast cancel & badges) */}
             <div className="space-y-2">
@@ -1241,23 +1371,65 @@ export function GuidedWorkflowPanel({
         {/* ════════════ STEP 4: INSPECTION, FLYTHROUGH & ACADEMIC EXPORT ════════════ */}
         {workflowStep === 4 && (
           <>
-            {inspectedJob && (
+            {isDemoPreview && (
+              <div className="st-card flex items-center justify-between gap-2 border-amber-400/45 bg-amber-500/10 p-2.5 text-[10.5px] text-amber-200">
+                <span>当前视口显示【公开预置回放】，非本次作业产出。</span>
+                {onClearDemoPreview && (
+                  <button
+                    type="button"
+                    onClick={onClearDemoPreview}
+                    className="shrink-0 rounded border border-amber-400/50 px-2 py-0.5 font-mono text-[10px] hover:bg-amber-400/20"
+                  >
+                    切回作业产物
+                  </button>
+                )}
+              </div>
+            )}
+            {inspectedJob && (() => {
+              const m = inspectedJob.metrics ?? {}
+              const isMockRun =
+                m.engine === 'mock_pipeline' ||
+                inspectedJob.recipe_id.startsWith('mock-') ||
+                m.is_mock === 1
+              const reqSteps = typeof m.requested_steps === 'number' ? m.requested_steps : null
+              const effSteps = typeof m.steps === 'number' ? m.steps : null
+              const isDegraded =
+                m.is_degraded === 1 || (reqSteps !== null && effSteps !== null && effSteps < reqSteps)
+              return (
               <div className="st-card space-y-2.5 p-3">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--st-accent-ink)]">
-                    ACTIVE RESULT · #{inspectedJob.run_number} {jobKindLabel(inspectedJob.job_kind)}
+                    作业 #{inspectedJob.run_number} · 批次 {(inspectedJob.revision_id ?? '—').slice(0, 8)}
                   </span>
-                  <span className="rounded-full border border-[var(--st-lime)]/40 bg-[var(--st-lime-soft)] px-2 py-0.5 font-mono text-[9px] text-[var(--st-lime)]">
-                    已验收就绪
+                  <span
+                    className={`rounded-full border px-2 py-0.5 font-mono text-[9px] ${
+                      isMockRun
+                        ? 'border-amber-400/45 bg-amber-500/15 text-amber-300'
+                        : 'border-emerald-400/45 bg-emerald-500/15 text-emerald-300'
+                    }`}
+                  >
+                    {isMockRun ? '模拟回放 (Mock)' : '真实 GPU 重建'}
                   </span>
                 </div>
                 <div className="flex items-center justify-between gap-2 font-mono text-[10.5px] text-[var(--st-sub)]">
                   <span className="truncate">配方：{inspectedJob.recipe_id}</span>
-                  {typeof inspectedJob.metrics?.exhibit_label === 'string' && (
+                  {typeof m.exhibit_label === 'string' && (
                     <span className="shrink-0 rounded-md border border-[var(--st-accent)]/35 bg-[var(--st-accent-soft)] px-1.5 py-0.5 text-[9.5px] text-[var(--st-accent-ink)]">
-                      {inspectedJob.metrics.exhibit_label}
+                      {m.exhibit_label}
                     </span>
                   )}
+                </div>
+                <div className="rounded-lg border border-[var(--st-line)] bg-[var(--st-input)] px-2.5 py-1.5 font-mono text-[9.5px] leading-relaxed text-[var(--st-sub)] space-y-0.5">
+                  <div>
+                    深度先验：{typeof m.prior_source === 'string' && m.prior_source ? m.prior_source : isMockRun ? 'mock_synthetic' : '未知'} · 光栅器：
+                    {typeof m.rasterizer_backend === 'string' && m.rasterizer_backend ? m.rasterizer_backend : isMockRun ? 'mock_renderer' : '未知'}
+                  </div>
+                  <div>
+                    输入/注册：{typeof m.input_count === 'number' ? m.input_count : '—'} / {typeof m.registered_count === 'number' ? m.registered_count : '—'} · 有效步数：
+                    {effSteps !== null ? effSteps : '—'}
+                    {isDegraded && reqSteps !== null ? ` (由 ${reqSteps} 步降级)` : ''}
+                    {typeof m.elapsed_sec === 'number' ? ` · 耗时 ${m.elapsed_sec}s` : ''}
+                  </div>
                 </div>
                 {formatMetricChips(inspectedJob).length > 0 && (
                   <div className="grid grid-cols-2 gap-1.5 text-center font-mono tabular-nums">
@@ -1381,7 +1553,8 @@ export function GuidedWorkflowPanel({
                   </div>
                 )}
               </div>
-            )}
+              )
+            })()}
 
             <div className="st-card space-y-2.5 p-3">
               <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--st-lime)]">

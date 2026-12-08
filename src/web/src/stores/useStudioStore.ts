@@ -136,7 +136,7 @@ export const useStudioStore = create<StudioState>((set) => ({
   setHomeTheme: (homeTheme) => set({ homeTheme }),
   platformTheme: 'ceramic',
   setPlatformTheme: (platformTheme) => set({ platformTheme }),
-  studioTheme: 'obsidian',
+  studioTheme: 'mist',
   setStudioTheme: (studioTheme) =>
     set({
       studioTheme,
@@ -153,9 +153,9 @@ export const useStudioStore = create<StudioState>((set) => ({
   setShowcaseTheme: (showcaseTheme) => set({ showcaseTheme }),
   applicationsTheme: 'mist',
   setApplicationsTheme: (applicationsTheme) => set({ applicationsTheme }),
-  simExhibitPreset: 'calibration',
+  simExhibitPreset: 'r7',
   setSimExhibitPreset: (simExhibitPreset) => set({ simExhibitPreset }),
-  simLightingPreset: 'twilight',
+  simLightingPreset: 'nordic',
   setSimLightingPreset: (simLightingPreset) => set({ simLightingPreset }),
   simCameraView: 'studio',
   setSimCameraView: (simCameraView) => set({ simCameraView }),

@@ -31,6 +31,7 @@ from .infrastructure.db.session import (
     create_session_factory,
     ensure_schema_initialized,
 )
+from .infrastructure.gpu_telemetry import GpuTelemetryProbe
 from .infrastructure.media.video_extractor import FfmpegVideoExtractor
 from .infrastructure.storage.local_fs import LocalFileStorage
 from .interfaces.http.exception_handlers import register_exception_handlers
@@ -85,6 +86,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         application.state.benchmark_service = benchmark_service
         application.state.application_hub_service = application_hub_service
         application.state.health_service = health_service
+        application.state.gpu_telemetry = GpuTelemetryProbe(active_settings.data_dir)
 
         worker_proc: subprocess.Popen[bytes] | None = None
         if active_settings.auto_start_worker:

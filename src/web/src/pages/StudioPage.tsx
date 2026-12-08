@@ -31,6 +31,7 @@ import {
   Ruler,
   Scan,
   Server,
+  Sparkles,
   SunMedium,
   Trash2,
   Upload,
@@ -51,6 +52,7 @@ import { R7_POINT_CLOUD_URL, R7_SPLAT_URL } from '../features/showcase/media'
 import { GuidedWorkflowPanel, elevationForStep, postureForStep } from '../features/studio/GuidedWorkflowPanel'
 import { ModelRegistryDrawer } from '../features/studio/ModelRegistryDrawer'
 import { SpatialLabLeftPanel } from '../features/studio/SpatialLabLeftPanel'
+import { SpatialMissionStage } from '../features/studio/SpatialMissionStage'
 import { formatApiError, jobsApi, scenesApi, showcaseApi, simApi } from '../services/api/client'
 import type { ArtifactItem, AssetItem, JobRunItem } from '../services/api/client'
 import {
@@ -200,11 +202,15 @@ export function StudioPage() {
     }
   }, [searchParams, setActiveSceneId, setCarrier, setSimExhibitPreset])
 
-  // Prefer selecting a simulation scene first so the spatial workbench opens directly on simulation context
+  // Prefer selecting a real photo reconstruction scene first, then simulation scene
   useEffect(() => {
-    if (!activeSceneId && scenes.length > 0) {
+    if (scenes.length === 0) return
+    const valid = activeSceneId && scenes.some((s) => s.scene_id === activeSceneId)
+    if (!valid) {
       const preferred =
-        scenes.find((s) => s.source_kind === 'sim_rover' || s.source_kind === 'sim_arm') ?? scenes[0]
+        scenes.find((s) => s.source_kind === 'user_photo') ??
+        scenes.find((s) => s.source_kind === 'sim_rover' || s.source_kind === 'sim_arm') ??
+        scenes[0]
       setActiveSceneId(preferred.scene_id)
     }
   }, [activeSceneId, scenes, setActiveSceneId])
@@ -225,6 +231,23 @@ export function StudioPage() {
   const [rightOpen, setRightOpen] = useState(true)
   const [filmstripOpen, setFilmstripOpen] = useState(true)
   const [zenMode, setZenMode] = useState(false)
+  const [studioMode, setStudioModeState] = useState<'classic' | 'max'>(() => {
+    try {
+      const fromUrl = searchParams.get('mode')
+      if (fromUrl === 'max' || fromUrl === 'classic') return fromUrl
+      return window.localStorage.getItem('studio.mode') === 'classic' ? 'classic' : 'max'
+    } catch {
+      return 'max'
+    }
+  })
+  const setStudioMode = (mode: 'classic' | 'max') => {
+    setStudioModeState(mode)
+    try {
+      window.localStorage.setItem('studio.mode', mode)
+    } catch {
+      /* storage unavailable: keep in-memory mode only */
+    }
+  }
   const [showShortcuts, setShowShortcuts] = useState(false)
   const [inspectAsset, setInspectAsset] = useState<AssetItem | null>(null)
   const [assetActionBusyId, setAssetActionBusyId] = useState<string | null>(null)
@@ -393,20 +416,25 @@ export function StudioPage() {
         else if (rulerActive) setRulerActive(false)
         else if (zenMode) setZenMode(false)
       } else if (e.key === '1') {
+        setRoverCaptureOpen(false)
         setViewportMode('sim')
       } else if (e.key === '2') {
+        setRoverCaptureOpen(false)
         setViewportMode('point_cloud')
       } else if (e.key === '3') {
+        setRoverCaptureOpen(false)
         setViewportMode('splat')
+      } else if (e.key === '4') {
+        setRoverCaptureOpen(true)
       } else if (e.key === 'p' || e.key === 'P') {
-        if (viewportMode === 'sim') {
+        if (!roverCaptureOpen && viewportMode === 'sim') {
           setSimCameraView(simCameraView === 'studio' ? 'eye' : 'studio')
         }
       } else if (e.key === 'r' || e.key === 'R') {
         cameraRef.current?.resetCamera()
       } else if (e.key === '?') {
         setShowShortcuts((v) => !v)
-      } else if (e.code === 'Space' && viewportMode === 'sim') {
+      } else if (e.code === 'Space' && !roverCaptureOpen && viewportMode === 'sim') {
         e.preventDefault()
         void handleQuickShutter()
       }
@@ -448,10 +476,10 @@ export function StudioPage() {
             行视棱境 SPATIAL LAB · AUTH REQUIRED
           </div>
           <h2 className="at-display mt-2 text-2xl text-[var(--st-ink)]">
-            登录后启动行视棱境空间仿真实验室
+            登录后进入实拍导入与 SE-DGS 重建工作台
           </h2>
           <p className="mt-2.5 text-xs leading-relaxed text-[var(--st-sub)]">
-            解锁 STM32 双轮自平衡小车与 6-DoF 协作机械臂双载体仿真、实时 3D 体素覆盖场与遮挡压测、激光测距及 4 步引导式 3DGS 重建流水线。
+            支持照片 / MP4 抽帧导入、不可变批次冻结、本机 GPU / 云端 SE-DGS 重建与三态证据验收，并附带载体运动学仿真机位校验。
           </p>
           <div className="mt-6 flex items-center justify-center gap-3">
             <button
@@ -772,6 +800,10 @@ export function StudioPage() {
 
   async function handlePublishShowcase() {
     if (!currentScene) return
+    if (!realPointCloudUrl && realSplatUrls.length === 0) {
+      toast.error('当前场景尚未产出真实三维结果，不可将预置演示资产发布为本场景成果')
+      return
+    }
     const latestMetrics =
       (inspectedJob?.metrics && Object.keys(inspectedJob.metrics).length > 0
         ? inspectedJob.metrics
@@ -781,8 +813,8 @@ export function StudioPage() {
         scene_id: currentScene.scene_id,
         category: currentScene.source_kind,
         summary: currentScene.description || currentScene.title,
-        preview_glb_url: effectivePointCloudUrl,
-        preview_sog_url: effectiveSplatUrls[0] ?? null,
+        preview_glb_url: realPointCloudUrl,
+        preview_sog_url: realSplatUrls[0] ?? null,
         metrics_summary: latestMetrics,
       })
       invalidate()
@@ -838,9 +870,39 @@ export function StudioPage() {
     }
   }
 
-  const showLeft = !zenMode && leftOpen
-  const showRight = !zenMode && rightOpen
+  const showLeft = !zenMode && leftOpen && !roverCaptureOpen
+  const showRight = !zenMode && rightOpen && !roverCaptureOpen
   const isDarkTheme = studioTheme === 'obsidian'
+
+  if (studioMode === 'max') {
+    return (
+      <div className="st-root">
+        <SpatialMissionStage
+          scene={currentScene}
+          scenes={scenes}
+          disabled={Boolean(archived)}
+          selectedRecipeOverride={selectedRecipeOverride}
+          cameraRef={cameraRef}
+          pipCanvasRef={pipCanvasRef}
+          onSelectScene={(id) => setActiveSceneId(id)}
+          onSceneCreated={(created) => {
+            invalidate()
+            setActiveSceneId(created.scene_id)
+          }}
+          onSwitchClassic={() => setStudioMode('classic')}
+          onOpenModels={() => setModelDrawerOpen(true)}
+        />
+        <ModelRegistryDrawer
+          open={modelDrawerOpen}
+          onClose={() => setModelDrawerOpen(false)}
+          onSelectRecipe={(rid) => {
+            setSelectedRecipeOverride(rid)
+            setModelDrawerOpen(false)
+          }}
+        />
+      </div>
+    )
+  }
 
   return (
     <div className="st-root">
@@ -880,7 +942,44 @@ export function StudioPage() {
           />
         ) : (
           <div className="viewport-grid-bg flex h-full items-center justify-center font-mono text-xs tracking-wider text-slate-400">
-            请点击左上角新建或选择一个空间仿真项目
+            请点击左上角新建或选择一个场景，导入实拍照片 / MP4 启动重建
+          </div>
+        )}
+
+        {!roverCaptureOpen && currentScene && viewportMode !== 'sim' && (demoPreviewPcUrl || demoPreviewSplatUrl || inspectedJob) && (
+          <div className="pointer-events-none absolute top-[76px] left-1/2 z-20 -translate-x-1/2">
+            {demoPreviewPcUrl || demoPreviewSplatUrl ? (
+              <div className="st-glass pointer-events-auto flex items-center gap-2 rounded-full border border-amber-400/50 bg-amber-500/15 px-3.5 py-1 font-mono text-[11px] text-amber-200">
+                <span>[公开预置回放] 非本次作业产出</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDemoPreviewPcUrl(null)
+                    setDemoPreviewSplatUrl(null)
+                  }}
+                  className="rounded bg-amber-400/20 px-2 py-0.5 text-[10px] hover:bg-amber-400/35"
+                >
+                  切回本次作业
+                </button>
+              </div>
+            ) : inspectedJob ? (
+              <div className="st-glass pointer-events-auto flex items-center gap-2 rounded-full px-3.5 py-1 font-mono text-[11px] text-[var(--st-ink)]">
+                <span
+                  className={
+                    inspectedJob.metrics?.engine === 'mock_pipeline' || inspectedJob.recipe_id.startsWith('mock-')
+                      ? 'text-amber-300'
+                      : 'text-emerald-300'
+                  }
+                >
+                  {inspectedJob.metrics?.engine === 'mock_pipeline' || inspectedJob.recipe_id.startsWith('mock-')
+                    ? '[模拟回放 Mock]'
+                    : '[真实 GPU 作业产出]'}
+                </span>
+                <span>
+                  #{inspectedJob.run_number} · 批次 {(inspectedJob.revision_id ?? '—').slice(0, 8)}
+                </span>
+              </div>
+            ) : null}
           </div>
         )}
 
@@ -1057,7 +1156,10 @@ export function StudioPage() {
                 <button
                   key={mode}
                   type="button"
-                  onClick={() => { setRoverCaptureOpen(false); setViewportMode(mode) }}
+                  onClick={() => {
+                    setRoverCaptureOpen(false)
+                    setViewportMode(mode)
+                  }}
                   className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 transition ${
                     !roverCaptureOpen && viewportMode === mode
                       ? 'st-pill-active shadow-xs'
@@ -1068,7 +1170,18 @@ export function StudioPage() {
                   <span>{label}</span>
                 </button>
               ))}
-              <button type="button" onClick={() => setRoverCaptureOpen(true)} className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 transition ${roverCaptureOpen ? 'st-pill-active shadow-xs' : 'text-[var(--st-sub)] hover:bg-[var(--st-card-hover)] hover:text-[var(--st-ink)]'}`}><span className="font-mono text-[9.5px] opacity-75">04</span><span>小车实拍</span></button>
+              <button
+                type="button"
+                onClick={() => setRoverCaptureOpen(true)}
+                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 transition ${
+                  roverCaptureOpen
+                    ? 'st-pill-active shadow-xs'
+                    : 'text-[var(--st-sub)] hover:bg-[var(--st-card-hover)] hover:text-[var(--st-ink)]'
+                }`}
+              >
+                <span className="font-mono text-[9.5px] opacity-75">04</span>
+                <span>小车实拍</span>
+              </button>
             </div>
 
             {!roverCaptureOpen && viewportMode === 'sim' && currentScene && (
@@ -1159,6 +1272,16 @@ export function StudioPage() {
 
             <button
               type="button"
+              onClick={() => setStudioMode('max')}
+              className="inline-flex items-center gap-1 rounded-lg border border-[var(--st-accent)]/55 bg-[var(--st-accent-soft)] px-2.5 py-1 text-[11px] font-semibold text-[var(--st-accent-ink)] transition hover:brightness-110"
+              title="切换到 Max 任务画布：一站式拖入素材 → 一键生成 Demo → A/B 对照"
+            >
+              <Sparkles className="h-3 w-3" />
+              Max 任务画布
+            </button>
+
+            <button
+              type="button"
               onClick={() => setModelDrawerOpen(true)}
               className="st-btn-ghost hidden items-center gap-1 px-2 py-1 text-[11px] sm:inline-flex"
               title="查看模型配方与在线 GPU 算力节点"
@@ -1242,6 +1365,11 @@ export function StudioPage() {
               batchDeleting={batchDeleting}
               onOpenModelRegistry={() => setModelDrawerOpen(true)}
               selectedRecipeOverride={selectedRecipeOverride}
+              isDemoPreview={Boolean(demoPreviewPcUrl || demoPreviewSplatUrl)}
+              onClearDemoPreview={() => {
+                setDemoPreviewPcUrl(null)
+                setDemoPreviewSplatUrl(null)
+              }}
             />
           ) : (
             <p className="p-8 text-center font-mono text-[11px] text-[var(--st-mute)]">
@@ -1252,7 +1380,7 @@ export function StudioPage() {
       )}
 
       {/* ══ LAYER 4: FLOATING TELEMETRY + VIEWPORT TOOL DOCK ══ */}
-      {!zenMode && currentScene && viewportMode === 'sim' && (
+      {!zenMode && !roverCaptureOpen && currentScene && viewportMode === 'sim' && (
         <div
           className="pointer-events-none absolute top-[84px] z-20 hidden flex-col gap-2 transition-all duration-300 lg:flex"
           style={{ left: showLeft ? 306 : 14 }}
@@ -1400,7 +1528,7 @@ export function StudioPage() {
       )}
 
       {/* ══ LAYER 5: REAL-TIME EYE-IN-HAND PiP OPTICAL VIEWFINDER ══ */}
-      {!zenMode && currentScene && viewportMode === 'sim' && pipVisible && (
+      {!zenMode && !roverCaptureOpen && currentScene && viewportMode === 'sim' && pipVisible && (
         <div
           className="st-pip st-anim-up absolute z-20 hidden w-[228px] overflow-hidden rounded-xl transition-all duration-300 md:block"
           style={{
@@ -1465,7 +1593,7 @@ export function StudioPage() {
         </div>
       )}
 
-      {!zenMode && currentScene && viewportMode === 'sim' && !pipVisible && (
+      {!zenMode && !roverCaptureOpen && currentScene && viewportMode === 'sim' && !pipVisible && (
         <button
           type="button"
           onClick={() => setPipVisible(true)}
@@ -1480,14 +1608,17 @@ export function StudioPage() {
         </button>
       )}
 
-      {/* ══ LAYER 6: FLOATING BOTTOM CINEMATIC FILMSTRIP DOCK ══ */}
-      {!zenMode && currentScene && (
+      {/* ══ LAYER 6: FLOATING BOTTOM CINEMATIC FILMSTRIP DOCK (Auto-Compact Pill when Collapsed) ══ */}
+      {!zenMode && !roverCaptureOpen && currentScene && (
         <div
-          className="st-glass st-anim-up absolute bottom-3 z-20 overflow-hidden rounded-2xl transition-all duration-300"
-          style={{
-            left: showLeft ? 306 : 12,
-            right: showRight ? 380 : 12,
-          }}
+          className={`st-glass st-anim-up absolute bottom-3 z-20 overflow-hidden transition-all duration-300 ${
+            filmstripOpen ? 'rounded-2xl' : 'rounded-full'
+          }`}
+          style={
+            filmstripOpen
+              ? { left: showLeft ? 306 : 12, right: showRight ? 380 : 12 }
+              : { left: showLeft ? 306 : 14 }
+          }
         >
           <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2">
             <div className="flex items-center gap-3 text-xs">

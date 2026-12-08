@@ -55,8 +55,8 @@ _ASSET_PATHS: dict[str, dict[str, Path]] = {
         ),
     },
     "cad": {
-        "glb": _PUBLIC_DIR / "applications" / "assets" / "arm-virtual-inspection" / "points.glb",
-        "sog": _PUBLIC_DIR / "applications" / "assets" / "arm-virtual-inspection" / "scene.sog",
+        "glb": _BENCHMARKS_DIR / "arm-virtual-inspection" / "da3" / "scene.glb",
+        "sog": _PORTABLE_SCENES_DIR / "arm_virtual_inspection" / "scene.sog",
         "ply": _BENCHMARKS_DIR / "arm-virtual-inspection" / "gs" / "scene.ply",
         "manifest": (
             _PUBLIC_DIR / "applications" / "assets" / "arm-virtual-inspection" / "provenance.json"

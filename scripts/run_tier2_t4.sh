@@ -1,13 +1,38 @@
 #!/usr/bin/env bash
 # SE-DGS Tier 2 (v1.5) Targeted Ablation Runner for Cloud T4 (16 GB VRAM)
 # Default PHASE=core runs 6 isolated experiments (~15-18 min on Colab T4).
-# Optional PHASE=extra adds selfcap_28 + multi-seed verification (~12-15 min).
+# PHASE=multiseed runs the frozen sim_r7 / coffee_room v1.5 campaign.
+# PHASE=extra keeps the historical selfcap_28 and Opt A+B ablations.
 set -euo pipefail
 
 export PYTHONPATH="${PYTHONPATH:-.}"
 export PYTORCH_CUDA_ALLOC_CONF="${PYTORCH_CUDA_ALLOC_CONF:-expandable_segments:True}"
 
 PHASE="${PHASE:-core}"
+if [ "${PHASE}" = "multiseed" ]; then
+  OUT_ROOT="${OUT_ROOT:-outputs_se_dgs_multiseed}"
+  CONFIG="docs/experiments/se_dgs_multiseed.json"
+  mkdir -p "${OUT_ROOT}"
+  exec 9>"${OUT_ROOT}/.multiseed.lock"
+  flock -n 9
+
+  SETUP_ARGS=()
+  if python3 -c "import gsplat, lpips, scipy, matplotlib" 2>/dev/null; then
+    SETUP_ARGS+=(--check-only)
+  fi
+  bash scripts/setup_cloud_a100.sh "${SETUP_ARGS[@]}" 2>&1 | tee -a "${OUT_ROOT}/cloud_master.log"
+
+  status=0
+  python3 -u -m scripts.run_se_dgs_multiseed --config "${CONFIG}" --output-root "${OUT_ROOT}" \
+    2>&1 | tee -a "${OUT_ROOT}/cloud_master.log" || status=$?
+  python3 -m scripts.analyze_se_dgs_results \
+    --results-root "${OUT_ROOT}" --multiseed-config "${CONFIG}"
+  tar --exclude='*.ply' --exclude='.multiseed.lock' \
+    -czf "${OUT_ROOT}_feedback_light.tar.gz" -C "$(dirname "${OUT_ROOT}")" "$(basename "${OUT_ROOT}")"
+  echo "[FEEDBACK] ${OUT_ROOT}_feedback_light.tar.gz"
+  exit "${status}"
+fi
+
 OUT_ROOT="${OUT_ROOT:-outputs_tier2_t4}"
 STEPS="${STEPS:-7000}"
 

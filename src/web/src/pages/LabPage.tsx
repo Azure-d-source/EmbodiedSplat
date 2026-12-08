@@ -1,35 +1,37 @@
 import { useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import {
   ArrowUpRight,
   BarChart3,
   Box,
-  Cpu,
+  Copy,
   Download,
-  Eye,
+  FlaskConical,
   LayoutGrid,
   Sparkles,
   Table2,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useStudioStore, type LabTheme } from '../stores/useStudioStore'
-import { AssetVaultSection } from '../features/lab/AssetVaultSection'
 import { AnalyticsMatrixSection } from '../features/lab/AnalyticsMatrixSection'
 import { DarkroomGallerySection } from '../features/lab/DarkroomGallerySection'
 import { AcademicTableSection } from '../features/lab/AcademicTableSection'
 import { SeDgsPro6000Section } from '../features/lab/SeDgsPro6000Section'
+import { LocalGpuLiveProofCard } from '../features/lab/LocalGpuLiveProofCard'
 import { LiveBenchmarkPanel } from '../features/lab/LiveBenchmarkPanel'
 import { SpecimenDrawer } from '../features/lab/SpecimenDrawer'
 import { LoupeLightbox } from '../features/lab/LoupeLightbox'
+import { LabResearchOverview, useLabReplication } from '../features/lab/LabResearchOverview'
 import {
   type DeltaRow,
-  type H200WeightMetric,
-  type LabCabinId,
   type LightboxPayload,
   type MetricKey,
   type Round2Highlights,
   type SummaryRow,
 } from '../features/lab/types'
 import '../styles/lab.css'
+
+type PaperWorkspaceId = 'research' | 'sedgs' | 'analytics' | 'archive'
 
 const LAB_THEMES: { id: LabTheme; label: string; dot: string }[] = [
   { id: 'glacial', label: '冰瓷蓝白', dot: 'linear-gradient(135deg, #ffffff 35%, #93c5fd 100%)' },
@@ -40,24 +42,25 @@ const LAB_THEMES: { id: LabTheme; label: string; dot: string }[] = [
 export function LabPage() {
   const labTheme = useStudioStore((s) => s.labTheme)
   const setLabTheme = useStudioStore((s) => s.setLabTheme)
+  const replication = useLabReplication()
 
   const [rows, setRows] = useState<SummaryRow[]>([])
   const [deltas, setDeltas] = useState<DeltaRow[]>([])
   const [comparisons, setComparisons] = useState<string[]>([])
-  const [weights, setWeights] = useState<Record<string, H200WeightMetric>>({})
   const [round2, setRound2] = useState<Round2Highlights | null>(null)
   const [loading, setLoading] = useState(true)
 
-  // Cabin navigation + Panorama mode (lead with SE-DGS core algorithmic contribution!)
-  const [activeCabin, setActiveCabin] = useState<LabCabinId>('sedgs')
+  const [activeWorkspace, setActiveWorkspace] = useState<PaperWorkspaceId>('research')
   const [panoramaMode, setPanoramaMode] = useState(false)
+  const [scrollTarget, setScrollTarget] = useState<string | null>(null)
 
-  // Shared cross-cabin focus state
-  const [selectedVaultAssetId, setSelectedVaultAssetId] = useState<string>('coffee-dn')
+  // Shared cross-workspace filter state
   const [protocol, setProtocol] = useState<string>('all')
   const [profile, setProfile] = useState<string>('spread16')
   const [metric, setMetric] = useState<MetricKey>('psnr_db')
-  const [deltaFocus, setDeltaFocus] = useState<'all' | 'geometry' | 'coverage' | 'dualheight'>('geometry')
+  const [deltaFocus, setDeltaFocus] = useState<'all' | 'geometry' | 'coverage' | 'dualheight'>(
+    'geometry',
+  )
   const [methods, setMethods] = useState<Record<string, boolean>>({
     '3dgs': true,
     dn: true,
@@ -77,43 +80,56 @@ export function LabPage() {
       fetch('/lab-data/summary.json').then((r) => r.json()),
       fetch('/lab-data/deltas.json').then((r) => r.json()),
       fetch('/lab-data/comparisons.json').then((r) => r.json()),
-      fetch('/lab-data/h200-weights.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({})),
-      fetch('/lab-data/round2-highlights.json').then((r) => (r.ok ? r.json() : null)).catch(() => null),
+      fetch('/lab-data/round2-highlights.json')
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null),
     ])
-      .then(([s, d, c, w, r2]) => {
+      .then(([s, d, c, r2]) => {
         setRows(s)
         setDeltas(d)
         setComparisons(c)
-        setWeights(w)
         setRound2(r2)
       })
       .catch(() => toast.error('科研资产数据加载失败'))
       .finally(() => setLoading(false))
   }, [])
 
+  useEffect(() => {
+    if (!scrollTarget) return
+    const target = document.getElementById(scrollTarget)
+    if (!target) return
+    const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
+    target.scrollIntoView({ behavior, block: 'start' })
+    setScrollTarget(null)
+  }, [scrollTarget, activeWorkspace, loading])
+
   const kpis = useMemo(() => {
     const allRows = rows.filter((r) => r.protocol === 'all')
     const totalSec = allRows.reduce((acc, r) => acc + (Number(r.train_seconds) || 0), 0)
-    const scenes = new Set(rows.map((r) => r.scene)).size
-    const bestPsnr = rows.reduce((m, r) => Math.max(m, Number(r.psnr_db) || 0), 0)
-    const bestZ = rows.reduce((m, r) => (Number(r.z_mae_m) > 0 ? Math.min(m, Number(r.z_mae_m)) : m), 99)
     return {
-      jobs: allRows.length || 91,
+      jobs: allRows.length,
       gpuHours: totalSec / 3600,
-      scenes,
       slices: rows.length,
-      bestPsnr,
-      bestZ: bestZ < 99 ? bestZ : 0,
     }
   }, [rows])
+
+  const coveragePairs = useMemo(
+    () => deltas.filter(
+      (row) => row.protocol === 'all'
+        && row.baseline.startsWith('contiguous16/')
+        && row.candidate.startsWith('spread16/')
+        && Number.isFinite(row.delta_psnr_db),
+    ),
+    [deltas],
+  )
+  const coverageDelta = coveragePairs.length
+    ? coveragePairs.reduce((total, row) => total + row.delta_psnr_db, 0) / coveragePairs.length
+    : null
 
   const filteredForTable = useMemo(
     () =>
       rows.filter(
-        (r) =>
-          r.protocol === protocol &&
-          r.profile === profile &&
-          methods[r.method],
+        (r) => r.protocol === protocol && r.profile === profile && methods[r.method],
       ),
     [rows, protocol, profile, methods],
   )
@@ -131,11 +147,9 @@ export function LabPage() {
     setLightboxList(list ?? [payload])
   }
 
-  const jumpToCabin = (cabin: LabCabinId) => {
-    setActiveCabin(cabin)
-    if (panoramaMode) {
-      document.getElementById(`lab-cabin-${cabin}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    }
+  const jumpToWorkspace = (ws: PaperWorkspaceId, reveal = false, section?: string) => {
+    setActiveWorkspace(ws)
+    setScrollTarget(section ?? (panoramaMode || reveal ? `lab-ws-${ws}` : null))
   }
 
   const exportAllSummaryCsv = () => {
@@ -162,31 +176,44 @@ export function LabPage() {
     const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8' })
     const a = document.createElement('a')
     a.href = URL.createObjectURL(blob)
-    a.download = 'xingshi-lingjing-h200-round1-all-295-slices.csv'
+    a.download = 'embodiedsplat-nvidia-h200-295-slices.csv'
     a.click()
     URL.revokeObjectURL(a.href)
-    toast.success(`已导出全部 ${rows.length} 条 H200 实测切片 CSV`)
+    toast.success(`已导出全部 ${rows.length} 条 NVIDIA H200 实测切片 CSV`)
+  }
+
+  const copyLatexTable = async () => {
+    const tex = [
+      '\\begin{table}[t]',
+      '\\centering',
+      '\\caption{SE-DGS v1.5 Main Ablation on NVIDIA RTX PRO 6000 (sim\\_corner 8v / sim\\_r7 8v).}',
+      '\\begin{tabular}{lcccc}',
+      '\\toprule',
+      'Method & Corner PSNR$\\uparrow$ & Corner MAE$\\downarrow$ & R7 PSNR$\\uparrow$ & R7 MAE$\\downarrow$ \\\\',
+      '\\midrule',
+      'G0 RGB-Only 3DGS & 22.36 & 0.1328 & 25.30 & 0.0160 \\\\',
+      'G1 Uniform DA3 Depth & 22.20 & 0.1091 & 25.40 & 0.0105 \\\\',
+      'G4 SE-Gate Only (B1+B2) & 22.12 & 0.1286 & 25.51 & 0.0112 \\\\',
+      '\\textbf{G5 SE-DGS v1.5 (surf=0.01)} & \\textbf{23.66} & \\textbf{0.0620} & \\textbf{25.51} & \\textbf{0.0083} \\\\',
+      '\\bottomrule',
+      '\\end{tabular}',
+      '\\end{table}',
+    ].join('\n')
+    try {
+      await navigator.clipboard.writeText(tex)
+      toast.success('已复制论文级 LaTeX 三线表代码至剪贴板')
+    } catch {
+      toast.error('剪贴板不可用，请手动复制')
+    }
   }
 
   const isDark = labTheme === 'darkroom'
 
-  const formatBadges = [
-    { ext: '.SOG', count: '6 套 3DGS', color: '#2563eb', cabin: 'vault' as LabCabinId },
-    { ext: '.GLB', count: '3 套点云骨架', color: '#0284c7', cabin: 'vault' as LabCabinId },
-    { ext: '.PLY', count: '154–1001 MB 源权重', color: '#7c3aed', cabin: 'vault' as LabCabinId },
-    { ext: '.MP4 + .WEBP', count: '环拍原片 + 50 采集帧', color: '#0d9488', cabin: 'vault' as LabCabinId },
-    { ext: '4× H200', count: `${kpis.jobs} 作业 · ${kpis.slices} 切片`, color: '#ea580c', cabin: 'analytics' as LabCabinId },
-    { ext: 'DELTAS', count: `${deltas.length} 组配对消融`, color: '#d97706', cabin: 'analytics' as LabCabinId },
-    { ext: 'PLATES', count: `${comparisons.length + 2} 张实测对比板`, color: '#e11d48', cabin: 'darkroom' as LabCabinId },
-    { ext: '.SH + SHA', count: '可复现指令与校验码', color: '#0f766e', cabin: 'vault' as LabCabinId },
-  ]
-
-  const cabins: { id: LabCabinId; idx: string; label: string; count: string; icon: typeof Box }[] = [
-    { id: 'sedgs', idx: '01', label: 'SE-DGS 核心消融', count: '62 实跑', icon: Sparkles },
-    { id: 'vault', idx: '02', label: '多模态 3D 资产金库', count: '6 实景', icon: Box },
-    { id: 'analytics', idx: '03', label: 'H200 定量仪控矩阵', count: `${kpis.slices} 切片`, icon: BarChart3 },
-    { id: 'darkroom', idx: '04', label: '视觉暗室与论文图版', count: `${comparisons.length + 2} 图版`, icon: Eye },
-    { id: 'table', idx: '05', label: '三线学术总表与实测对比', count: 'API/LaTeX', icon: Table2 },
+  const workspaces: { id: PaperWorkspaceId; label: string; count: string; icon: typeof Sparkles }[] = [
+    { id: 'research', label: '研究资料', count: '', icon: FlaskConical },
+    { id: 'sedgs', label: 'SE-DGS 消融', count: '62 组', icon: Sparkles },
+    { id: 'analytics', label: 'H200 基准', count: kpis.slices ? `${kpis.slices} 切片` : '', icon: BarChart3 },
+    { id: 'archive', label: '表格与图版', count: comparisons.length ? `${comparisons.length + 2} 图版` : '', icon: Table2 },
   ]
 
   return (
@@ -194,306 +221,222 @@ export function LabPage() {
       <div className="lb-atmosphere" aria-hidden="true" />
 
       <div className="lb-container">
-        {/* ══ 01. EDITORIAL GLACIAL MASTHEAD ══ */}
         <header className="lb-masthead">
+          <div className="lb-masthead__toolbar">
+            <span className="lb-kicker">行视棱境 · SE-DGS v1.5</span>
+          </div>
+
           <div className="lb-masthead__grid">
-            <div>
-              <span className="lb-kicker">行视棱境 RESEARCH &amp; BENCHMARK LAB · SE-DGS 62 RUNS + 4× H200 (91 RUNS)</span>
-              <h1 className="mt-3">
-                科研评测与实验台 · <em>核心模型消融与资产金库</em>
-              </h1>
+            <div className="lb-masthead__intro">
+              <h1>科研<em>评测台</em></h1>
               <p className="lb-masthead__desc">
-                汇总 <b>SE-DGS v1.5（B1 SE-Gate + Opt A + B2 协同退火 + C DMOS）62 组 RTX PRO 6000 / T4 消融实跑</b>与 <b>4× NVIDIA H200（{kpis.jobs} 作业 / {kpis.slices} 切片）</b>定量基准，统一连接 6 套真实 3DGS（.SOG）/ 点云（.GLB）资产与团队实跑评测 API。
+                从主动视点采集到几何监督，验证重建质量、失效边界和可复现实验条件。
               </p>
-            </div>
-
-            <div className="lb-masthead__side">
-              {/* 3-Theme Switcher */}
-              <div className="lb-themes" role="group" aria-label="切换资产工作台主题">
-                {LAB_THEMES.map((t) => (
-                  <button
-                    key={t.id}
-                    type="button"
-                    className={`lb-theme-btn ${labTheme === t.id ? 'on' : ''}`}
-                    onClick={() => setLabTheme(t.id)}
-                  >
-                    <i style={{ background: t.dot }} />
-                    {t.label}
-                  </button>
-                ))}
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2 justify-end">
-                <span className="at-mono text-[10.5px] px-3 py-1.5 rounded-full border border-[var(--lb-line)] bg-[var(--lb-surface-soft)] text-[var(--lb-sub)]">
-                  10 MuSHRoom 真实室内 + 2 双高度仿真 + 自建实拍
-                </span>
-                <button type="button" className="lb-btn lb-btn--primary" onClick={exportAllSummaryCsv}>
-                  <Download className="w-3.5 h-3.5" /> 导出全量 295 切片 CSV
+              <div className="lb-masthead__actions">
+                <button type="button" className="lb-btn lb-btn--primary"
+                  onClick={() => jumpToWorkspace('research', true, 'lab-replication')}>
+                  查看三种子复验 <ArrowUpRight size={15} aria-hidden="true" />
+                </button>
+                <button type="button" className="lb-btn"
+                  onClick={() => jumpToWorkspace('research', true, 'lab-core-assets')}>
+                  浏览科研资产
                 </button>
               </div>
             </div>
-          </div>
-
-          {/* Multi-Format Asset Fingerprint Strip */}
-          <div className="lb-formats" aria-label="已挂载训练数据格式全景">
-            <span className="at-mono text-[10px] font-semibold uppercase tracking-widest text-[var(--lb-mute)] mr-1">
-              LIVE ASSETS
-            </span>
-            {formatBadges.map((b) => (
-              <button
-                key={b.ext}
-                type="button"
-                className="lb-fmt-pill"
-                onClick={() => jumpToCabin(b.cabin)}
-              >
-                <span
-                  className="lb-fmt-pill__ext"
-                  style={{ color: b.color, background: `${b.color}16` }}
-                >
-                  {b.ext}
-                </span>
-                <b>{b.count}</b>
-              </button>
-            ))}
-          </div>
-
-          {/* 4× NVIDIA H200 SXM Cluster Compute Workload Strip */}
-          <div className="lb-cluster-banner" aria-label="4卡 NVIDIA H200 集群训练工作量总览">
-            <div className="lb-cluster-banner__head">
-              <div className="lb-cluster-banner__title">
-                <span className="lb-cluster-icon">
-                  <Cpu className="w-4 h-4" />
-                </span>
+            <figure className="lb-masthead-figure">
+              <div className="lb-masthead-figure__image">
+                <img src="/showcase-media/r7/poster.webp" alt="R7 主动环拍得到的三维高斯重建" width={601} height={516} fetchPriority="high" />
+              </div>
+              <figcaption>
                 <div>
-                  <span className="at-mono lb-cluster-eyebrow">COMPUTE CLUSTER · 4× NVIDIA H200 SXM5</span>
-                  <strong>四卡 H200 并行实训算力与实验工作量实证</strong>
+                  <span className="lb-kicker">Embodied-NBV · R7</span>
+                  <h2>24 机位主动环拍</h2>
+                  <p>在 172.5° 的背面留出视角复核重建。</p>
                 </div>
+                <button type="button" className="lb-btn"
+                  onClick={() => jumpToWorkspace('sedgs', true, 'lab-nbv-comparison')}>
+                  查看留出对照 <ArrowUpRight size={14} aria-hidden="true" />
+                </button>
+              </figcaption>
+            </figure>
+          </div>
+
+          <dl className="lb-provenance" aria-label="实验平台与范围">
+            {[
+              ['主消融 · RTX PRO 6000', '56', '组', '主消融与单因素对照'],
+              ['候选扩展 · Colab T4', '6', '组', 'Opt A / B 与组合对照'],
+              [
+                '随机种子复验',
+                replication.data ? String(replication.data.completed) : '—',
+                '次',
+                replication.data
+                  ? `${Object.keys(replication.data.scenes).length} 场景 · 2 方法 · ${replication.data.seeds.length} 种子`
+                  : '配对复验记录',
+              ],
+              [
+                '重建基准 · 4× H200 SXM',
+                kpis.slices ? String(kpis.jobs) : '—',
+                '项作业',
+                kpis.slices ? `${kpis.slices} 个切片 · ${kpis.gpuHours.toFixed(1)} GPU·h` : '归档基准数据',
+              ],
+            ].map(([label, value, unit, desc]) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd><strong>{value}</strong> {unit}<small>{desc}</small></dd>
               </div>
-              <div className="lb-cluster-gpus" aria-label="4 张 H200 GPU 并行拓扑">
-                {['GPU 0', 'GPU 1', 'GPU 2', 'GPU 3'].map((gpu) => (
-                  <span key={gpu} className="lb-gpu-chip at-mono">
-                    <i />
-                    {gpu} · 141G
-                  </span>
-                ))}
-              </div>
+            ))}
+          </dl>
+          <div className="lb-masthead__tools">
+            <div className="lb-themes" role="group" aria-label="切换实验台主题">
+              {LAB_THEMES.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  className={`lb-theme-btn ${labTheme === t.id ? 'on' : ''}`}
+                  aria-pressed={labTheme === t.id}
+                  onClick={() => setLabTheme(t.id)}
+                >
+                  <i aria-hidden="true" style={{ background: t.dot }} />
+                  {t.label}
+                </button>
+              ))}
             </div>
 
-            <div className="lb-cluster-grid">
-              <div className="lb-cluster-stat">
-                <span className="at-mono">HBM3e 显存池</span>
-                <b>564 GB</b>
-                <small>4 × 141 GB H200 四卡并行调度</small>
-              </div>
-              <div className="lb-cluster-stat">
-                <span className="at-mono">累计有效算力</span>
-                <b>{kpis.gpuHours.toFixed(2)} GPU·h</b>
-                <small>四卡满载约 {(kpis.gpuHours / 4).toFixed(1)} 小时连续攻坚</small>
-              </div>
-              <div className="lb-cluster-stat">
-                <span className="at-mono">实验矩阵规模</span>
-                <b>{kpis.jobs} 作业 / {kpis.slices} 切片</b>
-                <small>{kpis.scenes || 12} 场景 × 6 算法范式 × 9 视角协议</small>
-              </div>
-              <div className="lb-cluster-stat">
-                <span className="at-mono">交付物与压缩</span>
-                <b>{comparisons.length + 2} 图版 · 83.7×</b>
-                <small>154–1001 MB 源 PLY → MB 级秒开 SOG</small>
-              </div>
+            <div className="lb-masthead__actions">
+              <button type="button" className="lb-btn" onClick={() => void copyLatexTable()}>
+                <Copy className="h-3.5 w-3.5" /> 复制 LaTeX 表
+              </button>
+              <button type="button" className="lb-btn" onClick={exportAllSummaryCsv} disabled={!rows.length}>
+                <Download className="h-3.5 w-3.5" /> 导出 H200 CSV
+              </button>
             </div>
           </div>
         </header>
 
-        {/* ══ 02. 4 INTERACTIVE EXECUTIVE SCIENTIFIC FINDINGS ══ */}
-        <section className="lb-findings" aria-label="核心实证发现">
-          <button
-            type="button"
-            className="lb-finding"
-            style={{
-              ['--fc' as string]: '#0d9488',
-              ['--fc-end' as string]: '#34d399',
-              ['--fc-glow' as string]: 'rgba(13, 148, 136, 0.18)',
-            }}
-            onClick={() => {
-              jumpToCabin('sedgs')
-              toast.info('已定位至 SE-DGS 62 组真实消融与反证实验舱')
-            }}
-          >
-            <div className="lb-finding__kicker">
-              <span>01 · SE-DGS 三态门控与 DMOS</span>
-              <ArrowUpRight className="w-3.5 h-3.5" />
-            </div>
-            <div className="lb-finding__num">
-              +1.45<small>dB · -43% MAE</small>
-            </div>
-            <p className="lb-finding__desc">
-              强遮挡 <code>sim_corner</code> 6 次实跑全胜 G1，<b>2B</b> 放行冲突反证暴跌 <b>-1.98 dB</b>。
-            </p>
-            <div className="lb-finding__bar">
-              <span>62 GPU RUNS</span>
-              <span className="lb-finding__track"><i style={{ width: '94%' }} /></span>
-            </div>
-            <span className="lb-finding__cta">查看 SE-DGS 消融与三态图 →</span>
-          </button>
-
-          <button
-            type="button"
-            className="lb-finding"
-            style={{
-              ['--fc' as string]: '#2563eb',
-              ['--fc-end' as string]: '#38bdf8',
-              ['--fc-glow' as string]: 'rgba(37, 99, 235, 0.18)',
-            }}
-            onClick={() => {
-              setSelectedVaultAssetId('coffee-dn')
-              jumpToCabin('vault')
-              toast.info('已定位至 H200 Coffee Room (DN-Splatter) 真实资产')
-            }}
-          >
-            <div className="lb-finding__kicker">
-              <span>02 · 跨高度几何精度 &amp; SOG</span>
-              <ArrowUpRight className="w-3.5 h-3.5" />
-            </div>
-            <div className="lb-finding__num">
-              83.7×<small>4.57 cm Z-MAE</small>
-            </div>
-            <p className="lb-finding__desc">
-              226.1 MB PLY 无损压缩至 <b>2.7 MB SOG</b>，Coffee Room 深度误差降至 <b>4.57 cm</b>。
-            </p>
-            <div className="lb-finding__bar">
-              <span>2.7 MB SOG</span>
-              <span className="lb-finding__track"><i style={{ width: '92%' }} /></span>
-            </div>
-            <span className="lb-finding__cta">查看 3DGS 资产与压缩尺 →</span>
-          </button>
-
-          <button
-            type="button"
-            className="lb-finding"
-            style={{
-              ['--fc' as string]: '#ea580c',
-              ['--fc-end' as string]: '#f59e0b',
-              ['--fc-glow' as string]: 'rgba(234, 88, 12, 0.16)',
-            }}
-            onClick={() => {
-              setProfile('spread16')
-              setProtocol('all')
-              setMetric('psnr_db')
-              setDeltaFocus('coverage')
-              jumpToCabin('analytics')
-              toast.info('已切换至视角分布杠杆配对消融视图')
-            }}
-          >
-            <div className="lb-finding__kicker">
-              <span>03 · 主动视点覆盖杠杆</span>
-              <ArrowUpRight className="w-3.5 h-3.5" />
-            </div>
-            <div className="lb-finding__num">
-              +17.19<small>dB 跃升</small>
-            </div>
-            <p className="lb-finding__desc">
-              R7 主动 24 视点环拍达 <b>30.43 dB</b>；MuSHRoom 同 16 帧下分散视角较连续帧高 <b>+2.58 dB</b>。
-            </p>
-            <div className="lb-finding__bar">
-              <span>30.43 dB</span>
-              <span className="lb-finding__track"><i style={{ width: '88%' }} /></span>
-            </div>
-            <span className="lb-finding__cta">下钻视角消融森林图 →</span>
-          </button>
-
-          <button
-            type="button"
-            className="lb-finding"
-            style={{
-              ['--fc' as string]: '#7c3aed',
-              ['--fc-end' as string]: '#38bdf8',
-              ['--fc-glow' as string]: 'rgba(124, 58, 237, 0.16)',
-            }}
-            onClick={() => {
-              jumpToCabin('analytics')
-              toast.info('已跳转至 DA3 初始化与双载体 NBV 专项突破验证')
-            }}
-          >
-            <div className="lb-finding__kicker">
-              <span>04 · 保边初始化 &amp; NBV</span>
-              <ArrowUpRight className="w-3.5 h-3.5" />
-            </div>
-            <div className="lb-finding__num">
-              +3.70<small>dB / 96.2%</small>
-            </div>
-            <p className="lb-finding__desc">
-              自建 25 帧实拍 DA3 注入 400 步即增 <b>+3.70 dB</b>；机械臂 NBV 召回率 <b>96.21%</b> 且运动代价降 10.3%。
-            </p>
-            <div className="lb-finding__bar">
-              <span>96.2% RECALL</span>
-              <span className="lb-finding__track"><i style={{ width: '96%' }} /></span>
-            </div>
-            <span className="lb-finding__cta">查看专项实测数据 →</span>
-          </button>
-        </section>
-
-        {/* ══ 03. STICKY CABIN SWITCHER BAR ══ */}
-        <nav className="lb-tabs-bar" aria-label="工作台分舱导航">
+        <nav className="lb-tabs-bar" aria-label="研究工作区导航">
           <div className="lb-tabs">
-            {cabins.map((c) => {
-              const Icon = c.icon
-              const isActive = !panoramaMode && activeCabin === c.id
+            {workspaces.map((ws) => {
+              const Icon = ws.icon
+              const isActive = !panoramaMode && activeWorkspace === ws.id
               return (
                 <button
-                  key={c.id}
+                  key={ws.id}
                   type="button"
                   className={`lb-tab ${isActive ? 'on' : ''}`}
-                  onClick={() => jumpToCabin(c.id)}
+                  aria-pressed={isActive}
+                  onClick={() => jumpToWorkspace(ws.id)}
                 >
-                  <Icon className="w-4 h-4" />
-                  <span>{c.label}</span>
-                  <span className="lb-tab__count">{c.count}</span>
+                  <Icon className="h-4 w-4" />
+                  <span>{ws.label}</span>
+                  {ws.count && <span className="lb-tab__count">{ws.count}</span>}
                 </button>
               )
             })}
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="lb-tabs-actions">
+            <Link to="/showcase" className="lb-btn hidden sm:inline-flex">
+              <Box className="h-3.5 w-3.5" /> 3D 展品漫游
+            </Link>
             <button
               type="button"
               onClick={() => setPanoramaMode((v) => !v)}
               className={`lb-btn ${panoramaMode ? 'lb-btn--primary' : ''}`}
-              title="在单舱聚焦模式与全部舱室全景纵览之间切换"
+              aria-pressed={panoramaMode}
             >
-              <LayoutGrid className="w-3.5 h-3.5" />
-              {panoramaMode ? '已开启全景纵览' : '全景展开'}
+              <LayoutGrid className="h-3.5 w-3.5" />
+              {panoramaMode ? '已全景展开' : '全景展开'}
             </button>
           </div>
         </nav>
 
-        {/* ══ 04. CABINS CONTENT ══ */}
-        {loading ? (
-          <div className="lb-card py-24 text-center at-mono text-xs text-[var(--lb-mute)] flex flex-col items-center gap-3">
-            <Sparkles className="w-6 h-6 text-[var(--lb-accent)] animate-pulse" />
-            <span>正在装载 91 项 H200 实验矩阵、6 套 3DGS 资产与 54 组定性图版…</span>
-          </div>
-        ) : (
-          <div className="space-y-6">
-            {(panoramaMode || activeCabin === 'sedgs') && (
-              <div id="lab-cabin-sedgs" className="space-y-6">
+        <div id="lab-workspaces" className="lb-workspaces space-y-6" aria-busy={loading}>
+          {(panoramaMode || activeWorkspace === 'research') && (
+            <div id="lab-ws-research" className="space-y-5">
+              <LabResearchOverview
+                report={replication.data}
+                reportUnavailable={replication.isError}
+                onOpenPlate={openLightbox}
+              />
+              <section className="lb-findings" aria-label="代表性实验结果">
+                <button
+                  type="button"
+                  className="lb-finding lb-finding--method"
+                  onClick={() => jumpToWorkspace('sedgs', true)}
+                >
+                  <div className="lb-finding__kicker">
+                    <span>强遮挡场景重建</span>
+                    <ArrowUpRight className="h-4 w-4" />
+                  </div>
+                  <div className="lb-finding__num">
+                    +1.45<small>dB PSNR</small>
+                  </div>
+                  <p className="lb-finding__desc">
+                    sim_corner · 8 个训练视角<br />
+                    G5（表面权重 0.01）对比 G1，深度 MAE 降低 43.2%。
+                  </p>
+                </button>
+
+                <button
+                  type="button"
+                  className="lb-finding lb-finding--coverage"
+                  onClick={() => {
+                    setProfile('spread16')
+                    setProtocol('all')
+                    setMetric('psnr_db')
+                    setDeltaFocus('coverage')
+                    jumpToWorkspace('analytics', true)
+                  }}
+                >
+                  <div className="lb-finding__kicker">
+                    <span>训练视角覆盖</span>
+                    <ArrowUpRight className="h-4 w-4" />
+                  </div>
+                  <div className="lb-finding__num">
+                    {coverageDelta === null ? '—' : `${coverageDelta >= 0 ? '+' : ''}${coverageDelta.toFixed(2)}`}
+                    <small>dB PSNR</small>
+                  </div>
+                  <p className="lb-finding__desc">
+                    H200 · 分散 16 视角对比连续 16 视角<br />
+                    {coveragePairs.length ? `${coveragePairs.length} 个配对切片的平均差值。` : '配对数据尚未载入。'}
+                  </p>
+                </button>
+
+                <Link
+                  to="/showcase?exhibit=coffee-dn"
+                  className="lb-finding"
+                >
+                  <div className="lb-finding__kicker">
+                    <span>跨高度重建</span>
+                    <ArrowUpRight className="h-4 w-4" />
+                  </div>
+                  <div className="lb-finding__num">
+                    4.57<small>cm Z-MAE</small>
+                  </div>
+                  <p className="lb-finding__desc">
+                    Coffee Room · DN-Splatter<br />
+                    跨高度留出深度误差，展厅可查看 2.7 MB 的 SOG 模型。
+                  </p>
+                </Link>
+              </section>
+            </div>
+          )}
+          {loading ? (
+            <div className="lb-card flex flex-col items-center gap-3 py-24 text-center at-mono text-xs text-[var(--lb-mute)]">
+              <Sparkles className="h-6 w-6 animate-pulse text-[var(--lb-accent)]" />
+              <span>正在载入实验记录和图版…</span>
+            </div>
+          ) : <>
+            {(panoramaMode || activeWorkspace === 'sedgs') && (
+              <div id="lab-ws-sedgs" className="space-y-6">
                 <SeDgsPro6000Section />
+                <LocalGpuLiveProofCard />
                 <LiveBenchmarkPanel />
               </div>
             )}
 
-            {(panoramaMode || activeCabin === 'vault') && (
-              <div id="lab-cabin-vault">
-                <AssetVaultSection
-                  weights={weights}
-                  selectedAssetId={selectedVaultAssetId}
-                  onSelectAssetId={setSelectedVaultAssetId}
-                  onOpenLightbox={(payload) => openLightbox(payload)}
-                />
-              </div>
-            )}
-
-            {(panoramaMode || activeCabin === 'analytics') && (
-              <div id="lab-cabin-analytics">
+            {(panoramaMode || activeWorkspace === 'analytics') && (
+              <div id="lab-ws-analytics">
                 <AnalyticsMatrixSection
                   rows={rows}
                   deltas={deltas}
@@ -514,8 +457,14 @@ export function LabPage() {
               </div>
             )}
 
-            {(panoramaMode || activeCabin === 'darkroom') && (
-              <div id="lab-cabin-darkroom">
+            {(panoramaMode || activeWorkspace === 'archive') && (
+              <div id="lab-ws-archive" className="space-y-6">
+                <AcademicTableSection
+                  rows={filteredForTable}
+                  profile={profile}
+                  protocol={protocol}
+                  onInspectRow={setInspectRow}
+                />
                 <DarkroomGallerySection
                   comparisons={comparisons}
                   rows={rows}
@@ -524,19 +473,8 @@ export function LabPage() {
                 />
               </div>
             )}
-
-            {(panoramaMode || activeCabin === 'table') && (
-              <div id="lab-cabin-table">
-                <AcademicTableSection
-                  rows={filteredForTable}
-                  profile={profile}
-                  protocol={protocol}
-                  onInspectRow={setInspectRow}
-                />
-              </div>
-            )}
-          </div>
-        )}
+          </>}
+        </div>
       </div>
 
       {/* Slide-Over Specimen Inspector Drawer */}
@@ -547,10 +485,8 @@ export function LabPage() {
         comparisons={comparisons}
         onClose={() => setInspectRow(null)}
         onOpenLightbox={(payload) => openLightbox(payload)}
-        onOpenVaultAsset={(assetId) => {
-          setSelectedVaultAssetId(assetId)
-          setActiveCabin('vault')
-          window.scrollTo({ top: 0, behavior: 'smooth' })
+        onOpenVaultAsset={() => {
+          window.location.href = '/showcase'
         }}
       />
 

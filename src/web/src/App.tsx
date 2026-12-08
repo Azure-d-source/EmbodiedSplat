@@ -5,6 +5,7 @@ import { AtelierLayout } from './atelier/AtelierLayout'
 
 const HomePage = lazy(() => import('./pages/HomePage').then(({ HomePage }) => ({ default: HomePage })))
 const StudioPage = lazy(() => import('./pages/StudioPage').then(({ StudioPage }) => ({ default: StudioPage })))
+const ReplayPage = lazy(() => import('./pages/ReplayPage').then(({ ReplayPage }) => ({ default: ReplayPage })))
 const LabPage = lazy(() => import('./pages/LabPage').then(({ LabPage }) => ({ default: LabPage })))
 const ShowcasePage = lazy(() => import('./pages/ShowcasePage').then(({ ShowcasePage }) => ({ default: ShowcasePage })))
 const ApplicationsPage = lazy(() =>
@@ -28,6 +29,7 @@ export function App() {
           <Route element={<AtelierLayout />}>
             <Route path="/" element={<HomePage />} />
             <Route path="/studio" element={<StudioPage />} />
+            <Route path="/replay" element={<ReplayPage />} />
             <Route path="/lab" element={<LabPage />} />
             <Route path="/showcase" element={<ShowcasePage />} />
             <Route path="/applications" element={<ApplicationsPage />} />

@@ -18,38 +18,58 @@ export default function SuperSplatFrame({
   const iframe = useRef<HTMLIFrameElement>(null)
   const [attempt, setAttempt] = useState(0)
   const [ready, setReady] = useState(false)
+  const [errorReason, setErrorReason] = useState('')
+  const urlKey = urls.join('|')
   const url = urls[Math.floor(attempt / 2)]
-  const webgl = attempt % 2 === 1
+  const useWebGpu = attempt % 2 === 1
   const src = url
-    ? `/supersplat/index.html?content=${encodeURIComponent(url)}&preset=${preset}${clean ? '&clean=1' : ''}${lightBg ? '&bg=mist' : ''}${webgl ? '&webgl' : ''}`
+    ? `/supersplat/index.html?v=20261208-3&content=${encodeURIComponent(url)}&preset=${preset}${clean ? '&clean=1' : ''}${lightBg ? '&bg=mist' : ''}${useWebGpu ? '&webgpu' : '&webgl'}`
     : ''
+
+  useEffect(() => {
+    setAttempt(0)
+    setReady(false)
+    setErrorReason('')
+  }, [urlKey])
 
   useEffect(() => {
     if (!src) return
     const child = iframe.current?.contentWindow
-    function fallback() {
+    let cancelled = false
+    let didAdvance = false
+    function fallback(reason?: string) {
+      if (cancelled || didAdvance) return
+      didAdvance = true
+      if (reason) setErrorReason(reason)
       setReady(false)
       setAttempt((value) => value + 1)
     }
-    const timeout = window.setTimeout(fallback, 45000)
+    const timeout = window.setTimeout(
+      () => fallback('渲染器初始化超时 (WebGL/WebGPU)'),
+      20000,
+    )
     function onMessage(event: MessageEvent) {
+      const activeChild = iframe.current?.contentWindow
       if (
         event.origin !== location.origin ||
-        event.source !== child ||
+        !activeChild ||
+        event.source !== activeChild ||
         event.data?.type !== 'orbitforge:splat'
       ) {
         return
       }
       if (event.data.status === 'ready') {
         window.clearTimeout(timeout)
+        setErrorReason('')
         setReady(true)
       } else if (event.data.status === 'error') {
         window.clearTimeout(timeout)
-        fallback()
+        fallback(typeof event.data.reason === 'string' ? event.data.reason : undefined)
       }
     }
     window.addEventListener('message', onMessage)
     return () => {
+      cancelled = true
       window.clearTimeout(timeout)
       window.removeEventListener('message', onMessage)
       queueMicrotask(() => {
@@ -69,7 +89,7 @@ export default function SuperSplatFrame({
           title="SuperSplat 3DGS 查看器"
           src={src}
           allowFullScreen
-          className="h-full w-full border-0"
+          className="absolute inset-0 h-full w-full border-0"
         />
       )}
       {(!src || !ready) && (
@@ -94,13 +114,23 @@ export default function SuperSplatFrame({
             {src ? '正在加载 3DGS 场景…' : '3DGS 场景加载失败，请重试。'}
           </span>
           {!src && (
-            <button
-              type="button"
-              className="relative rounded-md border border-slate-600 bg-slate-900 px-3 py-1.5 text-white hover:bg-slate-800"
-              onClick={() => setAttempt(0)}
-            >
-              重新加载
-            </button>
+            <div className="relative flex flex-col items-center gap-2">
+              {errorReason && (
+                <span className="max-w-xs font-mono text-[11px] opacity-80">
+                  {errorReason}
+                </span>
+              )}
+              <button
+                type="button"
+                className="relative rounded-md border border-slate-600 bg-slate-900 px-3 py-1.5 text-white hover:bg-slate-800"
+                onClick={() => {
+                  setErrorReason('')
+                  setAttempt(0)
+                }}
+              >
+                重新加载
+              </button>
+            </div>
           )}
         </div>
       )}

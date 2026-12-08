@@ -47,6 +47,27 @@
         }
       }
     },
+    "/api/v1/health/gpu": {
+      "get": {
+        "tags": [
+          "系统探针"
+        ],
+        "summary": "Gpu Telemetry",
+        "operationId": "gpu_telemetry_api_v1_health_gpu_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_GpuTelemetryData_"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/auth/register": {
       "post": {
         "tags": [
@@ -3887,6 +3908,39 @@
         "type": "object",
         "title": "ApiResponse[EvaluationReportListData]"
       },
+      "ApiResponse_GpuTelemetryData_": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "default": "OK"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GpuTelemetryData"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id"
+          }
+        },
+        "type": "object",
+        "title": "ApiResponse[GpuTelemetryData]"
+      },
       "ApiResponse_JobListData_": {
         "properties": {
           "code": {
@@ -6507,6 +6561,160 @@
           "items"
         ],
         "title": "EvaluationReportListData"
+      },
+      "GpuBenchmark": {
+        "properties": {
+          "measured_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Measured At"
+          },
+          "matrix_size": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Matrix Size"
+          },
+          "samples": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Samples"
+          },
+          "fp32_tflops": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Fp32 Tflops"
+          }
+        },
+        "type": "object",
+        "required": [
+          "measured_at",
+          "matrix_size",
+          "samples",
+          "fp32_tflops"
+        ],
+        "title": "GpuBenchmark",
+        "description": "Recorded CUDA FP32 matrix multiplication measurement for this physical GPU."
+      },
+      "GpuSample": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "utilization_pct": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Utilization Pct"
+          },
+          "memory_used_mib": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Memory Used Mib"
+          },
+          "memory_total_mib": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Memory Total Mib"
+          },
+          "power_w": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Power W"
+          },
+          "temperature_c": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Temperature C"
+          },
+          "compute_capability": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Compute Capability"
+          },
+          "sampled_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Sampled At"
+          },
+          "benchmark": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GpuBenchmark"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "utilization_pct",
+          "memory_used_mib",
+          "memory_total_mib",
+          "power_w",
+          "temperature_c",
+          "compute_capability",
+          "sampled_at"
+        ],
+        "title": "GpuSample",
+        "description": "Device-wide readings from NVIDIA's locally installed driver utility."
+      },
+      "GpuTelemetryData": {
+        "properties": {
+          "gpu": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GpuSample"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "gpu"
+        ],
+        "title": "GpuTelemetryData"
       },
       "HTTPValidationError": {
         "properties": {

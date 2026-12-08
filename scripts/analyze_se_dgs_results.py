@@ -368,7 +368,22 @@ def write_analysis_report(data: dict[str, dict[str, Any]], report_dir: Path) -> 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--results-root", type=Path, required=True)
+    parser.add_argument(
+        "--multiseed-config", type=Path, help="Summarize a fixed multi-seed campaign."
+    )
+    parser.add_argument("--record", type=Path, help="Update the multi-seed experiment record.")
+    parser.add_argument("--web-data", type=Path, help="Export results for the research workbench.")
     args = parser.parse_args()
+
+    if args.multiseed_config is not None:
+        from scripts.run_se_dgs_multiseed import load_config, write_report
+
+        write_report(
+            load_config(args.multiseed_config), args.results_root, args.record, args.web_data
+        )
+        return 0
+    if args.record is not None or args.web_data is not None:
+        parser.error("--record and --web-data require --multiseed-config")
 
     data = load_all_metrics(args.results_root)
     if not data:

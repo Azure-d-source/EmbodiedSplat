@@ -37,7 +37,7 @@ describe('useStudioStore', () => {
 
   it('manages studio visual controls and clears hovered pose on scene switch', () => {
     const store = useStudioStore.getState()
-    expect(store.studioTheme).toBe('obsidian')
+    expect(store.studioTheme).toBe('mist')
 
     store.setStudioTheme('ceramic')
     store.setSimExhibitPreset('cad')

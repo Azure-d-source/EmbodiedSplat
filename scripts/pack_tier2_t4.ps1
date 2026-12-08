@@ -9,7 +9,8 @@ param(
     [string]$PatchZip = "outputs\se-dgs-tier2-patch.zip",
     [string]$CoreZip = "outputs\se-dgs-tier2-t4-core.zip",
     [string[]]$CoreScenes = @("sim_r7", "sim_corner", "coffee_room"),
-    [string[]]$SelfCapSplits = @("selfcap_dual_height_28")
+    [string[]]$SelfCapSplits = @("selfcap_dual_height_28"),
+    [switch]$PatchOnly
 )
 
 $ErrorActionPreference = "Stop"
@@ -24,11 +25,13 @@ $CodeFiles = @(
     "scripts\train_se_dgs.py",
     "scripts\run_se_dgs_ablation.py",
     "scripts\analyze_se_dgs_results.py",
+    "scripts\run_se_dgs_multiseed.py",
     "scripts\setup_cloud_a100.sh",
-    "scripts\run_tier2_t4.sh"
+    "scripts\run_tier2_t4.sh",
+    "docs\experiments\se_dgs_multiseed.json"
 )
 
-$ReadmeContent = @"
+$ReadmeContent = @'
 # SE-DGS Tier 2 (v1.5) Colab T4 15-Minute Deployment Guide
 
 ## What Is Tested in Tier 2 (v1.5)
@@ -58,14 +61,25 @@ bash scripts/run_tier2_t4.sh
 PHASE=extra bash scripts/run_tier2_t4.sh
 ```
 
+## SE-DGS v1.5 Multi-seed Reproduction
+
+Run the fixed sim_r7 / coffee_room G1 vs G5 campaign using seeds 42, 123 and 2026:
+```bash
+PHASE=multiseed bash scripts/run_tier2_t4.sh
+```
+
+Retain the same output root and software/GPU environment to resume completed runs.
+Download `outputs_se_dgs_multiseed_feedback_light.tar.gz`, which contains the run
+manifest, per-seed metrics and aggregate estimates.
+
 ## Output to Download
 - `results_tier2_t4_light.tar.gz` (contains `tier2_summary.csv`, all `metrics.json`, `train_log.csv`, `eval_renders/` including `sim_r7` top-cap comparison, and `se_gate_visuals/`).
-"@
+'@
 
 function Copy-CodeToStage([string]$StageDir) {
     if (Test-Path $StageDir) { Remove-Item -Recurse -Force $StageDir }
     New-Item -ItemType Directory -Path $StageDir | Out-Null
-    foreach ($d in @("src\workers", "scripts")) {
+    foreach ($d in @("src\workers", "scripts", "docs\experiments")) {
         New-Item -ItemType Directory -Force -Path (Join-Path $StageDir $d) | Out-Null
     }
     New-Item -ItemType File -Force -Path (Join-Path $StageDir "src\__init__.py") | Out-Null
@@ -94,6 +108,7 @@ Compress-Archive -Path (Join-Path $PatchStage "*") -DestinationPath $PatchFull -
 Remove-Item -Recurse -Force $PatchStage
 $patchKb = [math]::Round((Get-Item $PatchFull).Length / 1KB, 1)
 Write-Host "[DONE] Created $PatchFull ($patchKb KB)"
+if ($PatchOnly) { return }
 
 # 2. Build standalone T4 core zip (code + 4 core scenes + 4 DA3 caches)
 Write-Host "[PACK] Building standalone T4 core zip ..."

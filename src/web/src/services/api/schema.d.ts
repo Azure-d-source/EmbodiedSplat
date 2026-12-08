@@ -38,6 +38,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/health/gpu": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Gpu Telemetry */
+        get: operations["gpu_telemetry_api_v1_health_gpu_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/register": {
         parameters: {
             query?: never;
@@ -1395,6 +1412,23 @@ export interface components {
             /** Request Id */
             request_id?: string;
         };
+        /** ApiResponse[GpuTelemetryData] */
+        ApiResponse_GpuTelemetryData_: {
+            /**
+             * Code
+             * @default OK
+             */
+            code: string;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["GpuTelemetryData"] | null;
+            meta?: components["schemas"]["ResponseMeta"];
+            /** Request Id */
+            request_id?: string;
+        };
         /** ApiResponse[JobListData] */
         ApiResponse_JobListData_: {
             /**
@@ -2571,6 +2605,53 @@ export interface components {
             /** Items */
             items: components["schemas"]["EvaluationReportData"][];
         };
+        /**
+         * GpuBenchmark
+         * @description Recorded CUDA FP32 matrix multiplication measurement for this physical GPU.
+         */
+        GpuBenchmark: {
+            /**
+             * Measured At
+             * Format: date-time
+             */
+            measured_at: string;
+            /** Matrix Size */
+            matrix_size: number;
+            /** Samples */
+            samples: number;
+            /** Fp32 Tflops */
+            fp32_tflops: number;
+        };
+        /**
+         * GpuSample
+         * @description Device-wide readings from NVIDIA's locally installed driver utility.
+         */
+        GpuSample: {
+            /** Name */
+            name: string;
+            /** Utilization Pct */
+            utilization_pct: number | null;
+            /** Memory Used Mib */
+            memory_used_mib: number | null;
+            /** Memory Total Mib */
+            memory_total_mib: number | null;
+            /** Power W */
+            power_w: number | null;
+            /** Temperature C */
+            temperature_c: number | null;
+            /** Compute Capability */
+            compute_capability: string | null;
+            /**
+             * Sampled At
+             * Format: date-time
+             */
+            sampled_at: string;
+            benchmark?: components["schemas"]["GpuBenchmark"] | null;
+        };
+        /** GpuTelemetryData */
+        GpuTelemetryData: {
+            gpu: components["schemas"]["GpuSample"] | null;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -3499,6 +3580,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiResponse_ReadinessData_"];
+                };
+            };
+        };
+    };
+    gpu_telemetry_api_v1_health_gpu_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_GpuTelemetryData_"];
                 };
             };
         };

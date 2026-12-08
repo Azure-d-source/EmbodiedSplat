@@ -53,8 +53,9 @@
 }
 
 .at--studio-ceramic .st-root {
-  --st-glass: rgba(246, 243, 236, 0.84);
-  --st-glass-strong: rgba(249, 247, 242, 0.94);
+  --st-canvas: #f3efe7;
+  --st-glass: rgba(250, 248, 243, 0.86);
+  --st-glass-strong: rgba(252, 250, 246, 0.95);
   --st-card: rgba(22, 23, 26, 0.045);
   --st-card-hover: rgba(22, 23, 26, 0.085);
   --st-input: rgba(255, 255, 255, 0.85);
@@ -78,8 +79,9 @@
 }
 
 .at--studio-mist .st-root {
-  --st-glass: rgba(232, 241, 251, 0.84);
-  --st-glass-strong: rgba(240, 246, 253, 0.94);
+  --st-canvas: #e9f2fc;
+  --st-glass: rgba(242, 247, 254, 0.86);
+  --st-glass-strong: rgba(248, 251, 255, 0.95);
   --st-card: rgba(15, 39, 71, 0.05);
   --st-card-hover: rgba(15, 39, 71, 0.09);
   --st-input: rgba(255, 255, 255, 0.86);
@@ -317,4 +319,69 @@
 }
 .st-scroll::-webkit-scrollbar-thumb:hover {
   background: var(--st-accent);
+}
+
+/* Mission Canvas: live pipeline scan sweep */
+.st-scanline {
+  background: linear-gradient(90deg, transparent 0%, rgba(143, 211, 255, 0.08) 42%, rgba(56, 189, 248, 0.34) 50%, rgba(143, 211, 255, 0.08) 58%, transparent 100%);
+  background-size: 38% 100%;
+  background-repeat: no-repeat;
+  animation: st-scan-sweep 3.2s linear infinite;
+}
+@keyframes st-scan-sweep {
+  0% { background-position: -45% 0; }
+  100% { background-position: 145% 0; }
+}
+
+/* ── Spatial Mission Stage (A + C Fusion HUD) ─────────────────── */
+.st-stage-vignette {
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 80% 42% at 50% 0%, rgba(15, 111, 216, 0.09), transparent 72%),
+    radial-gradient(ellipse 68% 36% at 50% 100%, rgba(15, 39, 71, 0.08), transparent 76%);
+}
+.st-root[data-theme='obsidian'] .st-stage-vignette {
+  background:
+    radial-gradient(ellipse 80% 42% at 50% 0%, rgba(56, 189, 248, 0.08), transparent 72%),
+    radial-gradient(ellipse 70% 38% at 50% 100%, rgba(2, 6, 23, 0.55), transparent 78%);
+}
+
+.st-mission-card {
+  background: var(--st-glass-strong);
+  backdrop-filter: blur(24px) saturate(1.5);
+  -webkit-backdrop-filter: blur(24px) saturate(1.5);
+  border: 1px solid var(--st-line);
+  box-shadow: var(--st-shadow);
+  transition: transform 0.24s var(--ease-out), border-color 0.24s, box-shadow 0.24s;
+}
+.st-mission-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--st-accent);
+  box-shadow: 0 26px 52px -18px rgba(15, 111, 216, 0.28);
+}
+
+.st-dock-capsule {
+  background: var(--st-glass-strong);
+  backdrop-filter: blur(28px) saturate(1.55);
+  -webkit-backdrop-filter: blur(28px) saturate(1.55);
+  border: 1px solid var(--st-line-strong);
+  box-shadow: var(--st-shadow);
+}
+
+.st-cta-gradient {
+  background: linear-gradient(135deg, #0f6fd8 0%, #0284c7 52%, #0d9488 100%);
+  color: #ffffff;
+  font-weight: 600;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow: 0 12px 30px -10px rgba(15, 111, 216, 0.62), 0 1px 0 rgba(255, 255, 255, 0.28) inset;
+  transition: transform 0.2s var(--ease-out), filter 0.2s, box-shadow 0.24s;
+}
+.st-cta-gradient:hover:not(:disabled) {
+  filter: brightness(1.07);
+  transform: translateY(-1px);
+  box-shadow: 0 16px 34px -10px rgba(15, 111, 216, 0.72), 0 1px 0 rgba(255, 255, 255, 0.34) inset;
+}
+.st-cta-gradient:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
 }

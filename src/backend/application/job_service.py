@@ -849,9 +849,16 @@ class JobService:
                     except (OSError, ValueError):
                         pass
 
-            if {"psnr_mean", "ssim_mean", "edge_mae_mean"} <= set(eval_data) or (
-                job.job_kind == "evaluate" and "psnr_mean" in eval_data
+            if (
+                eval_data.get("psnr_mean") is not None
+                and eval_data.get("ssim_mean") is not None
+                and (
+                    "edge_mae_mean" in eval_data
+                    or job.job_kind == "evaluate"
+                )
             ):
+                raw_edge_mae = eval_data.get("edge_mae_mean")
+                raw_holdout = eval_data.get("holdout_count")
                 repo.upsert_evaluation_report(
                     job_id=job.job_id,
                     scene_id=job.scene_id,
@@ -871,8 +878,8 @@ class JobService:
                     carrier_type=str(eval_data.get("carrier_type") or scene.source_kind),
                     psnr_mean=float(eval_data["psnr_mean"]),
                     ssim_mean=float(eval_data["ssim_mean"]),
-                    edge_mae_mean=float(eval_data.get("edge_mae_mean", 0.0)),
-                    holdout_count=int(eval_data.get("holdout_count", 1)),
+                    edge_mae_mean=float(raw_edge_mae) if raw_edge_mae is not None else 0.0,
+                    holdout_count=int(raw_holdout) if raw_holdout is not None else 1,
                     per_view_metrics=list(eval_data.get("per_view_metrics", [])),
                     is_public=(scene.visibility == "public"),
                 )

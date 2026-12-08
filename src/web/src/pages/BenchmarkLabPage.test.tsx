@@ -71,16 +71,17 @@ describe('SourceBadge provenance indicator', () => {
 describe('SeDgsPro6000Section real ablation showcase', () => {
   it('renders 62-run Pro 6000 + T4 SE-DGS results and switches scenes and visual tabs', () => {
     render(<SeDgsPro6000Section />)
-    expect(screen.getByText(/62 \/ 62 Real GPU Runs/)).toBeInTheDocument()
+    expect(screen.getByText('RTX PRO 6000 · 56 组')).toBeInTheDocument()
+    expect(screen.getByText('T4 · 6 组')).toBeInTheDocument()
     expect(screen.getByText(/23\.658/)).toBeInTheDocument()
 
-    fireEvent.click(screen.getByText('自采双高度 28v'))
+    fireEvent.click(screen.getByRole('button', { name: '自采双高度 28v' }))
     expect(screen.getByText(/反证 2B/)).toBeInTheDocument()
 
-    fireEvent.click(screen.getByText('T4 层级 2 (Opt A/B)'))
+    fireEvent.click(screen.getByRole('button', { name: 'T4 候选对照' }))
     expect(screen.getByText(/Opt B 证伪对比/)).toBeInTheDocument()
 
-    fireEvent.click(screen.getByText('SE-Gate 三态热图'))
-    expect(screen.getByText(/绿=度量一致/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: '三态门控' }))
+    expect(screen.getByText('证实 · 度量')).toBeInTheDocument()
   })
 })

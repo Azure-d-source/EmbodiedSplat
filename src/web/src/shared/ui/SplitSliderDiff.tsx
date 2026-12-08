@@ -94,6 +94,7 @@ export function SplitSliderDiff({
   leftImageUrl,
   rightImageUrl,
   presets,
+  frameSize,
 }: {
   leftLabel: string
   rightLabel: string
@@ -102,6 +103,7 @@ export function SplitSliderDiff({
   leftImageUrl?: string | null
   rightImageUrl?: string | null
   presets?: SplitPreset[]
+  frameSize?: { width: number; height: number }
 }) {
   const stageRef = useRef<HTMLDivElement>(null)
   const [splitPct, setSplitPct] = useState(50)
@@ -115,6 +117,7 @@ export function SplitSliderDiff({
   const resolvedRightImg = activePreset?.rightImageUrl ?? rightImageUrl ?? null
   const leftMetrics = activePreset?.leftMetrics ?? DEFAULT_LEFT_METRICS
   const rightMetrics = activePreset?.rightMetrics ?? DEFAULT_RIGHT_METRICS
+  const frameWidth = frameSize ? { width: '100%', maxWidth: frameSize.width } : undefined
 
   function updateFromClientX(clientX: number) {
     const el = stageRef.current
@@ -129,7 +132,7 @@ export function SplitSliderDiff({
     <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <div className="text-sm font-semibold tracking-tight text-slate-900">{title}</div>
+          <h3 className="text-sm font-semibold tracking-tight text-slate-900">{title}</h3>
           <p className="mt-0.5 text-xs text-slate-500">
             {activePreset?.caption ??
               subtitle ??
@@ -185,7 +188,8 @@ export function SplitSliderDiff({
         }}
         onPointerUp={() => setDragging(false)}
         onPointerCancel={() => setDragging(false)}
-        className="relative h-56 cursor-ew-resize overflow-hidden rounded-xl border border-slate-800 bg-[#0b1017] select-none touch-none"
+        className="relative mx-auto h-56 cursor-ew-resize overflow-hidden rounded-xl border border-slate-800 bg-[#0b1017] select-none touch-none"
+        style={frameSize ? { ...frameWidth, height: 'auto', aspectRatio: frameSize.width / frameSize.height } : undefined}
       >
         {/* Right Layer (Ours) */}
         <div className="viewport-grid-bg absolute inset-0 flex items-center justify-center">
@@ -236,7 +240,7 @@ export function SplitSliderDiff({
         </span>
       </div>
 
-      <div className="flex items-center gap-3">
+      <div className="mx-auto flex items-center gap-3" style={frameWidth}>
         <span className="text-[11px] font-mono text-slate-400">5%</span>
         <input
           type="range"

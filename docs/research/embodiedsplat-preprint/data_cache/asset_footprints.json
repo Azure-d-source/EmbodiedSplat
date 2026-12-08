@@ -1,0 +1,32 @@
+[
+  {
+    "label": "Sim R7 (24v showcase)",
+    "sog_bytes": 262306,
+    "ply_bytes": null
+  },
+  {
+    "label": "Self-Capture Cheese (25v)",
+    "sog_bytes": 451258,
+    "ply_bytes": null
+  },
+  {
+    "label": "DL3DV Public Scene",
+    "sog_bytes": 2619129,
+    "ply_bytes": null
+  },
+  {
+    "label": "Coffee Room DN-Splatter",
+    "sog_bytes": 2710436,
+    "ply_bytes": null
+  },
+  {
+    "label": "Koivu DN-Splatter",
+    "sog_bytes": 10117736,
+    "ply_bytes": null
+  },
+  {
+    "label": "Local RTX 4060 E2E",
+    "sog_bytes": 91573,
+    "ply_bytes": 408414
+  }
+]
