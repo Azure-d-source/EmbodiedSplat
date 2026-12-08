@@ -179,8 +179,8 @@ export function RoverCaptureStage() {
   }
 
   return (
-    <div className="flex h-full w-full items-start justify-center overflow-y-auto px-6 pb-12 pt-32">
-      <div className="st-glass at-frame relative w-full max-w-4xl rounded-2xl p-6 sm:p-8 shadow-2xl">
+    <div className="flex h-full min-w-0 w-full items-start justify-center overflow-y-auto px-3 pb-12 pt-32 sm:px-6">
+      <div className="st-glass at-frame relative min-w-0 w-full max-w-4xl rounded-2xl p-4 sm:p-8 shadow-2xl [overflow-wrap:anywhere]">
         <span className="at-corner" aria-hidden="true" />
 
         {/* Header */}
@@ -208,11 +208,11 @@ export function RoverCaptureStage() {
         </div>
 
         {/* Main 2-column grid: Connection + Live Camera */}
-        <div className="mt-5 grid gap-5 lg:grid-cols-12">
+        <div className="mt-5 grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-12">
           {/* Device Check & Serial Control (7 cols) */}
-          <div className="st-card lg:col-span-7 flex flex-col justify-between space-y-4 p-4 sm:p-5">
+          <div className="st-card min-w-0 lg:col-span-7 flex flex-col justify-between space-y-4 p-4 sm:p-5">
             <div className="space-y-3">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-sm font-semibold text-[var(--st-ink)]">1. 设备连接检查与串口选择</span>
                 <span
                   className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-mono text-[10px] ${
@@ -226,23 +226,24 @@ export function RoverCaptureStage() {
                 </span>
               </div>
 
-              <div className="grid gap-2.5 rounded-xl border border-[var(--st-line)] bg-[var(--st-input)] p-3 text-xs">
-                <div className="flex items-center justify-between gap-3">
+              <div className="grid min-w-0 grid-cols-1 gap-2.5 rounded-xl border border-[var(--st-line)] bg-[var(--st-input)] p-3 text-xs">
+                <div className="flex min-w-0 flex-col gap-1">
                   <span className="shrink-0 text-[var(--st-sub)]">C100+ 相机 (Wi-Fi):</span>
-                  <span className="truncate font-mono text-[var(--st-ink)]">
+                  <span className="min-w-0 whitespace-normal font-mono text-[var(--st-ink)]">
                     {status ? (status.camera_connected ? '192.168.1.254 在线' : status.camera_error) : '请连接相机热点后点击检查'}
                   </span>
                 </div>
-                <div className="flex items-center justify-between gap-3">
-                  <span className="shrink-0 text-[var(--st-sub)]">本机可用串口 (COM):</span>
-                  <span className="truncate font-mono text-[var(--st-ink)]">
+                <div className="flex min-w-0 flex-col gap-1">
+                  <span className="text-[var(--st-sub)]">后端电脑可用串口 (COM):</span>
+                  <div className="min-w-0 space-y-1 whitespace-normal font-mono text-[var(--st-ink)]">
                     {status
                       ? status.ports.length > 0
-                        ? status.ports.map((p) => `${p.port} (${p.description})`).join(' / ')
-                        : '未检测到任何串口'
+                        ? status.ports.map((p) => <div key={p.port}><strong>{p.port}</strong> · {p.description}</div>)
+                        : status.serial_error || '未检测到任何串口'
                       : '尚未扫描'}
-                  </span>
+                  </div>
                 </div>
+                <p className="text-[var(--st-sub)]">检查的是运行后端服务的电脑。该电脑需配对小车蓝牙并连接相机 Wi-Fi；串口列出不代表已连通小车。</p>
               </div>
 
               {/* Hardware connection tip: answers Bluetooth vs Wired directly */}
@@ -287,8 +288,8 @@ export function RoverCaptureStage() {
           </div>
 
           {/* Live Camera RTSP Preview (5 cols) */}
-          <div className="st-card lg:col-span-5 flex flex-col justify-between p-4 sm:p-5">
-            <div className="mb-3 flex items-center justify-between gap-2">
+          <div className="st-card min-w-0 lg:col-span-5 flex flex-col justify-between p-4 sm:p-5">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 text-sm font-semibold text-[var(--st-ink)]">
                 <Camera className="h-4 w-4 text-[var(--st-accent)]" />
                 <span>2. 相机实时画面 (RTSP)</span>
