@@ -39,6 +39,7 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { ViewerStage } from '../engine3d/ViewerStage'
+import { RoverCaptureStage } from '../features/studio/RoverCaptureStage'
 import type {
   RulerMeasurement,
   SimLiveTelemetry,
@@ -126,6 +127,7 @@ export function StudioPage() {
   const setActiveSceneId = useStudioStore((s) => s.setActiveSceneId)
   const setActiveRevisionId = useStudioStore((s) => s.setActiveRevisionId)
   const viewportMode = useStudioStore((s) => s.viewportMode)
+  const [roverCaptureOpen, setRoverCaptureOpen] = useState(false)
   const setViewportMode = useStudioStore((s) => s.setViewportMode)
   const selectedAssetIds = useStudioStore((s) => s.selectedAssetIds)
   const toggleAssetSelection = useStudioStore((s) => s.toggleAssetSelection)
@@ -844,7 +846,7 @@ export function StudioPage() {
     <div className="st-root">
       {/* ══ LAYER 0: 100% FULL-BLEED 3D VIEWPORT CANVAS ══ */}
       <div className="absolute inset-0 z-0">
-        {currentScene ? (
+        {roverCaptureOpen ? <RoverCaptureStage /> : currentScene ? (
           <ViewerStage
             mode={viewportMode}
             carrier={carrier}
@@ -1055,9 +1057,9 @@ export function StudioPage() {
                 <button
                   key={mode}
                   type="button"
-                  onClick={() => setViewportMode(mode)}
+                  onClick={() => { setRoverCaptureOpen(false); setViewportMode(mode) }}
                   className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 transition ${
-                    viewportMode === mode
+                    !roverCaptureOpen && viewportMode === mode
                       ? 'st-pill-active shadow-xs'
                       : 'text-[var(--st-sub)] hover:bg-[var(--st-card-hover)] hover:text-[var(--st-ink)]'
                   }`}
@@ -1066,9 +1068,10 @@ export function StudioPage() {
                   <span>{label}</span>
                 </button>
               ))}
+              <button type="button" onClick={() => setRoverCaptureOpen(true)} className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 transition ${roverCaptureOpen ? 'st-pill-active shadow-xs' : 'text-[var(--st-sub)] hover:bg-[var(--st-card-hover)] hover:text-[var(--st-ink)]'}`}><span className="font-mono text-[9.5px] opacity-75">04</span><span>小车实拍</span></button>
             </div>
 
-            {viewportMode === 'sim' && currentScene && (
+            {!roverCaptureOpen && viewportMode === 'sim' && currentScene && (
               <div className="st-glass hidden items-center gap-1 rounded-full px-2 py-0.5 md:flex">
                 <span className="px-1.5 font-mono text-[9.5px] uppercase tracking-wider text-[var(--st-mute)]">
                   样件
