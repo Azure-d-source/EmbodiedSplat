@@ -138,7 +138,6 @@ export interface SpatialMissionStageProps {
   onSelectScene: (sceneId: string) => void
   onSceneCreated: (scene: SceneItem) => void
   onSwitchClassic: () => void
-  onOpenRoverCapture: () => void
   onOpenModels: () => void
 }
 
@@ -152,7 +151,6 @@ export function SpatialMissionStage({
   onSelectScene,
   onSceneCreated,
   onSwitchClassic,
-  onOpenRoverCapture,
   onOpenModels,
 }: SpatialMissionStageProps) {
   const sceneId = scene?.scene_id ?? null
@@ -802,15 +800,6 @@ export function SpatialMissionStage({
               )
             })}
           </div>
-
-          <button
-            type="button"
-            onClick={onOpenRoverCapture}
-            className="st-btn-primary inline-flex shrink-0 items-center gap-1.5 px-3 py-1.5 text-xs font-semibold"
-            title="检查小车与相机连接、实时预览并录制实车视频"
-          >
-            <Camera className="h-3.5 w-3.5" /> 04 小车实拍
-          </button>
 
           {/* Compact Scene Picker */}
           <select
