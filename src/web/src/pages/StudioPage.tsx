@@ -890,6 +890,10 @@ export function StudioPage() {
             setActiveSceneId(created.scene_id)
           }}
           onSwitchClassic={() => setStudioMode('classic')}
+          onOpenRoverCapture={() => {
+            setStudioMode('classic')
+            setRoverCaptureOpen(true)
+          }}
           onOpenModels={() => setModelDrawerOpen(true)}
         />
         <ModelRegistryDrawer
