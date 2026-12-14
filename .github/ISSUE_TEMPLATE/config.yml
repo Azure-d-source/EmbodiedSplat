@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: "📄 Technical Preprint (13-Page PDF)"
+    url: https://github.com/Azure-d-source/EmbodiedSplat/blob/main/docs/research/embodiedsplat-preprint/main.pdf
+    about: Read the full SE-DGS v1.5 & Embodied-NBV technical report and ablation methodology.
+  - name: "📚 Architecture & API Documentation"
+    url: https://github.com/Azure-d-source/EmbodiedSplat/blob/main/docs/architecture/README.md
+    about: Browse PRD, ADR, HLD, database schemas, and ModelRegistry worker contracts.
+  - name: "🌐 中文文档 (Chinese README)"
+    url: https://github.com/Azure-d-source/EmbodiedSplat/blob/main/README_zh.md
+    about: Switch to the full Simplified Chinese documentation for 行视棱境 (EmbodiedSplat).

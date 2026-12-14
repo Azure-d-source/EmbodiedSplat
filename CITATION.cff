@@ -1,11 +1,11 @@
 cff-version: 1.2.0
-title: "行视棱境 (EmbodiedSplat): Active Viewpoint Planning and Edge-Preserving 3DGS Reconstruction System for Embodied Agents"
-message: "If you use this software, benchmark matrix, or methodology in your research or engineering projects, please cite it using the metadata below."
+title: "EmbodiedSplat (行视棱境): Active Viewpoint Planning and Signed-Evidence 3D Gaussian Splatting for Embodied Agents"
+message: "If you use this software, SE-DGS v1.5 implementation, benchmark suite, or methodology in your research or engineering projects, please cite it using the metadata below."
 type: software
 authors:
   - name: "EmbodiedSplat Contributors"
-version: 2.0.0
-date-released: "2026-12-01"
+version: 2.1.0
+date-released: "2026-12-14"
 license: MIT
 repository-code: "https://github.com/Azure-d-source/EmbodiedSplat"
 keywords:
@@ -13,15 +13,17 @@ keywords:
   - active-vision
   - next-best-view
   - 3d-gaussian-splatting
+  - signed-evidence-gating
   - depth-anything-v3
-  - edge-preserving-reconstruction
+  - sparse-view-reconstruction
   - spatial-computing
   - webgl-sog
 abstract: >-
-  行视棱境 (EmbodiedSplat) is a full-stack embodied active spatial perception and
-  edge-preserving 3D Gaussian Splatting (3DGS) reconstruction platform. It
-  integrates dual-carrier embodied capture (6-DoF eye-in-hand simulated
-  manipulator and STM32 self-balancing mobile rover), uncertainty-driven
-  Embodied-NBV viewpoint planning, DA3-BASE edge-preserving geometric prior
-  purification with RANSAC Sim3 lossless COLMAP injection, DN-Splatter/Brush
-  3DGS reconstruction, and 83.7x PlayCanvas SOG real-time WebGL streaming.
+  EmbodiedSplat (行视棱境) is a full-stack active spatial perception and
+  Signed-Evidence 3D Gaussian Splatting (SE-DGS v1.5) platform for embodied
+  agents. It combines dual-carrier capture (6-DoF eye-in-hand simulated
+  manipulator and STM32 direct-drive balancing rover), kinematics-constrained
+  Embodied-NBV viewpoint planning, frozen DA3-BASE edge-preserving RANSAC Sim3
+  initialization, training-free B1 SE-Gate tri-state geometric-photometric
+  routing with B2 online co-evolution annealing and C DMOS losses, and 83.7x
+  PlayCanvas SOG real-time WebGL streaming.

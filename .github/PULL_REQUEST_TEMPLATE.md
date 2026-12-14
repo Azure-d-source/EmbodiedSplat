@@ -1,23 +1,23 @@
-## 变更摘要
+## Summary
 
-<!-- 简要说明本次 PR 解决的问题、涉及的业务域或算法模块 -->
+<!-- Briefly describe the problem solved, feature added, or research module updated -->
 
-## 关联议题
+## Related Issue
 
 Closes #
 
-## 变更类型
+## Type of Change
 
-- [ ] 新特性 / 新算法模块 (`feat`)
-- [ ] 缺陷修复 (`fix`)
-- [ ] 性能 / 显存优化 (`perf`)
-- [ ] 架构重构 (`refactor`)
-- [ ] 文档 / 基准实验补充 (`docs`)
+- [ ] New feature / algorithm module (`feat`)
+- [ ] Bug fix or numerical boundary fix (`fix`)
+- [ ] Performance / VRAM / bundle optimization (`perf`)
+- [ ] Refactoring without behavior change (`refactor`)
+- [ ] Documentation / benchmarks / preprint update (`docs`)
 
-## 架构与质量门禁自检
+## Architecture & Quality Gate Checklist
 
-- [ ] 后端改动严格遵守五层 DDD 隔离（路由层无 SQL/推理，`src/engines/` 零 Web/DB 依赖）
-- [ ] 若修改后端 Schema，已同步更新 `docs/architecture/openapi.v1.json` 与 `src/web/src/services/api/schema.d.ts`
-- [ ] 前端测试与构建通过：`npm --prefix src/web run test && npm --prefix src/web run build`（含 `check-viewer-chunks.mjs`）
-- [ ] 后端静态检查与测试通过：`ruff`、`mypy`、`pytest`、`unittest`
-- [ ] 未提交本机绝对路径、`.env` 密钥或超大型临时训练产物
+- [ ] Backend changes preserve strict 5-layer DDD isolation (no SQL/inference in HTTP routes; `src/engines/` & `src/workers/` remain web/DB-free)
+- [ ] If backend Pydantic schemas changed, `docs/architecture/openapi.v1.json` and `src/web/src/services/api/schema.d.ts` are synchronized
+- [ ] Frontend tests and build pass: `npm --prefix src/web run test && npm --prefix src/web run build` (including Three.js lazy-chunk check)
+- [ ] Backend static checks and tests pass: `ruff`, `mypy`, `pytest`, and `unittest`
+- [ ] No absolute local paths, `.env` secrets, or oversized raw training artifacts committed

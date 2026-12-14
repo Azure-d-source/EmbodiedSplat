@@ -1,47 +1,48 @@
-name: "🐛 缺陷反馈（Bug Report）"
-description: 反馈算法异常、重建质量退化、前端交互或后端 API 缺陷
+name: "🐛 Bug Report"
+description: Report an algorithm anomaly, reconstruction artifact, frontend UI bug, or backend API defect
 title: "[Bug]: "
 labels: ["bug"]
 body:
   - type: markdown
     attributes:
       value: |
-        感谢帮助完善 **行视棱境（EmbodiedSplat）**！请尽量提供最小可复现信息与运行环境。
+        Thanks for helping improve **EmbodiedSplat (行视棱境)**! Please share minimal reproduction steps and environment details below.
   - type: dropdown
     id: module
     attributes:
-      label: 所属模块
+      label: Affected Module
       options:
-        - Embodied-NBV 视角规划 (src/workers/embodied_nbv.py)
-        - DA3 保边净化与 Sim3 注入 (src/workers/da3_to_colmap_init.py)
-        - 3DGS 重建与 SOG 压缩 (Brush / DN-Splatter / SplatTransform)
-        - 统一 v2 后端与算力代理 (src/backend / src/engines / src/worker_agent)
-        - Web 空间视觉工作台与公开展厅 (src/web)
-        - 实体小车硬件或仿真模型
+        - SE-DGS v1.5 / SE-Gate / DMOS (src/workers/da3_support_maps.py & da3_geometry_losses.py)
+        - Embodied-NBV Viewpoint Planner (src/workers/embodied_nbv.py)
+        - DA3 Edge Purification & Sim3 Injection (src/workers/da3_to_colmap_init.py)
+        - 3DGS Training & SOG Export (gsplat / Brush / SplatTransform)
+        - Unified v2 Backend & Worker Agent (src/backend / src/engines / src/worker_agent)
+        - React 19 Workbench & WebGL Viewer (src/web)
+        - Physical STM32 Rover Hardware or Simulation Assets
     validations:
       required: true
   - type: textarea
     id: description
     attributes:
-      label: 现象描述
-      description: 清晰描述实际现象与预期结果。
+      label: Description
+      description: Clearly describe both the observed behavior and the expected result.
     validations:
       required: true
   - type: textarea
     id: reproduction
     attributes:
-      label: 复现步骤与输入配置
-      description: 请附上执行命令、数据集/批次规模（如 16/32 帧）、模型配方或截图。
+      label: Reproduction Steps & Configuration
+      description: Include the exact CLI command or route, dataset/view count, model recipe, and logs or screenshots.
       placeholder: |
-        1. 启动命令 / 页面路由：
-        2. 输入素材与参数：
-        3. 错误日志或渲染截图：
+        1. Command / Route:
+        2. Input dataset & parameters:
+        3. Error log or render screenshot:
     validations:
       required: true
   - type: input
     id: environment
     attributes:
-      label: 运行环境
-      description: OS、Python/Node 版本、GPU 型号与显存（例如 Windows 11 / RTX 4060 8GB / H200）
+      label: Environment
+      description: OS, Python/Node version, GPU model & VRAM (e.g., Ubuntu 24.04 / Python 3.12 / RTX 5070 Ti 12GB)
     validations:
       required: true

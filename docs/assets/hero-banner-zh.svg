@@ -1,0 +1,134 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 380" width="1200" height="380" role="img" aria-label="行视棱境 (EmbodiedSplat) — 面向具身智能体的主动视角规划与有符号证据三维高斯重构系统">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#050914" />
+      <stop offset="48%" stop-color="#0B162C" />
+      <stop offset="100%" stop-color="#07111F" />
+    </linearGradient>
+    <radialGradient id="glowCyan" cx="80%" cy="30%" r="44%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.30" />
+      <stop offset="52%" stop-color="#1D4ED8" stop-opacity="0.11" />
+      <stop offset="100%" stop-color="#050914" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="glowEmerald" cx="68%" cy="78%" r="32%">
+      <stop offset="0%" stop-color="#10B981" stop-opacity="0.18" />
+      <stop offset="60%" stop-color="#0EA5E9" stop-opacity="0.04" />
+      <stop offset="100%" stop-color="#050914" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="glowAmber" cx="14%" cy="88%" r="34%">
+      <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.16" />
+      <stop offset="60%" stop-color="#0EA5E9" stop-opacity="0.03" />
+      <stop offset="100%" stop-color="#050914" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="titleGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="52%" stop-color="#E0F2FE" />
+      <stop offset="100%" stop-color="#7DD3FC" />
+    </linearGradient>
+    <linearGradient id="prismTop" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.34" />
+      <stop offset="100%" stop-color="#1D4ED8" stop-opacity="0.08" />
+    </linearGradient>
+    <linearGradient id="prismRight" x1="100%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#10B981" stop-opacity="0.26" />
+      <stop offset="100%" stop-color="#0EA5E9" stop-opacity="0.05" />
+    </linearGradient>
+    <linearGradient id="strokeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#7DD3FC" stop-opacity="0.90" />
+      <stop offset="50%" stop-color="#34D399" stop-opacity="0.58" />
+      <stop offset="100%" stop-color="#FBBF24" stop-opacity="0.82" />
+    </linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#94A3B8" stroke-opacity="0.06" stroke-width="1" />
+    </pattern>
+    <clipPath id="cardClip">
+      <rect x="0" y="0" width="1200" height="380" rx="20" />
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#cardClip)">
+    <rect width="1200" height="380" fill="url(#bg)" />
+    <rect width="1200" height="380" fill="url(#grid)" />
+    <rect width="1200" height="380" fill="url(#glowCyan)" />
+    <rect width="1200" height="380" fill="url(#glowEmerald)" />
+    <rect width="1200" height="380" fill="url(#glowAmber)" />
+
+    <!-- Right-side optical reticle & SE-Gate tri-state motif -->
+    <g transform="translate(972, 186)">
+      <circle r="164" fill="none" stroke="#38BDF8" stroke-opacity="0.14" stroke-width="1" stroke-dasharray="3 6" />
+      <circle r="122" fill="none" stroke="#7DD3FC" stroke-opacity="0.20" stroke-width="1" />
+      <circle r="80" fill="none" stroke="#34D399" stroke-opacity="0.24" stroke-width="1" stroke-dasharray="5 5" />
+      <line x1="-188" y1="0" x2="188" y2="0" stroke="#94A3B8" stroke-opacity="0.12" stroke-width="1" />
+      <line x1="0" y1="-166" x2="0" y2="166" stroke="#94A3B8" stroke-opacity="0.12" stroke-width="1" />
+
+      <ellipse cx="-72" cy="-58" rx="23" ry="9" transform="rotate(-28 -72 -58)" fill="#38BDF8" fill-opacity="0.24" />
+      <ellipse cx="82" cy="-46" rx="19" ry="7" transform="rotate(24 82 -46)" fill="#FBBF24" fill-opacity="0.24" />
+      <ellipse cx="68" cy="70" rx="25" ry="8" transform="rotate(-18 68 70)" fill="#34D399" fill-opacity="0.24" />
+      <ellipse cx="-84" cy="54" rx="17" ry="6" transform="rotate(35 -84 54)" fill="#F87171" fill-opacity="0.22" />
+      <ellipse cx="14" cy="-102" rx="15" ry="5" transform="rotate(10 14 -102)" fill="#7DD3FC" fill-opacity="0.28" />
+
+      <polygon points="0,-86 76,-22 0,34 -76,-22" fill="url(#prismTop)" stroke="url(#strokeGrad)" stroke-width="1.4" />
+      <polygon points="0,34 76,-22 50,76 0,100" fill="url(#prismRight)" stroke="url(#strokeGrad)" stroke-width="1.4" />
+      <polygon points="0,34 -76,-22 -50,76 0,100" fill="#0F172A" fill-opacity="0.52" stroke="url(#strokeGrad)" stroke-width="1.4" />
+      <line x1="0" y1="-86" x2="0" y2="100" stroke="#E0F2FE" stroke-opacity="0.40" stroke-width="1" stroke-dasharray="3 3" />
+
+      <circle cx="-122" cy="-26" r="5" fill="#34D399" />
+      <line x1="-122" y1="-26" x2="-38" y2="-8" stroke="#34D399" stroke-opacity="0.52" stroke-width="1.1" stroke-dasharray="3 3" />
+      <circle cx="118" cy="24" r="5" fill="#FBBF24" />
+      <line x1="118" y1="24" x2="38" y2="8" stroke="#FBBF24" stroke-opacity="0.50" stroke-width="1.1" stroke-dasharray="3 3" />
+      <circle cx="0" cy="-122" r="4.5" fill="#38BDF8" />
+      <line x1="0" y1="-122" x2="0" y2="-86" stroke="#38BDF8" stroke-opacity="0.58" stroke-width="1.1" />
+      <circle cx="-74" cy="96" r="4.5" fill="#F87171" />
+      <line x1="-74" y1="96" x2="-34" y2="62" stroke="#F87171" stroke-opacity="0.42" stroke-width="1" stroke-dasharray="2 3" />
+
+      <g transform="translate(-116, 134)">
+        <rect width="232" height="24" rx="12" fill="#091326" fill-opacity="0.88" stroke="#334155" stroke-width="1" />
+        <circle cx="18" cy="12" r="3.5" fill="#34D399" />
+        <text x="27" y="15.5" fill="#CBD5E1" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="10">共证度量</text>
+        <circle cx="94" cy="12" r="3.5" fill="#FBBF24" />
+        <text x="103" y="15.5" fill="#CBD5E1" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="10">序数排序</text>
+        <circle cx="168" cy="12" r="3.5" fill="#F87171" />
+        <text x="177" y="15.5" fill="#CBD5E1" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="10">冲突否决</text>
+      </g>
+    </g>
+
+    <!-- Left typography & KPI strip -->
+    <g transform="translate(54, 42)">
+      <rect x="0" y="0" width="538" height="28" rx="14" fill="#0F1D35" stroke="#38BDF8" stroke-opacity="0.40" stroke-width="1" />
+      <circle cx="16" cy="14" r="4" fill="#34D399" />
+      <text x="30" y="18.5" fill="#7DD3FC" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11.2" font-weight="600" letter-spacing="1.2">EMBODIED ACTIVE VISION · SIGNED-EVIDENCE 3DGS · WEBGL SOG</text>
+
+      <text x="0" y="96" fill="url(#titleGrad)" font-family="'Noto Serif SC', 'PingFang SC', 'Microsoft YaHei', Georgia, serif" font-size="56" font-weight="700" letter-spacing="5">行视棱境</text>
+
+      <rect x="260" y="60" width="154" height="30" rx="8" fill="#1E293B" fill-opacity="0.76" stroke="#64748B" stroke-opacity="0.42" stroke-width="1" />
+      <text x="337" y="80" text-anchor="middle" fill="#CBD5E1" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="600" letter-spacing="0.6">EmbodiedSplat</text>
+
+      <rect x="424" y="60" width="122" height="30" rx="8" fill="#0C4A6E" fill-opacity="0.72" stroke="#38BDF8" stroke-opacity="0.52" stroke-width="1" />
+      <text x="485" y="80" text-anchor="middle" fill="#E0F2FE" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5" font-weight="700" letter-spacing="0.6">SE-DGS v1.5</text>
+
+      <text x="0" y="138" fill="#E2E8F0" font-family="'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif" font-size="20.5" font-weight="500" letter-spacing="0.8">面向具身智能体的主动视角规划与有符号证据三维高斯重构系统</text>
+
+      <text x="0" y="168" fill="#94A3B8" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="13" letter-spacing="0.3">Embodied-NBV · Training-Free SE-Gate · Co-Evolutionary DMOS · 83.7× WebGL SOG</text>
+
+      <g transform="translate(0, 206)">
+        <rect x="0" y="0" width="174" height="72" rx="12" fill="#0B1528" fill-opacity="0.88" stroke="#38BDF8" stroke-opacity="0.30" stroke-width="1" />
+        <text x="16" y="30" fill="#38BDF8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="20" font-weight="700">74 + 91 组</text>
+        <text x="16" y="52" fill="#94A3B8" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5">SE-DGS 与 H200 消融矩阵</text>
+
+        <rect x="188" y="0" width="174" height="72" rx="12" fill="#0B1528" fill-opacity="0.88" stroke="#FBBF24" stroke-opacity="0.32" stroke-width="1" />
+        <text x="204" y="30" fill="#FBBF24" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="20" font-weight="700">+17.19 dB</text>
+        <text x="204" y="52" fill="#94A3B8" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5">主动视点背面补盲跃升</text>
+
+        <rect x="376" y="0" width="174" height="72" rx="12" fill="#0B1528" fill-opacity="0.88" stroke="#34D399" stroke-opacity="0.32" stroke-width="1" />
+        <text x="392" y="30" fill="#34D399" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="20" font-weight="700">−43.2% MAE</text>
+        <text x="392" y="52" fill="#94A3B8" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5">SE-Gate 强遮挡深度降幅</text>
+
+        <rect x="564" y="0" width="174" height="72" rx="12" fill="#0B1528" fill-opacity="0.88" stroke="#818CF8" stroke-opacity="0.32" stroke-width="1" />
+        <text x="580" y="30" fill="#A5B4FC" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="20" font-weight="700">83.7× SOG</text>
+        <text x="580" y="52" fill="#94A3B8" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5">2.7 MB 零插件 Web 漫游</text>
+      </g>
+    </g>
+
+    <rect x="0.75" y="0.75" width="1198.5" height="378.5" rx="19.5" fill="none" stroke="#38BDF8" stroke-opacity="0.24" stroke-width="1.5" />
+  </g>
+</svg>
